@@ -3062,6 +3062,7 @@
                 if (!(amt > 0.004)) { accCheckInstalments(); closeAccModal(); return; }
                 lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: id, to: inst.to, note: 'Instalment', inst: 1 });
                 accCheckInstalments(); closeAccModal(); showToast('Transferred $' + amt.toFixed(2) + ' to ' + lgAccName(inst.to));
+                { const rows = [['Instalment', actM(amt) + ' moved to ' + lgAccName(inst.to)]]; if (!accLoad().accounts.find(x => x.id === id)) rows.push(['Instalment', a.name + ' is fully paid and was removed']); actToast(rows); }
             };
             w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
             w.querySelector('#acSave').onclick = () => {
@@ -3156,6 +3157,7 @@
             try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
             lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(pay * 100) / 100, acc: 'a3', to: id, note: 'Pay Bill' });
             accData = null; renderAccounts(); showToast('Paid $' + bq[0].toFixed(2) + ' on ' + a.name);
+            actToast([['Pay Bill', actM(pay) + ' paid on ' + a.name + ' from ' + lgAccName('a3')], ['Card', 'Credit Used is now ' + actM(Math.max(-accValue(a), 0))]]);
         }
 
         // ----- Accounts: tap = transactions of that account (10 per page); press and hold 1 second = edit -----
@@ -3605,6 +3607,7 @@
             const bef = accVal(acc);
             lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
             closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
+            actToast([['Income', actM(amt) + ' to ' + lgAccName(acc) + ' (' + src.split(' \u203A ')[0] + ')']]);
         }
         // SimplyGo fares held as pending, then cleared by one mass deduction charged to the card (since = only entries after this time are tracked)
         const SG_CFG = [
@@ -3626,6 +3629,7 @@
             const card = c.to;
             lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: 0.1, acc: isHold ? card : 'a16', to: isHold ? 'a16' : card, note: isHold ? '10 cents hold' : 'Hold released' });
             closeAccModal();
+            actToast([['Hold', isHold ? '$0.10 moved from ' + lgAccName(card) + ' to Pending Refund' : '$0.10 released from Pending Refund to ' + lgAccName(card)]]);
             showToast(isHold ? '$0.10 hold moved from ' + lgAccName(card) + ' to Pending Refund' : '$0.10 released from Pending Refund to ' + lgAccName(card));
         }
         function lgSaveTransfer() {
@@ -3639,8 +3643,8 @@
                 // SimplyGo mass deduction: clears the pending fares, charges the card, and logs Transportation on the KF UOB tracker
                 // the amount has to equal the total of the earliest pending fares, no more and no less
                 const plist = []; sgPendingKeys(txbItems(), plist, sgc);
-                let run = 0, hit = false, below = null, above = null;
-                plist.forEach(it => { run = Math.round((run + it.amt) * 100) / 100; if (Math.abs(run - a2) < 0.005) hit = true; else if (run < a2) below = run; else if (above == null) above = run; });
+                let run = 0, hit = false, below = null, above = null, nFares = 0;
+                plist.forEach(it => { run = Math.round((run + it.amt) * 100) / 100; if (!hit) nFares++; if (Math.abs(run - a2) < 0.005) hit = true; else if (run < a2) below = run; else if (above == null) above = run; });
                 if (!hit) {
                     const opts = [below, above].filter(x => x != null).map(x => '$' + x.toFixed(2));
                     showToast('Error: $' + a2.toFixed(2) + ' does not match the total of the earliest pending fares' + (opts.length ? ' (closest: ' + opts.join(' or ') + ')' : '') + '.');
@@ -3650,10 +3654,13 @@
                 sgTrkAdd(sgc, { id: tid, amount: a2, category: sgc.cat, note: 'SimplyGo', date: getTodayStr(), postedDate: null, confirmed: false });
                 lgAdd({ id: tid + 1, type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note, inst: 1, kfTx: tid, trk: sgc.trk });
                 renderApp();
-                closeMccModal(); showToast('SimplyGo charge of $' + a2.toFixed(2) + ' moved to ' + lgAccName(to)); return;
+                closeMccModal(); showToast('SimplyGo charge of $' + a2.toFixed(2) + ' moved to ' + lgAccName(to));
+                actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' confirmed'], ['Tracker', actM(a2) + ' logged as ' + (sgc.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(to)]]);
+                return;
             }
             lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note });
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
+            actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]]);
         }
         // Expense: only the card trackers need merchant / MCC / the card comparison
         const LG_TRACKER = { a7: 'Maybank F&F', a8: 'Maybank XL', a9: 'HSBC Revolution', a10: 'KrisFlyer UOB', a5: 'Chocolate Visa' };
@@ -3685,9 +3692,10 @@
                 if (!(mccLoggedSig[card] && mccLoggedSig[card].sig === ctx.sig)) logMccTransaction(card);
                 closeMccModal(); lgAnimateAcc(acc, bef); return;
             }
-            const bef = accVal(acc);
+            const bef = accVal(acc), spSaved = actSplitRows(amt);
             lgAddSplit(acc, amt, document.getElementById('lgExpCat').value.trim(), document.getElementById('lgExpNote').value.trim(), Date.now());
             closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
+            actToast([['Expense', actM(amt) + ' using ' + lgAccName(acc)]].concat(spSaved));
         }
 
         // Split an expense: the full amount goes on the account / card tracker, the others' shares move to their "owe me" accounts
@@ -7323,6 +7331,19 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             renderApp();
             renderMccResults();
             showToast('Logged $' + ctx.spend.toFixed(2) + ' on ' + cardName + ' (pending)' + milesMsg);
+            try {
+                const accEl = document.getElementById('lgExpAcc'), accId = accEl ? accEl.value : '';
+                const snap = (ctx.cardsSnap || []).find(c => c.name === cardName) || {}, rows = [['Expense', actM(ctx.spend) + ' using ' + (accId ? lgAccName(accId) : cardName)]];
+                if (cardName === 'Maybank F&F') rows.push(['Card', '+' + actM(snap.value || 0) + ' cashback pending']);
+                else if (cardName === 'Maybank XL') rows.push(['Card', '+' + formatMilesNumber((snap.miles || 0) / 0.4) + ' TreatsPoints (' + formatMilesNumber(snap.miles || 0) + ' miles) pending']);
+                else if (cardName === 'HSBC Revolution') rows.push(['Card', '+' + formatMilesNumber((snap.miles || 0) * 3) + ' reward points (' + formatMilesNumber(snap.miles || 0) + ' miles) pending']);
+                else if (cardName === 'KrisFlyer UOB') rows.push(['Card', '+' + formatMilesNumber(snap.miles || 0) + ' miles pending']);
+                else if (cardName === 'Chocolate Visa') rows.push(['Card', '+' + ctx.chocMiles.toFixed(1) + ' Max Miles pending']);
+                if (ctx.krisMiles > 0) rows.push(['Miles', '+' + formatMilesNumber(ctx.krisMiles) + ' additional miles from Kris+']);
+                if (ctx.voucherMiles > 0) rows.push(['Miles', '+' + ctx.voucherMiles.toFixed(1) + ' Max Miles from the voucher']);
+                actSplitRows(ctx.spend).forEach(r => rows.push(r));
+                actToast(rows);
+            } catch (e) { }
         }
         let mccStatsCache = null, mccSpendTimer = null;
         function mccStat(k, fn) {
@@ -7652,6 +7673,39 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
             renderApp();
             try { monthSlide(delta); } catch (e) { }
+        }
+        // ----- Activity toast: lists every automatic action just taken, with a shrinking timer bar -----
+        const ACT_COL = { Expense: '#fb7185', Income: '#34d399', Card: '#fbbf24', Miles: '#c4b5fd', Split: '#7dd3fc', Transfer: '#a5b4fc', Fares: '#fdba74', Tracker: '#5eead4', 'Pay Bill': '#34d399', Instalment: '#fda4af', Hold: '#fcd34d' };
+        let actTimer = null;
+        function actToast(rows) {
+            try {
+                rows = (rows || []).filter(r => r && r[1]); if (!rows.length) return;
+                let st = document.getElementById('actToastStyle');
+                if (!st) {
+                    st = document.createElement('style'); st.id = 'actToastStyle';
+                    st.textContent = '#actToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);width:min(92vw,420px);z-index:100000;background:#0f172a;color:#fff;border-radius:18px;padding:12px 14px 15px;box-shadow:0 12px 32px rgba(15,23,42,.45);transform:translate(-50%,-150%);transition:transform .5s cubic-bezier(.2,1.15,.3,1);overflow:hidden;font-family:Inter,system-ui,sans-serif;cursor:pointer}'
+                        + '#actToast.on{transform:translate(-50%,0)}'
+                        + '#actToast .ar{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.35;font-weight:600;padding:2px 0}'
+                        + '#actToast .ak{flex:none;width:62px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}'
+                        + '#actToast .at{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#34d399;transform-origin:left}'
+                        + '#actToast.on .at{animation:actBar var(--d,5s) linear forwards}@keyframes actBar{to{transform:scaleX(0)}}'
+                        + '@media (prefers-reduced-motion:reduce){#actToast{transition:none}#actToast.on .at{animation:none}}';
+                    document.head.appendChild(st);
+                }
+                let el = document.getElementById('actToast');
+                if (!el) { el = document.createElement('div'); el.id = 'actToast'; el.onclick = () => { el.classList.remove('on'); clearTimeout(actTimer); }; document.body.appendChild(el); }
+                const dur = Math.min(8, 4 + rows.length * 0.6);
+                el.style.setProperty('--d', dur + 's');
+                el.innerHTML = rows.map(r => '<div class="ar"><span class="ak" style="color:' + (ACT_COL[r[0]] || '#cbd5e1') + '">' + accEsc(r[0]) + '</span><span>' + accEsc(r[1]) + '</span></div>').join('') + '<i class="at"></i>';
+                el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+                clearTimeout(actTimer); actTimer = setTimeout(() => el.classList.remove('on'), dur * 1000 + 100);
+            } catch (e) { }
+        }
+        const actM = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        function actSplitRows(total) {
+            const sp = lgSplitVals(); if (!sp.length) return [];
+            const oth = sp.reduce((t, x) => t + x.amt, 0);
+            return sp.map(x => ['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]).concat([['Split', 'Counted as your expense: ' + actM(Math.max(total - oth, 0))]]);
         }
         // ----- Motion: count-up totals, month slide, Net Assets glow -----
         (function () {
