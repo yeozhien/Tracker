@@ -170,6 +170,53 @@
             document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
         }
 
+        // ---- Transfer: copy ALL tracker data out, or paste it in (moves data between the artifact and the website) ----
+        function openTransfer() {
+            if (document.getElementById('bkWrap')) return;
+            var keys = {};
+            for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (isSynced(k)) keys[k] = ls.getItem(k); }
+            var json = JSON.stringify({ app: 'cashback-miles-tracker', exported: new Date().toISOString(), keys: keys });
+            var w = document.createElement('div');
+            w.id = 'bkWrap';
+            w.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+            var box = 'width:100%;height:84px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font:11px ui-monospace,Menlo,monospace;margin:6px 0';
+            var btn = 'padding:9px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;';
+            w.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:380px;max-height:92vh;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
+                + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Transfer data</b><button id="bkX" style="border:0;background:none;font-size:22px;line-height:1">&times;</button></div>'
+                + '<div style="font-size:12px;color:#64748b;margin:10px 0 2px"><b style="color:#0f172a">1. Copy your data</b> (from the place that has your latest entries)</div>'
+                + '<textarea id="bkOut" readonly style="' + box + '"></textarea>'
+                + '<button id="bkCopy" style="' + btn + 'background:#0f172a;color:#fff">Copy all</button> <span id="bkCopied" style="font-size:12px;color:#16a34a"></span>'
+                + '<div style="font-size:12px;color:#64748b;margin:16px 0 2px"><b style="color:#0f172a">2. Paste data to import</b> (replaces what is saved here)</div>'
+                + '<textarea id="bkIn" placeholder="Paste copied data here" style="' + box + '"></textarea>'
+                + '<button id="bkImp" style="' + btn + 'background:#e11d48;color:#fff">Import</button> <span id="bkMsg" style="font-size:12px;color:#64748b"></span></div>';
+            document.body.appendChild(w);
+            var out = document.getElementById('bkOut'); out.value = json;
+            document.getElementById('bkX').onclick = function () { w.remove(); };
+            document.getElementById('bkCopy').onclick = function () {
+                out.focus(); out.select();
+                var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+                if (!ok && navigator.clipboard) { navigator.clipboard.writeText(json).then(function () { document.getElementById('bkCopied').textContent = 'Copied'; }); return; }
+                document.getElementById('bkCopied').textContent = ok ? 'Copied' : 'Press and hold the text to copy';
+            };
+            document.getElementById('bkImp').onclick = function () {
+                var m = document.getElementById('bkMsg');
+                try {
+                    var d = JSON.parse(document.getElementById('bkIn').value.trim());
+                    if (!d || !d.keys) throw new Error('x');
+                    var n = 0;
+                    Object.keys(d.keys).forEach(function (k) { if (isSynced(k) && typeof d.keys[k] === 'string') { ls.setItem(k, d.keys[k]); n++; } });
+                    m.style.color = '#16a34a'; m.textContent = 'Imported ' + n + ' items. Reloading…';
+                    setTimeout(function () { location.reload(); }, 1200);
+                } catch (e) { m.style.color = '#dc2626'; m.textContent = 'That is not valid copied data.'; }
+            };
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var b = document.createElement('button');
+            b.textContent = '\u21C5'; b.title = 'Transfer data'; b.setAttribute('aria-label', 'Transfer data');
+            b.style.cssText = 'position:fixed;right:18px;top:calc(env(safe-area-inset-top,0px) + 1px);z-index:9998;width:18px;height:18px;border-radius:9px;border:0;background:rgba(15,23,42,.18);color:#334155;font-size:11px;line-height:18px;padding:0';
+            b.onclick = openTransfer; document.body.appendChild(b);
+        });
+
         function start() {
             if (!window.supabase || SB_URL.indexOf('YOUR_') === 0) { setStatus('off', 'Saved on this device only'); return; }
             sb = window.supabase.createClient(SB_URL, SB_KEY);
