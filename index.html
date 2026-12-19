@@ -9854,8 +9854,17 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function css() {
         if (document.getElementById('remCss')) return;
         var st = document.createElement('style'); st.id = 'remCss';
-        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;min-height:40px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:remIn .4s ease-out}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
+        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;min-height:40px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;line-height:1.35;font-weight:700;color:#78350f;overflow-wrap:anywhere}#remTicker .rt.cur::after{content:"";display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:-2px;animation:remBl .8s steps(1) infinite}@keyframes remBl{50%{opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
         document.head.appendChild(st);
+    }
+    var shown = null, tw = null;
+    function type(el, text) {
+        clearTimeout(tw);
+        var tx = el.querySelector('.rt'), i = 0;
+        if (!tx) return;
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { tx.textContent = text; return; }
+        tx.classList.add('cur');
+        (function t() { tx.textContent = text.slice(0, i++); if (i <= text.length) tw = setTimeout(t, 30); else tx.classList.remove('cur'); })();
     }
     function draw() {
         var seg = document.getElementById('ovSeg'); if (!seg) return;
@@ -9863,14 +9872,26 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         var el = document.getElementById('remTicker');
         if (!el) { el = document.createElement('div'); el.id = 'remTicker'; seg.parentNode.insertBefore(el, seg); el.addEventListener('click', function () { var n = Date.now(); if (n - last < 380) { last = 0; remOpen(); } else last = n; }); }
         var it = items();
-        if (!it.length) { el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 double tap to add</span>'; return; }
+        if (!it.length) { clearTimeout(tw); shown = null; el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 double tap to add</span>'; return; }
         if (idx >= it.length) idx = 0;
         var c = it[idx];
         el.className = c.urgent ? 'urg' : '';
-        el.innerHTML = '<span>' + c.ico + '</span><span class="rt">' + esc(c.t) + '</span>' + (it.length > 1 ? '<span class="rc">' + (idx + 1) + '/' + it.length + '</span>' : '');
+        var cnt = it.length > 1 ? '<span class="rc">' + (idx + 1) + '/' + it.length + '</span>' : '';
+        if (shown === c.t && el.querySelector('.rt')) {
+            var old = el.querySelector('.rc'); if (old) old.remove(); if (cnt) el.insertAdjacentHTML('beforeend', cnt);
+            return;
+        }
+        shown = c.t;
+        el.innerHTML = '<span>' + c.ico + '</span><span class="rt"></span>' + cnt;
+        type(el, c.t);
     }
-    function step() { var n = items().length; idx = n ? (idx + 1) % n : 0; draw(); }
-    function start() { draw(); if (timer) clearInterval(timer); timer = setInterval(step, 4000); }
+    function step() { var it = items(); idx = it.length ? (idx + 1) % it.length : 0; shown = null; draw(); sched(); }
+    function sched() {
+        clearTimeout(timer);
+        var it = items(), c = it[idx] ? it[idx].t.length : 0;
+        timer = setTimeout(step, 30 * c + 3500);
+    }
+    function start() { draw(); sched(); }
     // ---- manager ----
     var work = null;
     window.remClose = function () { var w = document.getElementById('remModal'); if (w) w.remove(); work = null; };
