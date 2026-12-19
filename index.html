@@ -7694,7 +7694,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 }
                 let el = document.getElementById('actToast');
                 if (!el) { el = document.createElement('div'); el.id = 'actToast'; el.onclick = () => { el.classList.remove('on'); clearTimeout(actTimer); }; document.body.appendChild(el); }
-                const dur = Math.min(8, 4 + rows.length * 0.6);
+                const dur = 4 + rows.length; // 5 seconds for one line, plus one second for each extra line
                 el.style.setProperty('--d', dur + 's');
                 el.innerHTML = rows.map(r => '<div class="ar"><span class="ak" style="color:' + (ACT_COL[r[0]] || '#cbd5e1') + '">' + accEsc(r[0]) + '</span><span>' + accEsc(r[1]) + '</span></div>').join('') + '<i class="at"></i>';
                 el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
