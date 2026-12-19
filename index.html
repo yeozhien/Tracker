@@ -2973,6 +2973,7 @@
             accInjectStyle();
             const d = accLoad();
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
+            const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
             let html = '';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
@@ -2981,9 +2982,10 @@
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
-                    if (a.cur) { right = '<div class="ac-v">' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
-                    else if (a.goal > 0) { right = '<div class="ac-v">' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
-                    else right = '<div class="ac-v ' + cls(v) + '">' + accMoney(v) + '</div>';
+                    const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
+                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
+                    else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
+                    else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" onclick="accEditBal(this.getAttribute(\'data-aid\'))" style="--c:' + c + ';cursor:pointer">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
@@ -3228,7 +3230,7 @@
                     h += '<div class="lgp-gh" style="background:' + g.bg + '"><i>' + g.ico + '</i>' + accEsc(g.name) + '</div>';
                     rows.forEach(a => {
                         const f = lgPickFace(a, g), isC = g.kind === 'debt';
-                        h += '<button type="button" class="lgp-row' + (isC ? ' lgp-card' : '') + (a.id === cur ? ' sel' : '') + '" style="--c:' + f.c + '" data-id="' + a.id + '">' + f.html + '<small class="' + (f.v > 0.004 ? 'ac-pos' : f.v < -0.004 ? 'ac-neg' : 'ac-zero') + '">' + accMoney(f.v) + '</small></button>';
+                        h += '<button type="button" class="lgp-row' + (isC ? ' lgp-card' : '') + (a.id === cur ? ' sel' : '') + '" style="--c:' + f.c + '" data-id="' + a.id + '">' + f.html + '<small class="' + (f.v > 0.004 ? 'ac-pos' : f.v < -0.004 ? 'ac-neg' : 'ac-zero') + '"' + (({ pend: 1, owe: 1, hold: 1 })[g.kind] ? ' style="color:#2563eb"' : g.kind === 'fx' ? ' style="color:#059669"' : '') + '>' + accMoney(isC ? Math.abs(f.v) : f.v) + '</small></button>';
                     });
                 });
                 h += '</div>';
