@@ -1250,14 +1250,14 @@
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
-                <button type="button" onclick="lgSaveIncome()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Save income</button>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Note" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <button type="button" onclick="lgSaveIncome()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </div>
             <div id="lgTransfer" class="hidden space-y-4">
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
-                <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save transfer</button>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="Note" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </div>
             <div id="mccExpenseWrap" class="space-y-4">
             <section class="space-y-2">
@@ -1308,8 +1308,7 @@
                 <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2">
-                <button type="button" onclick="lgSaveExpense()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition active:scale-95">Save expense to account</button>
-                <p class="text-[11px] text-slate-500 px-1">Logging on a card below also records it on the selected account.</p>
+                <button type="button" onclick="lgSaveExpense()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </section>
             <section class="space-y-2">
                 <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">Card Comparison</h2>
@@ -6788,7 +6787,10 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             const chSec = document.getElementById('mccChannelSection');
             const isShopping = !!mccSelected && !mccSelected.special && mccGroup(MCC_RULES.kf, mccSelected.mcc) === 'Online Shopping';
             const ffOnlineMcc = !!mccSelected && !mccSelected.special && mccGroup(MCC_RULES.ff, mccSelected.mcc) === 'Online';
-            chSec.classList.toggle('hidden', !(isShopping || ffOnlineMcc));
+            // Kris+ partner merchants are always in-store, so the Online / In-store choice is not asked
+            const krisMerchant = !!mccSelected && !mccSelected.special && !!mccSelected.kris;
+            if (krisMerchant) mccChannel = 'instore';
+            chSec.classList.toggle('hidden', krisMerchant || !(isShopping || ffOnlineMcc));
             const chOn = 'bg-orange-600 border-orange-600 text-white', chOff = 'bg-white border-slate-200 text-slate-700';
             {
                 const heyOn = !!mccSelected && mccSelected.name === 'HeyMax Vouchers';
