@@ -2976,7 +2976,7 @@
         }
         function renderAccounts() {
             const box = document.getElementById('accountsView'); if (!box) return;
-            accInjectStyle();
+            accInjectStyle(); accInit();
             const d = accLoad();
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
             const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
@@ -3004,7 +3004,7 @@
                     }
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" onclick="accEditBal(this.getAttribute(\'data-aid\'))" style="--c:' + c + ';cursor:pointer">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
                 html += '</div></div>';
             });
@@ -3118,6 +3118,69 @@
             bj[id] = [0, ''];
             try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
             accData = null; renderAccounts(); showToast('Paid $' + bq[0].toFixed(2) + ' on ' + a.name);
+        }
+
+        // ----- Accounts: tap = transactions of that account (10 per page); press and hold 1 second = edit -----
+        const ACC_ALIAS = { a7: ['maybank family and friends'], a12: ['citibank cashback+ instalment'], a13: ['simplygo fares (maybank f&f cc)'], a14: ['simplygo fares (krisflyer uob cc)'], a6: ['youtrip (usd)'], a30: ['cash (myr)'], a31: ['cash (hkd)'], a32: ['cash (jpy)'], a33: ['cash (usd)'], a34: ['cash (krw)'], a35: ['cash (rmb)'] };
+        function accNorm(t) { return String(t || '').replace(/[\u2122\uFE0F]/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim().toLowerCase(); }
+        function accMatches(a, label) {
+            const n = accNorm(label); if (!n) return false;
+            if (n === accNorm(a.name)) return true;
+            if (a.id === 'a36' && n === accNorm(a.name)) return true;
+            if ((ACC_ALIAS[a.id] || []).indexOf(n) >= 0) return true;
+            if (a.id === 'a25' && n.indexOf('breadtalk bread') === 0) return true;
+            if (a.id === 'a29' && n.indexOf('stashaway simple') === 0) return true;
+            return false;
+        }
+        function accInit() {
+            const box = document.getElementById('accountsView'); if (!box || box._ai) return; box._ai = 1;
+            let st = null;
+            box.addEventListener('contextmenu', e => { if (e.target.closest('.ac-row')) e.preventDefault(); });
+            box.addEventListener('pointerdown', e => {
+                const row = e.target.closest('.ac-row'); if (!row || e.target.closest('[role=button]')) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const id = row.getAttribute('data-aid');
+                st = { x: e.clientX, y: e.clientY };
+                st.timer = setTimeout(() => { box._skip = true; st = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } accEditBal(id); }, 1000);
+            });
+            box.addEventListener('pointermove', e => { if (st && (Math.abs(e.clientX - st.x) > 8 || Math.abs(e.clientY - st.y) > 8)) { clearTimeout(st.timer); st = null; } });
+            const end = () => { if (st) { clearTimeout(st.timer); st = null; } };
+            box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+            box.addEventListener('click', e => {
+                if (e.target.closest('[role=button]')) return;
+                if (box._skip) { box._skip = false; return; }
+                const row = e.target.closest('.ac-row'); if (row) accTxList(row.getAttribute('data-aid'), 0);
+            });
+        }
+        function accTxList(id, page) {
+            const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
+            txbStyle();
+            const items = txbItems().filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
+            items.sort((x, y) => x.t < y.t ? 1 : x.t > y.t ? -1 : 0);
+            const per = 10, pages = Math.max(1, Math.ceil(items.length / per)); page = Math.max(0, Math.min(page, pages - 1));
+            const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
+            const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const old = document.getElementById('accTx'); if (old) old.remove();
+            const rows = items.slice(page * per, page * per + per).map(it => {
+                const sign = it.ty === 'i' ? '+' : '';
+                const who = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : '';
+                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
+            }).join('');
+            const nb = 'border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:13px;';
+            const w = document.createElement('div'); w.id = 'accTx';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 14px 20px">'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><div style="font-size:12px;font-weight:600;color:#64748b">' + items.length + ' transaction' + (items.length === 1 ? '' : 's') + '</div></div><button type="button" id="atX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + (rows || '<p style="text-align:center;color:#64748b;font-weight:600;margin:24px 0">No transactions for this account</p>')
+                + (pages > 1 ? '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><button type="button" id="atPrev" style="' + nb + 'background:' + (page > 0 ? '#0f172a;color:#fff' : '#e2e8f0;color:#94a3b8') + '">Previous</button><span style="font-size:12px;font-weight:700;color:#64748b">Page ' + (page + 1) + ' of ' + pages + '</span><button type="button" id="atNext" style="' + nb + 'background:' + (page < pages - 1 ? '#0f172a;color:#fff' : '#e2e8f0;color:#94a3b8') + '">Next</button></div>' : '')
+                + '</div>';
+            document.body.appendChild(w);
+            w.querySelector('#atX').onclick = () => w.remove();
+            w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+            const pv = w.querySelector('#atPrev'), nx = w.querySelector('#atNext');
+            if (pv) pv.onclick = () => { if (page > 0) accTxList(id, page - 1); };
+            if (nx) nx.onclick = () => { if (page < pages - 1) accTxList(id, page + 1); };
         }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
