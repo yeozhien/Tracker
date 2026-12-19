@@ -2898,6 +2898,7 @@
                     const ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
                     accData.accounts.forEach(a => { const v = ov[a.id]; if (v == null) return; if (a.cur) { if (Array.isArray(v)) { a.amt = Number(v[0]) || 0; if (v[1] > 0) a.rate = Number(v[1]); } } else a.bal = Number(v) || 0; });
                 } catch (e) { }
+                try { const del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}'); accData.accounts = accData.accounts.filter(a => !del[a.id]); } catch (e) { }
                 // live exchange rates (refreshed hourly), unless a rate was typed in by hand
                 try {
                     const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
@@ -3022,6 +3023,9 @@
             const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
             const g = d.groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt', delta = accDelta(id);
             const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
+            let bl = null, inst = null;
+            try { const bj = JSON.parse(localStorage.getItem('acc_inst_v1') || '{}'); if (bj[id] && bj[id].amt > 0) inst = bj[id]; } catch (e) { }
+            if (isCard && !inst) { try { const bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}'); bl = bj[id] || [0, 0]; } catch (e) { bl = [0, 0]; } }
             const rate = Number(a.rate) || 0;
             const cur = a.cur ? (Number(a.amt) || 0) + (rate ? delta / rate : 0) : accValue(a);
             const shown = a.cur ? cur : (isCard ? -cur : cur);
@@ -3031,9 +3035,18 @@
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? 'Amount owed ($)' : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
                 + (a.cur ? '<label style="' + lbl + '">Rate (SGD per 1 ' + accEsc(a.name) + ')</label><input id="acRate" type="number" inputmode="decimal" step="any" style="' + inp + '" value="' + rate + '">' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
+                + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Amount due ($)</label><input id="acDue" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[1] || '') + '">' : '')
+                + (inst ? '<button type="button" id="acInst" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Transfer $' + inst.amt.toFixed(2) + ' to ' + accEsc(lgAccName(inst.to)) + '</button>' : '')
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
             document.body.appendChild(w);
             w.querySelector('#acX').onclick = closeAccModal;
+            const bt = w.querySelector('#acInst');
+            if (bt) bt.onclick = () => {
+                const owed = -accValue(a), amt = Math.min(inst.amt, Math.max(owed, 0));
+                if (!(amt > 0.004)) { accCheckInstalments(); closeAccModal(); return; }
+                lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: id, to: inst.to, note: 'Instalment', inst: 1 });
+                accCheckInstalments(); closeAccModal(); showToast('Transferred $' + amt.toFixed(2) + ' to ' + lgAccName(inst.to));
+            };
             w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
             w.querySelector('#acSave').onclick = () => {
                 const v = parseFloat(w.querySelector('#acBal').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
@@ -3049,7 +3062,8 @@
                     ov[id] = Math.round((want - delta) * 100) / 100;
                 }
                 try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); } catch (e) { }
-                accData = null; closeAccModal(); renderAccounts(); showToast('Updated ' + a.name);
+                if (bl) { let bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[id] = [parseFloat(w.querySelector('#acBilled').value) || 0, parseFloat(w.querySelector('#acDue').value) || 0]; try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { } }
+                accData = null; closeAccModal(); accCheckInstalments(); renderAccounts(); showToast('Updated ' + a.name);
             };
         }
 
@@ -3072,6 +3086,15 @@
         setTimeout(fxFetch, 1500);
         setInterval(() => fxFetch(), 60 * 60 * 1000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) fxFetch(); });
+        // an instalment account disappears by itself once its balance reaches $0
+        function accCheckInstalments() {
+            try {
+                const cfg = JSON.parse(localStorage.getItem('acc_inst_v1') || '{}'), del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}');
+                let ch = false;
+                Object.keys(cfg).forEach(id => { const a = accLoad().accounts.find(x => x.id === id); if (a && Math.abs(accValue(a)) < 0.005) { del[id] = a.name; ch = true; } });
+                if (ch) { localStorage.setItem('acc_del_v1', JSON.stringify(del)); accData = null; try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } }
+            } catch (e) { }
+        }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
             closeAccModal();
@@ -3231,12 +3254,12 @@
                     const a = Number(e.amt) || 0;
                     if (e.type === 'income') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) + a;
                     else if (e.type === 'expense') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a;
-                    else if (e.type === 'transfer') { ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a; ledgerMap[e.to] = (ledgerMap[e.to] || 0) + a; }
+                    else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
                 });
             }
             return ledgerMap[id] || 0;
         }
-        function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); return a ? a.name : '(deleted account)'; }
+        function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); if (a) return a.name; try { const del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}'); if (del[id]) return del[id]; } catch (e) { } return '(deleted account)'; }
 
         function lgPickFace(a, g) {
             const c = a.color || '#64748b', card = g.kind === 'debt', v = accValue(a);
