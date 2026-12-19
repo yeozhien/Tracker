@@ -3813,7 +3813,7 @@
             let sumI = 0, sumE = 0; monthItems.forEach(it => { if (it.ty === 'i') sumI += it.amt; else if (it.ty === 'e') sumE += it.amt; });
             const sm = document.getElementById('monthSummary');
             if (sm) {
-                const m$ = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const m$ = n => (n < -0.004 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const box = (lab, v, bg, fg, bd, k) => '<div' + (k ? ' onclick="txbBreakdown(\'' + k + '\')" role="button"' : '') + ' style="' + (k ? 'cursor:pointer;' : '') + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 10px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-all">' + m$(v) + '</div></div>';
                 sm.innerHTML = box('Total Income', sumI, '#d1fae5', '#047857', '#a7f3d0', 'i') + box('Total Expenses', sumE, '#ffe4e6', '#be123c', '#fecdd3', 'e') + box('Total Savings', sumI - sumE, '#fef3c7', '#b45309', '#fde68a');
                 // year to date: income less expenses from 1 Jan of the chosen year up to today (the whole year for past years)
