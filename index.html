@@ -2983,6 +2983,7 @@
             const sumG = ids => ids.reduce((t, id) => t + accGroupSum(id), 0);
             const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
             const sb = (lab, v, bg, fg, bd) => '<div style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div></div>';
+            let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
             let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0') + '</div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
@@ -2995,6 +2996,12 @@
                     if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(Number(a.rate).toPrecision(4)); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
+                    const bq = BJ[a.id];
+                    if (isCard && bq && (bq[0] > 0 || bq[1])) {
+                        const dd = typeof bq[1] === 'string' && bq[1] ? new Date(bq[1] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+                        sub = (bq[0] > 0 ? 'Billed ' + accMoney(bq[0]) : '') + (bq[0] > 0 && dd ? ' \u00b7 ' : '') + (dd ? 'Due ' + dd : '');
+                        if (bq[0] > 0) bar = '<button type="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="margin-top:6px;border:0;border-radius:999px;background:#059669;color:#fff;font-size:12px;font-weight:800;padding:5px 16px">Paid</button>';
+                    }
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" onclick="accEditBal(this.getAttribute(\'data-aid\'))" style="--c:' + c + ';cursor:pointer">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
@@ -3033,7 +3040,7 @@
             w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
-                + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? 'Amount owed ($)' : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
+                + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? (inst ? 'Amount owed ($)' : 'Credit Used ($)') : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
                 + (a.cur ? '<label style="' + lbl + '">Rate (SGD per 1 ' + accEsc(a.name) + ')</label><input id="acRate" type="number" inputmode="decimal" step="any" style="' + inp + '" value="' + rate + '">' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
                 + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Due date</label><input id="acDue" type="date" style="' + inp + '" value="' + (typeof bl[1] === 'string' ? bl[1] : '') + '">' : '')
                 + (inst ? '<button type="button" id="acInst" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Transfer $' + inst.amt.toFixed(2) + ' to ' + accEsc(lgAccName(inst.to)) + '</button>' : '')
@@ -3094,6 +3101,17 @@
                 Object.keys(cfg).forEach(id => { const a = accLoad().accounts.find(x => x.id === id); if (a && Math.abs(accValue(a)) < 0.005) { del[id] = a.name; ch = true; } });
                 if (ch) { localStorage.setItem('acc_del_v1', JSON.stringify(del)); accData = null; try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } }
             } catch (e) { }
+        }
+        // "Paid": the billed amount comes off Credit Used and the bill is cleared
+        function accPaid(id) {
+            const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
+            let bj = {}, ov = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
+            const bq = bj[id]; if (!bq || !(bq[0] > 0)) return;
+            const v = accValue(a), owed = Math.max(-v, 0), pay = Math.min(bq[0], owed);
+            ov[id] = Math.round((v + pay - accDelta(id)) * 100) / 100;
+            bj[id] = [0, ''];
+            try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
+            accData = null; renderAccounts(); showToast('Paid $' + bq[0].toFixed(2) + ' on ' + a.name);
         }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
