@@ -3278,8 +3278,8 @@
         function lgSetType(t) {
             lgType = t;
             [['income', 'lgIncome'], ['expense', 'mccExpenseWrap'], ['transfer', 'lgTransfer']].forEach(p => { const e = document.getElementById(p[1]); if (e) e.classList.toggle('hidden', p[0] !== t); });
-            const on = 'bg-white text-slate-900 shadow-sm', off = 'text-slate-500';
-            [['income', 'lgTabIncome'], ['expense', 'lgTabExpense'], ['transfer', 'lgTabTransfer']].forEach(p => { const b = document.getElementById(p[1]); if (b) b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition ' + (p[0] === t ? on : off); });
+            const TC = { income: ['#059669', '#d1fae5'], expense: ['#e11d48', '#ffe4e6'], transfer: ['#4f46e5', '#e0e7ff'] };
+            [['income', 'lgTabIncome'], ['expense', 'lgTabExpense'], ['transfer', 'lgTabTransfer']].forEach(p => { const b = document.getElementById(p[1]); if (!b) return; b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition'; const c = TC[p[0]], on = p[0] === t; b.style.background = on ? c[0] : c[1]; b.style.color = on ? '#fff' : c[0]; b.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,.2)' : 'none'; });
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
         }
         function lgOpen() {
