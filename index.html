@@ -9619,7 +9619,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -9714,7 +9714,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     };
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
-        accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', krisEditOverlay: 'closeKrisEditor',
+        accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
         accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
@@ -9820,6 +9820,98 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
         }
     });
+})();
+</script>
+
+<script>
+// ----- Reminder ticker above the Accounts / Transactions / Card Trackers switch -----
+(function () {
+    var KEY = 'rem_v1', idx = 0, timer = null, last = 0;
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
+    function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+    function bills() {
+        var out = [], BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
+        var d; try { d = accLoad(); } catch (e) { return out; }
+        d.accounts.forEach(function (a) {
+            var g = d.groups.find(function (x) { return x.id === a.g; });
+            if (!g || g.kind !== 'debt') return;
+            var b = BJ[a.id]; if (!b || !(b[0] > 0) || typeof b[1] !== 'string' || !b[1]) return;
+            var dt = new Date(b[1] + 'T00:00:00'), n = Math.round((dt - today()) / 864e5);
+            if (isNaN(n) || n > 7) return;
+            var when = n < 0 ? 'overdue by ' + (-n) + (n === -1 ? ' day' : ' days') : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : 'due in ' + n + ' days';
+            out.push({ n: n, urgent: n <= 1, t: a.name + ' bill ' + accMoney(b[0]) + ' ' + when });
+        });
+        out.sort(function (x, y) { return x.n - y.n; });
+        return out;
+    }
+    function items() {
+        var o = bills().map(function (b) { return { t: b.t, ico: '\uD83D\uDCB3', urgent: b.urgent }; });
+        load().forEach(function (r) { if (r && r.t) o.push({ t: r.t, ico: '\uD83D\uDD14' }); });
+        return o;
+    }
+    function css() {
+        if (document.getElementById('remCss')) return;
+        var st = document.createElement('style'); st.id = 'remCss';
+        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;min-height:40px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:remIn .4s ease-out}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
+        document.head.appendChild(st);
+    }
+    function draw() {
+        var seg = document.getElementById('ovSeg'); if (!seg) return;
+        css();
+        var el = document.getElementById('remTicker');
+        if (!el) { el = document.createElement('div'); el.id = 'remTicker'; seg.parentNode.insertBefore(el, seg); el.addEventListener('click', function () { var n = Date.now(); if (n - last < 380) { last = 0; remOpen(); } else last = n; }); }
+        var it = items();
+        if (!it.length) { el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 double tap to add</span>'; return; }
+        if (idx >= it.length) idx = 0;
+        var c = it[idx];
+        el.className = c.urgent ? 'urg' : '';
+        el.innerHTML = '<span>' + c.ico + '</span><span class="rt">' + esc(c.t) + '</span>' + (it.length > 1 ? '<span class="rc">' + (idx + 1) + '/' + it.length + '</span>' : '');
+    }
+    function step() { var n = items().length; idx = n ? (idx + 1) % n : 0; draw(); }
+    function start() { draw(); if (timer) clearInterval(timer); timer = setInterval(step, 4000); }
+    // ---- manager ----
+    var work = null;
+    window.remClose = function () { var w = document.getElementById('remModal'); if (w) w.remove(); work = null; };
+    function rows() {
+        var b = bills(), h = '';
+        if (b.length) h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:4px 0 6px">Automatic \u00b7 bills due within 7 days</div>' + b.map(function (x) { return '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:13px;font-weight:700;color:#9f1239">\uD83D\uDCB3 ' + esc(x.t) + '</div>'; }).join('');
+        h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:10px 0 6px">My reminders</div>';
+        if (!work.length) h += '<div style="font-size:12.5px;color:#94a3b8;padding:6px 2px 10px">None yet</div>';
+        work.forEach(function (r, i) {
+            h += '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><input data-i="' + i + '" value="' + esc(r.t) + '" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;font-size:14px;font-weight:600;background:#fff"><button type="button" data-del="' + i + '" style="flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#ffe4e6;color:#be123c;font-weight:800;font-size:16px">\u00d7</button></div>';
+        });
+        h += '<div style="display:flex;gap:6px;margin-top:8px"><input id="remNew" placeholder="New reminder" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:14px;font-weight:600"><button type="button" id="remAdd" style="flex:none;padding:0 16px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800">Add</button></div>';
+        return h;
+    }
+    function render() {
+        var b = document.getElementById('remBody'); if (!b) return; b.innerHTML = rows();
+        b.querySelectorAll('input[data-i]').forEach(function (inp) { inp.addEventListener('input', function () { work[+inp.getAttribute('data-i')].t = inp.value; }); });
+        b.querySelectorAll('[data-del]').forEach(function (x) { x.addEventListener('click', function () { work.splice(+x.getAttribute('data-del'), 1); render(); }); });
+        var add = function () { var n = document.getElementById('remNew'), v = n.value.trim(); if (!v) return; work.push({ id: Date.now() + '' + work.length, t: v }); render(); var m = document.getElementById('remNew'); if (m) m.focus(); };
+        document.getElementById('remAdd').addEventListener('click', add);
+        document.getElementById('remNew').addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
+    }
+    window.remOpen = function () {
+        if (document.getElementById('remModal')) return;
+        work = load().map(function (r) { return { id: r.id, t: r.t }; });
+        var w = document.createElement('div'); w.id = 'remModal';
+        w.style.cssText = 'position:fixed;inset:0;z-index:10003;background:rgba(15,23,42,.7);display:flex;align-items:flex-end;justify-content:center';
+        w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:85vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0f172a"><div style="padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px">Reminders</b><button type="button" data-x style="border:0;background:none;font-size:24px;line-height:1">&times;</button></div><div id="remBody" style="flex:1;overflow-y:auto;padding:4px 16px 12px"></div><div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;border-top:1px solid #e2e8f0"><button type="button" data-x style="flex:1;padding:13px;border-radius:14px;border:0;background:#e2e8f0;font-weight:800">Cancel</button><button type="button" id="remSave" style="flex:2;padding:13px;border-radius:14px;border:0;background:#0f172a;color:#fff;font-weight:800">Save</button></div></div>';
+        document.body.appendChild(w);
+        w.addEventListener('click', function (e) { if (e.target === w || e.target.hasAttribute('data-x')) remClose(); });
+        document.getElementById('remSave').addEventListener('click', function () {
+            var pend = document.getElementById('remNew'); if (pend && pend.value.trim()) work.push({ id: Date.now() + '', t: pend.value.trim() });
+            save(work.filter(function (r) { return r.t && r.t.trim(); }).map(function (r) { return { id: r.id, t: r.t.trim() }; }));
+            remClose(); idx = 0; draw();
+        });
+        render();
+    };
+    window.remDraw = draw;
+    var ra = window.renderAccounts;
+    if (typeof ra === 'function') window.renderAccounts = function () { var r = ra.apply(this, arguments); try { draw(); } catch (e) { } return r; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 </body>
