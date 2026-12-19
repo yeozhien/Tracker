@@ -3374,10 +3374,12 @@
         function renderLedger() {
             const box = document.getElementById('ledgerList'); if (!box) return;
             txbStyle();
-            const days = {};
-            txbItems().forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            // only the month and year chosen in the month navigator
+            const mk = getMonthKey(currentDate), days = {};
+            txbItems().filter(it => it.t.slice(0, 7) === mk).forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
             const keys = Object.keys(days).sort().reverse();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
+            if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p><p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
             const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             box.innerHTML = keys.map(k => {
                 const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
