@@ -1256,6 +1256,7 @@
             <div id="lgTransfer" class="hidden space-y-4">
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <section class="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-3"><label class="text-[11px] font-bold text-amber-700 uppercase tracking-wider px-1">Card 10 cents hold (refundable)</label><select id="lgHoldCard" class="w-full px-3 py-2.5 rounded-xl border border-amber-200 bg-white text-sm font-medium text-slate-900"></select><div class="grid grid-cols-2 gap-2"><button type="button" onclick="lgHold(1)" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-sm transition active:scale-95">10 cents hold</button><button type="button" onclick="lgHold(0)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Release</button></div><p class="text-[11px] text-amber-700 px-1">Hold moves $0.10 from the card to Pending Refund. Release moves it back.</p></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
                 <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </div>
@@ -3567,6 +3568,7 @@
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
+            lgHoldFill();
             lgFillSelect(document.getElementById('lgExpAcc'), true);
             ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { document.getElementById(i).value = ''; });
             lgRefreshPickers();
@@ -3600,6 +3602,20 @@
             const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo'); if (!f || !t) return;
             const c = SG_CFG.find(x => x.from === f.value); if (!c) return;
             t.value = c.to; if (t._pk) t._pk._open = false; lgPicker(t);
+        }
+        const LG_HOLD_CARDS = ['a7', 'a8', 'a9', 'a10', 'a11'];
+        function lgHoldFill() {
+            const e = document.getElementById('lgHoldCard'); if (!e) return;
+            const keep = e.value || 'a7';
+            e.innerHTML = LG_HOLD_CARDS.map(id => '<option value="' + id + '">' + lgAccName(id) + '</option>').join('');
+            e.value = keep;
+        }
+        // refundable 10 cent hold: card to Pending Refund, and Release is the reverse
+        function lgHold(isHold) {
+            const e = document.getElementById('lgHoldCard'), card = e ? e.value : ''; if (!card) return;
+            const e2 = isHold ? { from: card, to: 'a16' } : { from: 'a16', to: card };
+            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: 0.1, acc: e2.from, to: e2.to, note: isHold ? '10 cents hold' : 'Hold released' });
+            showToast(isHold ? '$0.10 hold moved from ' + lgAccName(card) + ' to Pending Refund' : '$0.10 released from Pending Refund to ' + lgAccName(card));
         }
         function lgSaveTransfer() {
             const from = document.getElementById('lgTrFrom').value, to = document.getElementById('lgTrTo').value, amt = lgNum('lgTrAmt');
