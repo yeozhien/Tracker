@@ -2986,7 +2986,7 @@
                     else right = '<div class="ac-v ' + cls(v) + '">' + accMoney(v) + '</div>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" style="--c:' + c + ';cursor:default">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" onclick="accEditBal(this.getAttribute(\'data-aid\'))" style="--c:' + c + ';cursor:pointer">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
                 html += '</div></div>';
             });
@@ -3003,6 +3003,40 @@
             const on = 'bg-white text-slate-900 shadow-sm', off = 'text-slate-500';
             [['ovSegAcc', v === 'acc'], ['ovSegTx', v === 'tx'], ['ovSegCards', v === 'cards']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition ' + (p[1] ? on : off); });
             if (v === 'acc') renderAccounts();
+        }
+
+        // Tap an account to edit its balance. Saved in the private synced key 'acc_bal_v1' (never in the code).
+        function accEditBal(id) {
+            closeAccModal();
+            const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
+            const g = d.groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt', delta = accDelta(id);
+            const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
+            const rate = Number(a.rate) || 0;
+            const cur = a.cur ? (Number(a.amt) || 0) + (rate ? delta / rate : 0) : accValue(a);
+            const shown = a.cur ? cur : (isCard ? -cur : cur);
+            const w = document.createElement('div'); w.id = 'accModal';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? 'Amount owed ($)' : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
+                + (a.cur ? '<label style="' + lbl + '">Rate (SGD per 1 ' + accEsc(a.name) + ')</label><input id="acRate" type="number" inputmode="decimal" step="any" style="' + inp + '" value="' + rate + '">' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
+                + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
+            document.body.appendChild(w);
+            w.querySelector('#acX').onclick = closeAccModal;
+            w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
+            w.querySelector('#acSave').onclick = () => {
+                const v = parseFloat(w.querySelector('#acBal').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
+                let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
+                if (a.cur) {
+                    const r = parseFloat(w.querySelector('#acRate').value); if (!(r > 0)) { showToast('Enter a rate'); return; }
+                    ov[id] = [Math.round((v - delta / r) * 100) / 100, r];
+                } else {
+                    const want = isCard ? -v : v;
+                    ov[id] = Math.round((want - delta) * 100) / 100;
+                }
+                try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); } catch (e) { }
+                accData = null; closeAccModal(); renderAccounts(); showToast('Updated ' + a.name);
+            };
         }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
