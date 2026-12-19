@@ -3166,14 +3166,14 @@
             const items = txbItems().filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
             items.sort((x, y) => x.t < y.t ? 1 : x.t > y.t ? -1 : 0);
             const per = 10, pages = Math.max(1, Math.ceil(items.length / per)); page = Math.max(0, Math.min(page, pages - 1));
-            const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
+            const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, sgPend = sgPendingKeys(txbItems());
             const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const old = document.getElementById('accTx'); if (old) old.remove();
             const rows = items.slice(page * per, page * per + per).map(it => {
                 const sign = it.ty === 'i' ? '+' : '';
                 const who = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : '';
-                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
+                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi] ? '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>' : '') + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
             }).join('');
             const nb = 'border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:13px;';
             const w = document.createElement('div'); w.id = 'accTx';
