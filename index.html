@@ -3001,7 +3001,7 @@
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(Number(a.rate).toPrecision(4)); }
+                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const bq = BJ[a.id];
@@ -3096,7 +3096,7 @@
             const tryAt = i => {
                 if (i >= sources.length) return Promise.resolve(false);
                 return sources[i]().then(rates => {
-                    const r = {}; if (rates) Object.keys(FX_CODE).forEach(id => { const x = Number(rates[FX_CODE[id]]); if (x > 0) r[id] = 1 / x; });
+                    const r = {}; if (rates) Object.keys(FX_CODE).forEach(id => { const x = Number(rates[FX_CODE[id]]); if (x > 0) r[id] = Number((1 / x).toPrecision(5)); });
                     if (!Object.keys(r).length) return tryAt(i + 1);
                     try { localStorage.setItem('fx_live', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { }
                     accData = null; try { renderAccounts(); } catch (e) { }
@@ -3107,11 +3107,23 @@
         }
         // the refresh button next to "Foreign Currencies": fetches the latest rates right away
         function fxRefresh() {
-            const b = document.getElementById('fxRefresh');
-            if (b) { b.style.opacity = '.5'; b.style.pointerEvents = 'none'; }
+            if (!document.getElementById('fxSpinStyle')) {
+                const st = document.createElement('style'); st.id = 'fxSpinStyle';
+                st.textContent = '@keyframes fxs{to{transform:rotate(360deg)}}#fxRefresh{display:inline-block}#fxRefresh.fx-spin{animation:fxs .7s linear infinite;background:#7dd3fc!important}#fxRefresh.fx-ok{background:#34d399!important;color:#fff!important;transform:scale(1.15);transition:transform .25s}#fxRefresh.fx-bad{background:#fca5a5!important;color:#991b1b!important}';
+                document.head.appendChild(st);
+            }
+            const b0 = document.getElementById('fxRefresh'); if (!b0 || b0.classList.contains('fx-spin')) return;
+            b0.classList.add('fx-spin'); b0.style.pointerEvents = 'none';
+            const t0 = Date.now();
             fxFetch(true).then(ok => {
-                const nb = document.getElementById('fxRefresh'); if (nb) { nb.style.opacity = ''; nb.style.pointerEvents = ''; }
-                showToast(ok ? 'Exchange rates updated' : 'Could not reach the exchange rate service. Try again later.');
+                const wait = Math.max(0, 1100 - (Date.now() - t0));
+                const nb = document.getElementById('fxRefresh'); if (nb) { nb.classList.add('fx-spin'); nb.style.pointerEvents = 'none'; }
+                setTimeout(() => {
+                    const b = document.getElementById('fxRefresh');
+                    if (b) { b.classList.remove('fx-spin'); b.classList.add(ok ? 'fx-ok' : 'fx-bad'); b.textContent = ok ? '\u2713' : '!'; }
+                    showToast(ok ? 'Exchange rates updated' : 'Could not reach the exchange rate service. Try again later.');
+                    setTimeout(() => { const c = document.getElementById('fxRefresh'); if (c) { c.classList.remove('fx-ok', 'fx-bad'); c.textContent = '\u21BB'; c.style.pointerEvents = ''; } }, 1400);
+                }, wait);
             });
         }
         setTimeout(fxFetch, 1500);
