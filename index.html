@@ -2909,7 +2909,7 @@
         function accSave() { }
         function accReload() { accData = null; accLoad(); }
         function accEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-        function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n < 0 ? '-' : '') + (sym || '$') + a; }
+        function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (sym || '$') + a; }
         function accValue(a) { return (a.cur ? (Number(a.amt) || 0) * (Number(a.rate) || 0) : (Number(a.bal) || 0)) + accDelta(a.id); }
         function accGroupSum(gid) { return accLoad().accounts.filter(a => a.g === gid).reduce((t, a) => t + accValue(a), 0); }
         function accTotals() {
@@ -2988,7 +2988,7 @@
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
+                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(Number(a.rate).toPrecision(4)); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
@@ -3479,7 +3479,7 @@
             let sumI = 0, sumE = 0; monthItems.forEach(it => { if (it.ty === 'i') sumI += it.amt; else if (it.ty === 'e') sumE += it.amt; });
             const sm = document.getElementById('monthSummary');
             if (sm) {
-                const m$ = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const m$ = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const box = (lab, v, bg, fg, bd, k) => '<div' + (k ? ' onclick="txbBreakdown(\'' + k + '\')" role="button"' : '') + ' style="' + (k ? 'cursor:pointer;' : '') + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 10px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-all">' + m$(v) + '</div></div>';
                 sm.innerHTML = box('Total Income', sumI, '#d1fae5', '#047857', '#a7f3d0', 'i') + box('Total Expenses', sumE, '#ffe4e6', '#be123c', '#fecdd3', 'e') + box('Total Savings', sumI - sumE, '#fef3c7', '#b45309', '#fde68a');
             }
@@ -3493,7 +3493,7 @@
                 const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
                 const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
                 const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
-                    const sign = it.ty === 'i' ? '+' : it.ty === 'e' ? '-' : '';
+                    const sign = it.ty === 'i' ? '+' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
                     return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>'
                         + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
