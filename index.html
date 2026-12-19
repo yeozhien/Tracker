@@ -1309,13 +1309,10 @@
                 <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2" id="lgSplitSec">
-                <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-sm font-extrabold text-slate-600 bg-white">Split with Father / Mother</button>
+                <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-sm font-extrabold text-slate-600 bg-white">Split</button>
                 <div id="lgSplitBox" class="hidden space-y-2">
-                    <div class="grid grid-cols-3 gap-2">
-                        <div><label class="text-[10px] font-bold text-slate-500 uppercase px-1">Father owes</label><input id="lgSplF" type="number" inputmode="decimal" min="0" step="0.01" oninput="lgSplitUpdate()" class="w-full px-2 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"></div>
-                        <div><label class="text-[10px] font-bold text-slate-500 uppercase px-1">Mother owes</label><input id="lgSplM" type="number" inputmode="decimal" min="0" step="0.01" oninput="lgSplitUpdate()" class="w-full px-2 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"></div>
-                        <div><label class="text-[10px] font-bold text-slate-500 uppercase px-1">Others owe</label><input id="lgSplO" type="number" inputmode="decimal" min="0" step="0.01" oninput="lgSplitUpdate()" class="w-full px-2 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"></div>
-                    </div>
+                    <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
+                    <div id="lgSplRows" class="space-y-2"></div>
                     <p id="lgSplShare" class="text-xs font-extrabold text-slate-700 px-1"></p>
                 </div>
             </section>
@@ -3533,7 +3530,7 @@
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { showToast('Enter the spending amount'); return; }
             const spOth = lgSplitVals().reduce((t, x) => t + x.amt, 0);
-            if (spOth > amt + 0.004) { showToast('The shares add up to more than the amount'); return; }
+            if (spOth > amt + 0.004) { showToast('The split amounts add up to more than the total'); return; }
             const card = lgExpCard();
             if (card) {
                 const ctx = mccLogCtx;
@@ -3546,24 +3543,35 @@
         }
 
         // Split an expense: the full amount goes on the account / card tracker, the others' shares move to their "owe me" accounts
-        const LG_SPLIT = [['lgSplF', 'a19'], ['lgSplM', 'a20'], ['lgSplO', 'a21']];
+        let lgSplSel = [];
+        function lgSplitAccs() { const d = accLoad(); return d.accounts.filter(a => a.g === 'owe' || a.g === 'trip'); }
+        function lgSplitRender() {
+            const chips = document.getElementById('lgSplChips'), rows = document.getElementById('lgSplRows'); if (!chips || !rows) return;
+            const keep = {}; rows.querySelectorAll('input[data-spl]').forEach(e => { keep[e.getAttribute('data-spl')] = e.value; });
+            const accs = lgSplitAccs();
+            chips.innerHTML = accs.map(a => { const on = lgSplSel.indexOf(a.id) >= 0; return '<button type="button" data-sc="' + a.id + '" style="border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;border:1.5px solid ' + (on ? '#0f172a' : '#cbd5e1') + ';background:' + (on ? '#0f172a' : '#fff') + ';color:' + (on ? '#fff' : '#334155') + '">' + accEsc(a.name) + '</button>'; }).join('');
+            chips.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-sc'), k = lgSplSel.indexOf(id); if (k >= 0) lgSplSel.splice(k, 1); else lgSplSel.push(id); lgSplitRender(); }; });
+            rows.innerHTML = lgSplSel.map(id => { const a = accs.find(x => x.id === id); if (!a) return ''; return '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">' + accEsc(a.name) + '</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input data-spl="' + id + '" type="number" inputmode="decimal" min="0" step="0.01" value="' + (keep[id] || '') + '" style="width:100%;padding:9px 0;border:0;outline:0;background:transparent;font-size:14px;font-weight:700;color:#0f172a"></div></div>'; }).join('');
+            rows.querySelectorAll('input[data-spl]').forEach(e => { e.oninput = lgSplitUpdate; });
+            lgSplitUpdate();
+        }
         function lgSplitToggle() {
             const b = document.getElementById('lgSplitBox'); if (!b) return;
             const open = b.classList.toggle('hidden') === false;
-            if (!open) LG_SPLIT.forEach(p => { document.getElementById(p[0]).value = ''; });
-            lgSplitUpdate();
+            if (!open) lgSplSel = [];
+            lgSplitRender();
         }
-        function lgSplitVals() { return LG_SPLIT.map(p => ({ to: p[1], amt: Math.round((parseFloat(document.getElementById(p[0]).value) || 0) * 100) / 100 })).filter(x => x.amt > 0); }
+        function lgSplitVals() { return [...document.querySelectorAll('#lgSplRows input[data-spl]')].map(e => ({ to: e.getAttribute('data-spl'), amt: Math.round((parseFloat(e.value) || 0) * 100) / 100 })).filter(x => x.amt > 0); }
         function lgSplitUpdate() {
             const el = document.getElementById('lgSplShare'); if (!el) return;
             const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), mine = Math.round((tot - oth) * 100) / 100;
-            el.textContent = mine < 0 ? 'The shares add up to more than the amount' : 'Your share: $' + mine.toFixed(2);
+            el.textContent = mine < 0 ? 'The amounts add up to more than the total' : 'Your share: $' + mine.toFixed(2);
             el.style.color = mine < 0 ? '#e11d48' : '#334155';
         }
         function lgSplitReset() {
-            LG_SPLIT.forEach(p => { const e = document.getElementById(p[0]); if (e) e.value = ''; });
+            lgSplSel = [];
             const b = document.getElementById('lgSplitBox'); if (b) b.classList.add('hidden');
-            lgSplitUpdate();
+            lgSplitRender();
         }
         // records the expense (your share) plus one transfer per person; returns the ledger ids
         function lgAddSplit(acc, total, cat, note, tMs) {
