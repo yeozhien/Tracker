@@ -3212,9 +3212,74 @@
             });
         }
         const ACC_OWE = ['a19', 'a20', 'a21'];
-        // double tap on the Family Trip account opens its own trip tracker
-        const ACC_LINKS = { a36: 'https://claude.ai/artifact/DXwZuwwLx2vA1ymNoM25rV' };
-        function accOpenLink(u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+        // double tap on the Family Trip account opens the trip tracker inside the app
+        const ACC_LINKS = { a36: 1 };
+        function accOpenLink(u) { openTripView(); }
+        // ===== Family Trip tracker, opened inside the app by double tapping the Family Trip account =====
+        const TV_PRE_CATS = ['Flights', 'Hotels', 'Cruise', 'Train', 'Insurance', 'Visa/Admin', 'Connectivity', 'Shopping/Prep', 'Other'];
+        const TV_CATS = ['Food', 'Transport', 'Attractions', 'Shopping', 'Cruise onboard', 'Tips', 'Other'], TV_CITIES = ['Nanjing', 'Shanghai', 'Cruise', 'Seoul', 'Other'], TV_PAYERS = ['Me', 'Mum', 'Dad'];
+        let tvTab = 'pre', tvTimer = null;
+        function tvLoad(k) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function tvSave(k, a) { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) { } }
+        const tvKey = l => l === 'pre' ? 'trip_pre_v1' : 'trip_trip_v1';
+        const tvF = v => 'S$' + v.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const tvAmt = x => (+x.a > 0 ? +x.a : (+x.p || 0));
+        const tvSum = l => l.reduce((t, x) => t + tvAmt(x), 0);
+        function openTripView() {
+            closeTripView();
+            const w = document.createElement('div'); w.id = 'tripView';
+            w.style.cssText = 'position:fixed;inset:0;z-index:10004;background:#f6f4ef;color:#1f2933;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,sans-serif;-webkit-overflow-scrolling:touch';
+            const st = document.createElement('style');
+            st.textContent = '#tripView *{box-sizing:border-box}#tripView input,#tripView select{font:inherit;font-size:16px;color:#1f2933;background:#f6f4ef;border:1px solid #e3dfd6;border-radius:8px;padding:8px;width:100%;min-width:0}#tripView input[type=checkbox]{width:18px;height:18px;padding:0}'
+                + '#tripView .tc{background:#fff;border:1px solid #e3dfd6;border-radius:12px;padding:12px;margin-bottom:12px}#tripView .tk{background:#fff;border:1px solid #e3dfd6;border-radius:12px;padding:10px 12px}#tripView .tk small{display:block;color:#6b7280;font-size:11.5px}#tripView .tk b{font-size:18px}'
+                + '#tripView .tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;border:1px solid #e3dfd6;border-radius:10px;padding:10px;margin-bottom:10px}#tripView .tr label{display:block;font-size:11px;color:#6b7280;margin-bottom:2px}#tripView .full{grid-column:1/-1}'
+                + '#tripView .tx{position:absolute;top:2px;right:4px;border:0;background:none;color:#6b7280;font-size:24px;cursor:pointer;padding:4px 8px}#tripView .ta{width:100%;padding:12px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
+                + '#tripView .tb{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}#tripView .tb .t{flex:1;background:#d9efe9;border-radius:5px;height:14px}#tripView .tb .t i{display:block;height:100%;background:#0f766e;border-radius:5px}';
+            w.appendChild(st);
+            const box = document.createElement('div'); box.style.cssText = 'max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 40px'; box.id = 'tvBox'; w.appendChild(box);
+            document.body.appendChild(w);
+            w.addEventListener('click', e => { const b = e.target.closest('[data-tv]'); if (!b) return; const a = b.getAttribute('data-tv'); if (a === 'close') closeTripView(); else if (a === 'tab') { tvTab = b.getAttribute('data-v'); tvDraw(); w.scrollTop = 0; } else if (a === 'del') { const l = b.getAttribute('data-l'), arr = tvLoad(tvKey(l)); arr.splice(+b.getAttribute('data-i'), 1); tvSave(tvKey(l), arr); tvDraw(); } else if (a === 'add') { const l = b.getAttribute('data-l'), arr = tvLoad(tvKey(l)); arr.push(l === 'pre' ? { id: 'p' + Date.now(), n: '', p: 0, a: 0, fx: 0 } : { id: 't' + Date.now(), d: '2027-06-06', city: 'Nanjing', c: 'Food', n: '', by: 'Me', a: 0 }); tvSave(tvKey(l), arr); tvDraw(); } });
+            w.addEventListener('change', e => { const t = e.target, l = t.getAttribute('data-l'); if (!l) return; const arr = tvLoad(tvKey(l)), r = arr[+t.getAttribute('data-i')]; if (!r) return; const k = t.getAttribute('data-k'); r[k] = t.type === 'checkbox' ? (t.checked ? 1 : 0) : (t.type === 'number' ? (+t.value || 0) : t.value); tvSave(tvKey(l), arr); tvDraw(); });
+            tvDraw(); tvTick(); tvTimer = setInterval(tvTick, 1000);
+        }
+        function closeTripView() { clearInterval(tvTimer); tvTimer = null; const w = document.getElementById('tripView'); if (w) w.remove(); }
+        function tvTick() {
+            const el = document.getElementById('tvCd'); if (!el) return;
+            const n = new Date(), st = new Date('2027-06-06T10:00:00+08:00'), en = new Date(2027, 5, 17);
+            if (n < st) { const d = st - n; el.innerHTML = '<div style="display:flex;justify-content:center;gap:8px">' + [[Math.floor(d / 864e5), 'days'], [Math.floor(d % 864e5 / 36e5), 'hrs'], [Math.floor(d % 36e5 / 6e4), 'mins'], [Math.floor(d % 6e4 / 1e3), 'secs']].map(x => '<div style="flex:1;max-width:84px;background:rgba(0,0,0,.22);border-radius:10px;padding:8px 4px"><b style="display:block;font-size:24px;font-family:Georgia,serif">' + x[0] + '</b><small style="font-size:11px;opacity:.9">' + x[1] + '</small></div>').join('') + '</div><p style="margin:8px 0 0;font-size:13px">until take-off on 6 June 2027, 10:00am \u2708\uFE0F</p>'; }
+            else if (n < en) el.innerHTML = '<p style="margin:0;font-size:17px;font-weight:600">\uD83C\uDF89 You\u2019re on holiday! Day ' + (Math.floor((n - st) / 864e5) + 1) + ' of 11</p>';
+            else el.innerHTML = '<p style="margin:0;font-size:17px;font-weight:600">Welcome home! \uD83C\uDFE0</p>';
+        }
+        function tvOpts(a, v) { return a.map(o => '<option' + (o === v ? ' selected' : '') + '>' + accEsc(o) + '</option>').join(''); }
+        function tvBars(title, rows) { const mx = Math.max(1, ...rows.map(r => r[1])); return '<div class="tc"><b style="font-size:15px">' + title + '</b>' + (rows.length ? rows.map(r => '<div class="tb"><span style="width:120px;flex:none">' + accEsc(r[0]) + '</span><span class="t"><i style="width:' + (r[1] / mx * 100) + '%"></i></span><span style="width:92px;text-align:right;flex:none">' + tvF(r[1]) + '</span></div>').join('') : '<p style="color:#6b7280;font-size:13px;margin:6px 0 0">Nothing yet</p>') + '</div>'; }
+        function tvDraw() {
+            const box = document.getElementById('tvBox'); if (!box) return;
+            const pre = tvLoad('trip_pre_v1'), trip = tvLoad('trip_trip_v1');
+            const tabs = [['pre', 'Pre-trip spending'], ['trip', 'During trip'], ['sum', 'Summary']];
+            let h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button type="button" data-tv="close" style="border:0;background:#fff;border:1px solid #e3dfd6;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer">\u2039 Back</button></div>'
+                + '<h1 style="font-family:Georgia,serif;font-size:21px;margin:8px 0 2px">\uD83E\uDDF3 Nanjing \u00b7 Shanghai \u00b7 Seoul Cruise</h1><p style="color:#6b7280;margin:0 0 12px;font-size:13.5px">6\u201316 June 2027 \u00b7 Me + Mum + Dad \u00b7 all totals in SGD</p>'
+                + '<div id="tvCd" style="background:linear-gradient(135deg,#0f766e,#b45309);color:#fff;border-radius:14px;padding:14px;margin-bottom:14px;text-align:center"></div>'
+                + '<div style="display:flex;gap:6px;margin-bottom:14px">' + tabs.map(t => '<button type="button" data-tv="tab" data-v="' + t[0] + '" style="flex:1;border:1px solid ' + (tvTab === t[0] ? '#0f766e' : '#e3dfd6') + ';background:' + (tvTab === t[0] ? '#0f766e' : '#fff') + ';color:' + (tvTab === t[0] ? '#fff' : '#1f2933') + ';padding:10px 4px;border-radius:20px;font:inherit;font-size:13.5px;cursor:pointer">' + t[1] + '</button>').join('') + '</div>';
+            if (tvTab === 'pre') {
+                const t = tvSum(pre), ac = pre.reduce((x, i) => x + (+i.a || 0), 0);
+                h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="tk" style="border-left:4px solid #0f766e"><small>Actual total</small><b style="color:#0f766e">' + tvF(ac) + '</b></div><div class="tk" style="border-left:4px solid #b45309"><small>Actual + projected total</small><b style="color:#b45309">' + tvF(t) + '</b></div><div class="tk" style="border-left:4px solid #0f766e"><small>Avg per person \u2013 actual (\u00f73)</small><b style="color:#0f766e">' + tvF(ac / 3) + '</b></div><div class="tk" style="border-left:4px solid #b45309"><small>Avg per person \u2013 actual + projected (\u00f73)</small><b style="color:#b45309">' + tvF(t / 3) + '</b></div></div><div style="height:14px"></div><div class="tc">'
+                    + pre.map((x, i) => '<div class="tr"><button type="button" class="tx" data-tv="del" data-l="pre" data-i="' + i + '" aria-label="Delete">&times;</button><div class="full" style="padding-right:34px"><label>' + (i + 1) + '. Item</label><input data-l="pre" data-i="' + i + '" data-k="n" value="' + accEsc(x.n) + '"></div>'
+                        + (x.fx ? '' : '<div><label>Projected (SGD)</label><input type="number" step="any" inputmode="decimal" data-l="pre" data-i="' + i + '" data-k="p" value="' + (x.p || 0) + '"></div>') + '<div' + (x.fx ? ' class="full"' : '') + '><label>Actual (SGD)' + (x.fx ? ' \u00b7 confirmed \u2713' : '') + '</label><input type="number" step="any" inputmode="decimal" data-l="pre" data-i="' + i + '" data-k="a" value="' + (x.a || 0) + '"></div>'
+                        + '<label class="full" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#1f2933;margin:0"><input type="checkbox" data-l="pre" data-i="' + i + '" data-k="fx"' + (x.fx ? ' checked' : '') + '> Confirmed</label></div>').join('')
+                    + '<button type="button" class="ta" data-tv="add" data-l="pre">+ Add item</button><p style="color:#6b7280;font-size:12.5px;margin:10px 0 0">Confirmed items show one fixed amount. For unconfirmed items, enter a projection first; once confirmed, enter the actual amount and it replaces the projection in the totals.</p></div>';
+            } else if (tvTab === 'trip') {
+                const t = tvSum(trip);
+                h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="tk"><small>Spent so far</small><b>' + tvF(t) + '</b></div><div class="tk"><small>Per person (\u00f73)</small><b style="color:#0f766e">' + tvF(t / 3) + '</b></div></div><div style="height:14px"></div><div class="tc">'
+                    + (trip.length ? trip.map((x, i) => '<div class="tr"><button type="button" class="tx" data-tv="del" data-l="trip" data-i="' + i + '" aria-label="Delete">&times;</button><div class="full" style="padding-right:34px"><label>Description</label><input data-l="trip" data-i="' + i + '" data-k="n" value="' + accEsc(x.n) + '"></div><div><label>Amount (SGD)</label><input type="number" step="any" inputmode="decimal" data-l="trip" data-i="' + i + '" data-k="a" value="' + (x.a || 0) + '"></div><div><label>Paid by</label><select data-l="trip" data-i="' + i + '" data-k="by">' + tvOpts(TV_PAYERS, x.by) + '</select></div><div><label>Date</label><input type="date" min="2027-06-06" max="2027-06-16" data-l="trip" data-i="' + i + '" data-k="d" value="' + accEsc(x.d) + '"></div><div><label>City</label><select data-l="trip" data-i="' + i + '" data-k="city">' + tvOpts(TV_CITIES, x.city) + '</select></div><div class="full"><label>Category</label><select data-l="trip" data-i="' + i + '" data-k="c">' + tvOpts(TV_CATS, x.c) + '</select></div></div>').join('') : '<p style="color:#6b7280;font-size:13.5px;margin:0 0 10px">No spending yet \u2013 add your first expense once the trip starts.</p>')
+                    + '<button type="button" class="ta" data-tv="add" data-l="trip">+ Add expense</button></div>';
+            } else {
+                const a = tvSum(pre), b = tvSum(trip), g = a + b, by = (l, k, arr) => arr.map(c => [c, tvSum(l.filter(x => x[k] === c))]).filter(r => r[1] > 0);
+                h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="tk"><small>Pre-trip</small><b>' + tvF(a) + '</b></div><div class="tk"><small>During trip</small><b>' + tvF(b) + '</b></div><div class="tk"><small>Grand total</small><b style="color:#0f766e">' + tvF(g) + '</b></div><div class="tk"><small>Per person</small><b style="color:#0f766e">' + tvF(g / 3) + '</b></div></div><div style="height:14px"></div>'
+                    + tvBars('Pre-trip by item', pre.map((x, i) => [(i + 1) + '. ' + x.n, tvAmt(x)]).filter(r => r[1] > 0)) + tvBars('Trip spending by category', by(trip, 'c', TV_CATS)) + tvBars('Trip spending by city', by(trip, 'city', TV_CITIES)) + tvBars('Trip spending by who paid', by(trip, 'by', TV_PAYERS));
+            }
+            const w = document.getElementById('tripView'), top = w ? w.scrollTop : 0;
+            box.innerHTML = h; if (w) w.scrollTop = top; tvTick();
+        }
         function accOweTransfer(id) {
             openMccModal(); lgSetType('transfer');
             const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo');
@@ -9554,7 +9619,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
