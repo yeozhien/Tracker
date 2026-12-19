@@ -3150,9 +3150,10 @@
             let bj = {}, ov = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
             const bq = bj[id]; if (!bq || !(bq[0] > 0)) return;
             const v = accValue(a), owed = Math.max(-v, 0), pay = Math.min(bq[0], owed);
-            ov[id] = Math.round((v + pay - accDelta(id)) * 100) / 100;
+            if (!(pay > 0)) return;
             bj[id] = [0, ''];
-            try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
+            try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
+            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(pay * 100) / 100, acc: 'a3', to: id, note: 'Pay Bill' });
             accData = null; renderAccounts(); showToast('Paid $' + bq[0].toFixed(2) + ' on ' + a.name);
         }
 
