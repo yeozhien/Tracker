@@ -2898,6 +2898,11 @@
                     const ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
                     accData.accounts.forEach(a => { const v = ov[a.id]; if (v == null) return; if (a.cur) { if (Array.isArray(v)) { a.amt = Number(v[0]) || 0; if (v[1] > 0) a.rate = Number(v[1]); } } else a.bal = Number(v) || 0; });
                 } catch (e) { }
+                // live exchange rates (refreshed hourly), unless a rate was typed in by hand
+                try {
+                    const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
+                    if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0 && !(Array.isArray(ov2[a.id]) && ov2[a.id][2])) a.rate = lv.r[a.id]; });
+                } catch (e) { }
             }
             return accData;
         }
@@ -2992,6 +2997,7 @@
                 });
                 html += '</div></div>';
             });
+            try { const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'); if (lv) { const t = new Date(lv.t); html += '<p style="text-align:center;font-size:11px;font-weight:600;color:#94a3b8;margin:10px 0 2px">Exchange rates updated ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ', refreshed hourly</p>'; } } catch (e) { }
             box.innerHTML = html;
         }
         function accToggleGroup(id) { const g = accLoad().groups.find(x => x.id === id); if (!g) return; g.open = g.open ? 0 : 1; accSave(); renderAccounts(); }
@@ -3031,7 +3037,10 @@
                 let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
                 if (a.cur) {
                     const r = parseFloat(w.querySelector('#acRate').value); if (!(r > 0)) { showToast('Enter a rate'); return; }
-                    ov[id] = [Math.round((v - delta / r) * 100) / 100, r];
+                    const manual = Math.abs(r - rate) > rate * 1e-6;
+                    const prev = Array.isArray(ov[id]) ? ov[id] : [];
+                    ov[id] = [Math.round((v - delta / r) * 100) / 100, manual ? r : (prev[1] || r)];
+                    if (manual || prev[2]) ov[id][2] = 1;
                 } else {
                     const want = isCard ? -v : v;
                     ov[id] = Math.round((want - delta) * 100) / 100;
@@ -3040,6 +3049,26 @@
                 accData = null; closeAccModal(); renderAccounts(); showToast('Updated ' + a.name);
             };
         }
+
+        // Live exchange rates: fetched when the app opens and then every hour while it stays open
+        const FX_CODE = { a30: 'MYR', a31: 'HKD', a32: 'JPY', a33: 'USD', a34: 'KRW', a35: 'CNY' };
+        function fxFetch(force) {
+            try {
+                const lv = JSON.parse(localStorage.getItem('fx_live') || 'null');
+                if (!force && lv && Date.now() - lv.t < 55 * 60 * 1000) return;
+            } catch (e) { }
+            if (typeof fetch !== 'function') return;
+            fetch('https://open.er-api.com/v6/latest/SGD').then(r => r.json()).then(j => {
+                if (!j || !j.rates) return;
+                const r = {}; Object.keys(FX_CODE).forEach(id => { const x = Number(j.rates[FX_CODE[id]]); if (x > 0) r[id] = 1 / x; });
+                if (!Object.keys(r).length) return;
+                try { localStorage.setItem('fx_live', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { }
+                accData = null; try { renderAccounts(); } catch (e) { }
+            }).catch(() => { });
+        }
+        setTimeout(fxFetch, 1500);
+        setInterval(() => fxFetch(), 60 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) fxFetch(); });
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
             closeAccModal();
