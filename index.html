@@ -3237,8 +3237,7 @@
                     st.textContent = '#accountsView .ac-row.ac-zoom{transform:scale(1.07);position:relative;z-index:5;background:#fffbeb;box-shadow:0 10px 30px rgba(15,23,42,.28);border-radius:14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s,background .45s}#accountsView .ac-row{transition:transform .35s,box-shadow .35s,background .35s}.ac-delta{position:absolute;right:16px;top:-6px;font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px;color:#fff;animation:acDelta 1.6s ease-out forwards;pointer-events:none}@keyframes acDelta{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}';
                     document.head.appendChild(st);
                 }
-                try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
-                setTimeout(() => {
+                accScrollTo(row, () => {
                     row.classList.add('ac-zoom');
                     const dv = after - before, tag = document.createElement('span');
                     tag.className = 'ac-delta'; tag.style.background = dv >= 0 ? '#059669' : '#e11d48';
@@ -3253,8 +3252,27 @@
                         };
                         requestAnimationFrame(step);
                     }, 450);
-                }, 450);
+                });
             } catch (e) { console.error(e); }
+        }
+        // scrolls the page (or whichever box scrolls) so the account sits in the middle of the screen, then calls done
+        function accScrollTo(el, done) {
+            setTimeout(() => {
+                try {
+                    let sc = el.parentElement;
+                    while (sc && sc !== document.body && sc !== document.documentElement) { const oy = getComputedStyle(sc).overflowY; if ((oy === 'auto' || oy === 'scroll') && sc.scrollHeight > sc.clientHeight + 2) break; sc = sc.parentElement; }
+                    const win = !sc || sc === document.body || sc === document.documentElement;
+                    const r = el.getBoundingClientRect(), vh = win ? window.innerHeight : sc.getBoundingClientRect().height, top0 = win ? 0 : sc.getBoundingClientRect().top;
+                    const delta = (r.top - top0) - (vh / 2 - r.height / 2);
+                    const start = win ? (window.pageYOffset || document.documentElement.scrollTop) : sc.scrollTop, t0 = performance.now(), dur = 700;
+                    const step = now => {
+                        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), y = start + delta * e;
+                        if (win) window.scrollTo(0, y); else sc.scrollTop = y;
+                        if (k < 1) requestAnimationFrame(step); else setTimeout(done, 150);
+                    };
+                    requestAnimationFrame(step);
+                } catch (e) { done(); }
+            }, 120);
         }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
