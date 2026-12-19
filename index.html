@@ -3173,7 +3173,7 @@
             const rows = items.slice(page * per, page * per + per).map(it => {
                 const sign = it.ty === 'i' ? '+' : '';
                 const who = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : '';
-                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi] ? '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>' : '') + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
+                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
             }).join('');
             const nb = 'border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:13px;';
             const w = document.createElement('div'); w.id = 'accTx';
@@ -3655,6 +3655,11 @@
             return items;
         }
         // SimplyGo fares are held as pending; a mass deduction clears them from the earliest onwards
+        function sgPill(v) {
+            if (v === 1) return '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>';
+            if (v === 2) return '<span class="txb-chip" style="background:#059669;color:#fff;border-radius:999px;padding:2px 9px">Confirmed</span>';
+            return '';
+        }
         function sgPendingKeys(all, list) {
             const a = accLoad().accounts.find(x => x.id === SG_FROM), keys = {}; if (!a) return keys;
             const mine = all.filter(it => it.lid != null ? (it.accId === SG_FROM || it.toId === SG_FROM) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
@@ -3662,7 +3667,7 @@
             mine.forEach(it => { if (it.ty === 't' && (it.lid != null ? it.accId === SG_FROM : accMatches(a, it.acc))) settled += it.amt; });
             mine.filter(it => it.ty === 'e').sort((x, y) => x.t < y.t ? -1 : x.t > y.t ? 1 : 0).forEach(it => {
                 const k = it.lid != null ? 'l' + it.lid : 'h' + it.hi;
-                if (settled >= it.amt - 0.005) settled -= it.amt; else { settled = 0; keys[k] = 1; if (list) list.push(it); }
+                if (settled >= it.amt - 0.005) { settled -= it.amt; keys[k] = 2; } else { settled = 0; keys[k] = 1; if (list) list.push(it); }
             });
             return keys;
         }
@@ -3692,7 +3697,7 @@
                 const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
                     const sign = it.ty === 'i' ? '+' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
-                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi] ? '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>' : '')
+                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi])
                         + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
                         + '</div></div>';
