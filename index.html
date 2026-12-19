@@ -3068,6 +3068,16 @@
             .ac-bar{height:6px;background:#e2e8f0;border-radius:4px;margin-top:6px;overflow:hidden}.ac-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#34d399,#059669)}
             .ac-add{display:flex;justify-content:center;padding:11px;font-size:12px;font-weight:700;color:#64748b;cursor:pointer}
             .ac-blur{filter:blur(7px)}
+            .lgp-btn{width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;text-align:left;font-size:14px;font-weight:700;color:#0f172a;min-height:44px}
+            .lgp-btn .ph{color:#94a3b8;font-weight:600}
+            .lgp-btn .car{margin-left:auto;color:#64748b;font-size:11px}
+            .lgp-panel{margin-top:6px;background:#fff;border-radius:16px;border:1px solid #e2e8f0;max-height:52vh;overflow-y:auto;box-shadow:0 8px 24px rgba(15,23,42,.12)}
+            .lgp-gh{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#334155;position:sticky;top:0;z-index:1;border-bottom:1px solid rgba(15,23,42,.06)}
+            .lgp-gh i{font-style:normal;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;background:rgba(255,255,255,.7)}
+            .lgp-row{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700;color:#0f172a;cursor:pointer;width:100%;background:#fff;text-align:left;border-left:0;border-right:0;border-top:0}
+            .lgp-row:active{background:#f8fafc}.lgp-row.sel{background:#f1f5f9}
+            .lgp-row small{margin-left:auto;font-size:11px;font-weight:700;white-space:nowrap}
+            .lgp-card{border-left:5px solid var(--c)!important;padding-left:10px}
             #accModal label{font-size:11px;font-weight:700;color:#64748b;display:block;margin:10px 0 3px}
             #accModal input,#accModal select{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;font-size:16px;background:#fff;color:#0f172a}`;
             document.head.appendChild(st);
@@ -3180,6 +3190,41 @@
             return ledgerMap[id] || 0;
         }
         function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); return a ? a.name : '(deleted account)'; }
+
+        function lgPickFace(a, g) {
+            const c = a.color || '#64748b', card = g.kind === 'debt', v = accValue(a);
+            const dot = (!card && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : (!card ? '<span class="ac-dot" style="background:' + g.bg + ';border:1px solid rgba(15,23,42,.15)"></span>' : '');
+            const chip = a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '';
+            return { c: c, html: dot + '<span>' + accEsc(a.name) + chip + '</span>', v: v };
+        }
+        function lgPicker(sel) {
+            sel.style.display = 'none';
+            let w = sel._pk;
+            if (!w) { w = document.createElement('div'); sel.parentNode.insertBefore(w, sel.nextSibling); sel._pk = w; }
+            accInjectStyle();
+            const d = accLoad(), cur = sel.value;
+            const a0 = d.accounts.find(x => x.id === cur), g0 = a0 && d.groups.find(x => x.id === a0.g);
+            let face = '<span class="ph">Select account</span>';
+            if (a0 && g0) { const f = lgPickFace(a0, g0); face = f.html; }
+            const open = w._open;
+            let h = '<button type="button" class="lgp-btn"' + (a0 && g0 && g0.kind === 'debt' ? ' style="border-left:5px solid ' + (a0.color || '#64748b') + '"' : '') + '>' + face + '<span class="car">' + (open ? '\u25B2' : '\u25BC') + '</span></button>';
+            if (open) {
+                h += '<div class="lgp-panel">';
+                d.groups.forEach(g => {
+                    const rows = d.accounts.filter(a => a.g === g.id); if (!rows.length) return;
+                    h += '<div class="lgp-gh" style="background:' + g.bg + '"><i>' + g.ico + '</i>' + accEsc(g.name) + '</div>';
+                    rows.forEach(a => {
+                        const f = lgPickFace(a, g), isC = g.kind === 'debt';
+                        h += '<button type="button" class="lgp-row' + (isC ? ' lgp-card' : '') + (a.id === cur ? ' sel' : '') + '" style="--c:' + f.c + '" data-id="' + a.id + '">' + f.html + '<small class="' + (f.v > 0.004 ? 'ac-pos' : f.v < -0.004 ? 'ac-neg' : 'ac-zero') + '">' + accMoney(f.v) + '</small></button>';
+                    });
+                });
+                h += '</div>';
+            }
+            w.innerHTML = h;
+            w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); w._open = false; lgPicker(sel); }; });
+        }
+        function lgRefreshPickers() { ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); if (e) { if (e._pk) e._pk._open = false; lgPicker(e); } }); }
         function lgFillSelect(el, withBlank) {
             const d = accLoad(), keep = el.value;
             let h = withBlank ? '<option value="">Select account</option>' : '';
@@ -3189,6 +3234,7 @@
                 h += '<optgroup label="' + accEsc(g.name) + '">' + rows.map(a => '<option value="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</option>').join('') + '</optgroup>';
             });
             el.innerHTML = h; if (keep) el.value = keep;
+            lgPicker(el);
         }
         function lgSetType(t) {
             lgType = t;
@@ -3205,6 +3251,7 @@
             lgFillSelect(document.getElementById('lgTrTo'), true);
             lgFillSelect(document.getElementById('lgExpAcc'), true);
             ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { document.getElementById(i).value = ''; });
+            lgRefreshPickers();
             lgSetType('expense');
         }
         function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
