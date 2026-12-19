@@ -2979,7 +2979,10 @@
             const d = accLoad();
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
             const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
-            let html = '';
+            const sumG = ids => ids.reduce((t, id) => t + accGroupSum(id), 0);
+            const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
+            const sb = (lab, v, bg, fg, bd) => '<div style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div></div>';
+            let html = '<div style="display:flex;gap:8px;margin-bottom:10px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
