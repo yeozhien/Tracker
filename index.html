@@ -9712,6 +9712,13 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         confirmPostingModal: 'closeConfirmPostingModal', manualOverrideModal: 'closeManualOverrideModal',
         merchantQuickPickModal: 'closeMerchantQuickPickModal', mccModal: 'closeMccModal'
     };
+    // pop-ups the app builds on the fly: open while the element exists
+    var DYNAMIC = {
+        accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', krisEditOverlay: 'closeKrisEditor',
+        accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
+    };
+    ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
+    Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
     var initialHash = location.hash.replace(/^#/, '');
     var ready = false, navApplying = false, navClosing = false, ignore = 0, ignoreTimer = null;
     var stack = [], openState = {};
@@ -9719,12 +9726,26 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function depthOf(h) { var m = /^dialog-(\d+)$/.exec(h); return m ? Number(m[1]) : 0; }
     function currentTab() { return (typeof activeMainTab !== 'undefined' && activeMainTab) ? activeMainTab : 'overview'; }
 
+    function ovView() { try { return localStorage.getItem('ov_view') || 'acc'; } catch (e) { return 'acc'; } }
+    function tabHash(tab) { return tab === 'overview' && ovView() !== 'acc' ? 'overview-' + ovView() : tab; }
+    function parseHash(h) { var m = /^overview-(tx|cards)$/.exec(h); return m ? { tab: 'overview', view: m[1] } : { tab: TABS[h] ? h : 'overview', view: 'acc' }; }
     var origSwitch = window.switchMainTab;
     window.switchMainTab = function (tab) {
         var prev = currentTab();
         var r = origSwitch.apply(this, arguments);
-        if (ready && !navApplying && TABS[tab] && tab !== prev && depthOf(hashName()) === 0 && (hashName() || 'overview') !== tab) {
-            location.hash = tab;
+        if (ready && !navApplying && TABS[tab] && tab !== prev && depthOf(hashName()) === 0 && (hashName() || 'overview') !== tabHash(tab)) {
+            location.hash = tabHash(tab);
+        }
+        return r;
+    };
+    // the Accounts / Transactions / Card Trackers switch on the overview is a step in the history too
+    var origView = window.setOverviewView;
+    window.setOverviewView = function (v) {
+        var prev = ovView();
+        var r = origView.apply(this, arguments);
+        if (ready && !navApplying && currentTab() === 'overview' && v !== prev && depthOf(hashName()) === 0) {
+            var want = tabHash('overview');
+            if ((hashName() || 'overview') !== want) location.hash = want;
         }
         return r;
     };
@@ -9738,8 +9759,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             history.go(-extra);
         }
     }
-    function onDialogChange(id, el) {
-        var open = !el.classList.contains('hidden');
+    function onDialogChange(id, el) { setOpen(id, !el.classList.contains('hidden')); }
+    function setOpen(id, open) {
         if (open === !!openState[id]) return;
         openState[id] = open;
         if (!ready) return;
@@ -9760,6 +9781,10 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         new MutationObserver(function () { onDialogChange(id, el); }).observe(el, { attributes: true, attributeFilter: ['class'] });
     });
 
+    function dynSync() { Object.keys(DYNAMIC).forEach(function (id) { setOpen(id, !!document.getElementById(id)); }); }
+    var dynTimer = null;
+    new MutationObserver(function () { clearTimeout(dynTimer); dynTimer = setTimeout(dynSync, 20); }).observe(document.body, { childList: true, subtree: true });
+
     window.addEventListener('hashchange', function () {
         if (ignore > 0) { ignore--; return; }
         var h = hashName(), d = depthOf(h);
@@ -9774,11 +9799,12 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             try { if (typeof fn === 'function') fn(); } finally { navClosing = false; }
         }
         if (d === 0) {
-            var t = TABS[h] ? h : 'overview';
-            if (t !== currentTab()) {
-                navApplying = true;
-                try { window.switchMainTab(t); } finally { navApplying = false; }
-            }
+            var ph = parseHash(h);
+            navApplying = true;
+            try {
+                if (ph.tab !== currentTab()) window.switchMainTab(ph.tab);
+                if (ph.tab === 'overview' && ph.view !== ovView()) window.setOverviewView(ph.view);
+            } finally { navApplying = false; }
         }
     });
 
@@ -9787,6 +9813,9 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         if (TABS[initialHash] && initialHash !== 'overview') {
             navApplying = true;
             try { window.switchMainTab(initialHash); } finally { navApplying = false; }
+        } else if (/^overview-(tx|cards)$/.test(initialHash)) {
+            navApplying = true;
+            try { window.setOverviewView(parseHash(initialHash).view); } finally { navApplying = false; }
         } else if (depthOf(initialHash) > 0) {
             try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
         }
