@@ -2909,7 +2909,6 @@
                     const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
                     accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
                     (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x)); });
-                    if (cfg.icons) accData.accounts.forEach(a => { if (cfg.icons[a.id]) a.img = cfg.icons[a.id]; });
                 } catch (e) { }
                 // balances are private: kept in the synced key 'acc_bal_v1', never in the code
                 try {
@@ -2926,7 +2925,6 @@
             return accData;
         }
         function accSave() { }
-function accImg(a) { return a && a.img ? '<img src="' + a.img + '" alt="" style="height:22px;width:auto;max-width:46px;border-radius:4px;flex:none;object-fit:contain;box-shadow:0 0 0 1px rgba(15,23,42,.12)">' : ''; }
         function accReload() { accData = null; accLoad(); }
         function accEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (sym || '$') + a; }
@@ -3021,7 +3019,7 @@ function accImg(a) { return a && a.img ? '<img src="' + a.img + '" alt="" style=
                         sub = (bq[0] > 0 ? 'Billed ' + accMoney(bq[0]) : '') + (bq[0] > 0 && dd ? ' \u00b7 ' : '') + (dd ? 'Due ' + dd : '');
                         if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Bill</span>';
                     }
-                    const dot = a.img ? accImg(a) : (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
+                    const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
@@ -3483,7 +3481,7 @@ function accImg(a) { return a && a.img ? '<img src="' + a.img + '" alt="" style=
 
         function lgPickFace(a, g) {
             const c = a.color || '#64748b', card = g.kind === 'debt', v = accValue(a);
-            const dot = a.img ? accImg(a) : (!card && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : (!card ? '<span class="ac-dot" style="background:' + g.bg + ';border:1px solid rgba(15,23,42,.15)"></span>' : '');
+            const dot = (!card && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : (!card ? '<span class="ac-dot" style="background:' + g.bg + ';border:1px solid rgba(15,23,42,.15)"></span>' : '');
             const chip = a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '';
             return { c: c, html: dot + '<span>' + accEsc(a.name) + chip + '</span>', v: v };
         }
@@ -7697,7 +7695,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         function openEditManager() {
             catLoad(); accData = null;
             const d = accLoad();
-            mg = { tab: 'acc', seq: 0, groups: d.groups.map(g => ({ id: g.id, name: g.name, kind: g.kind, rows: d.accounts.filter(a => a.g === g.id).map(a => ({ id: a.id, o: a.name, n: a.name, del: false, val: accValue(a), img: a.img || '' })) })), inc: mgCatWork(INCOME_SOURCES, false), exp: mgCatWork(EXPENSE_CATS, true) };
+            mg = { tab: 'acc', seq: 0, groups: d.groups.map(g => ({ id: g.id, name: g.name, kind: g.kind, rows: d.accounts.filter(a => a.g === g.id).map(a => ({ id: a.id, o: a.name, n: a.name, del: false, val: accValue(a) })) })), inc: mgCatWork(INCOME_SOURCES, false), exp: mgCatWork(EXPENSE_CATS, true) };
             const w = document.createElement('div'); w.id = 'mgModal';
             w.style.cssText = 'position:fixed;inset:0;z-index:10003;background:rgba(15,23,42,.7);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;height:92vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
@@ -7708,25 +7706,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             document.body.appendChild(w);
             w.addEventListener('click', e => { if (e.target === w) { mgClose(); return; } const b = e.target.closest('[data-act]'); if (b) mgAct(b); });
             w.addEventListener('input', e => { const t = e.target, f = t.getAttribute && t.getAttribute('data-f'); if (f) mgSet(f, t.value); });
-            w.addEventListener('change', e => { const t = e.target, id = t.getAttribute && t.getAttribute('data-icon'); if (id && t.files && t.files[0]) mgIcon(id, t.files[0]); });
             mgRender();
-        }
-        // a picture becomes a small icon: scaled to fit 120 x 120 and stored as a data URL with the account settings
-        function mgIcon(id, file) {
-            const rd = new FileReader();
-            rd.onload = () => {
-                const im = new Image();
-                im.onload = () => {
-                    const k = Math.min(1, 120 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
-                    cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
-                    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-                    let alpha = false; try { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; } } catch (e) { }
-                    const url = alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.82);
-                    if (!mg) return; mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) r.img = url; })); mgRender();
-                };
-                im.src = rd.result;
-            };
-            rd.readAsDataURL(file);
         }
         function mgClose() { const w = document.getElementById('mgModal'); if (w) w.remove(); mg = null; }
         function mgFind(f) { const p = f.split(':'); if (p[0] === 'acc') { for (const g of mg.groups) { const r = g.rows.find(x => x.id === p[1]); if (r) return { o: r, k: 'n' }; } return null; } const c = mg[p[0]][+p[1]]; if (!c) return null; if (p[2] === 's') return { o: c.subs[+p[3]], k: p[4] || 'n' }; return { o: c, k: p[2] || 'n' }; }
@@ -7743,7 +7723,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                     h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px"><div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:2px 2px 8px">' + accEsc(g.name) + '</div>';
                     g.rows.forEach(r => {
                         const lock = MG_LOCK.indexOf(r.id) >= 0;
-                        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;' + (r.del ? 'opacity:.45' : '') + '"><span style="position:relative;flex:none;width:52px"><label style="display:grid;place-items:center;width:52px;height:38px;border:1.5px dashed #cbd5e1;border-radius:10px;background:#fff;cursor:pointer;overflow:hidden;font-size:10.5px;font-weight:800;color:#64748b;text-align:center;line-height:1.1">' + (r.img ? '<img src="' + r.img + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain">' : 'Add<br>icon') + '<input type="file" accept="image/*" data-icon="' + r.id + '" hidden' + (r.del ? ' disabled' : '') + '></label>' + (r.img && !r.del ? '<button type="button" data-act="aimgx" data-id="' + r.id + '" aria-label="Remove icon" style="position:absolute;right:-5px;top:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:11px;line-height:18px;padding:0">&times;</button>' : '') + '</span><input data-f="acc:' + r.id + '" value="' + accEsc(r.n) + '" placeholder="Account name" style="flex:1;' + mgIn + (r.del ? ';text-decoration:line-through' : '') + '"' + (r.del ? ' disabled' : '') + '>'
+                        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;' + (r.del ? 'opacity:.45' : '') + '"><input data-f="acc:' + r.id + '" value="' + accEsc(r.n) + '" placeholder="Account name" style="flex:1;' + mgIn + (r.del ? ';text-decoration:line-through' : '') + '"' + (r.del ? ' disabled' : '') + '>'
                             + (lock ? '<span title="Used by automatic features" style="width:38px;text-align:center;font-size:15px">\u{1F512}</span>' : '<button type="button" data-act="adel" data-id="' + r.id + '" style="' + mgBtn + ';width:38px;height:38px;background:' + (r.del ? '#e2e8f0' : '#ffe4e6') + ';color:' + (r.del ? '#0f172a' : '#be123c') + ';font-size:' + (r.del ? '11px' : '18px') + '">' + (r.del ? 'Undo' : '&times;') + '</button>') + '</div>';
                     });
                     if (g.kind !== 'fx') h += '<button type="button" data-act="aadd" data-g="' + g.id + '" style="' + mgBtn + ';width:100%;padding:9px;background:#eef2ff;color:#4338ca;font-size:12.5px">+ Add account</button>';
@@ -7769,7 +7749,6 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (a === 'save') { mgSave(); return; }
             if (a === 'tab') { mg.tab = b.getAttribute('data-v'); mgRender(); document.getElementById('mgBody').scrollTop = 0; return; }
             if (a === 'adel') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) { if (r.isNew) g.rows = g.rows.filter(x => x !== r); else r.del = !r.del; } })); mgRender(); return; }
-            if (a === 'aimgx') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) r.img = ''; })); mgRender(); return; }
             if (a === 'aadd') { const g = mg.groups.find(x => x.id === b.getAttribute('data-g')); g.rows.push({ id: 'new' + (++mg.seq), o: '', n: '', del: false, isNew: true, val: 0 }); mgRender(); const ins = document.querySelectorAll('#mgBody input'); const last = [...ins].reverse().find(x => (x.getAttribute('data-f') || '').indexOf('acc:new') === 0); if (last) last.focus(); return; }
             const list = mg[mg.tab];
             if (a === 'cadd') { list.push({ o: null, n: '', i: '', oi: '', subs: [] }); mgRender(); document.getElementById('mgBody').scrollTop = 1e6; return; }
@@ -7783,14 +7762,13 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (!mg) return;
             const rd = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || def); } catch (e) { return JSON.parse(def); } };
             const cfg = rd('acc_cfg_v1', '{}'), del = rd('acc_del_v1', '{}');
-            cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100; cfg.icons = cfg.icons || {};
+            cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100;
             let nRen = 0, nAdd = 0, nDel = 0;
             const base = ACC_DEFAULT();
             mg.groups.forEach(g => g.rows.forEach(r => {
                 const name = String(r.n || '').trim();
-                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); if (r.img) cfg.icons[id] = r.img; nAdd++; return; }
-                if (r.del) { del[r.id] = r.o; cfg.added = cfg.added.filter(x => x.id !== r.id); delete cfg.names[r.id]; delete cfg.icons[r.id]; nDel++; return; }
-                if (r.img) cfg.icons[r.id] = r.img; else delete cfg.icons[r.id];
+                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); nAdd++; return; }
+                if (r.del) { del[r.id] = r.o; cfg.added = cfg.added.filter(x => x.id !== r.id); delete cfg.names[r.id]; nDel++; return; }
                 if (!name || name === r.o) return;
                 const ad = cfg.added.find(x => x.id === r.id);
                 if (ad) ad.name = name; else { const dflt = base.accounts.find(x => x.id === r.id); if (dflt && dflt.name === name) delete cfg.names[r.id]; else cfg.names[r.id] = name; }
