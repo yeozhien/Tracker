@@ -3184,6 +3184,18 @@
         ];
         function lgSrcIco(src) { const p = String(src || '').split(' \u203A ')[0]; const o = INCOME_SOURCES.find(x => x.n === p); return o ? o.i : ''; }
 
+        // keep the opened list in view: put the tapped category at the top so its sub-categories show without scrolling
+        function lgPickScroll(w, open, exp) {
+            try {
+                if (!open) return;
+                const panel = w.querySelector('.lgp-panel'); if (!panel) return;
+                if (exp) {
+                    const row = [...panel.querySelectorAll('[data-p]')].find(b => b.getAttribute('data-p') === exp);
+                    if (row) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                } else panel.scrollTop = 0;
+                if (w.scrollIntoView) w.scrollIntoView({ block: 'start' });
+            } catch (e) { }
+        }
         const EXPENSE_CATS = [
             { n: 'Meals', i: '🍜', sub: [{ n: 'Dine out/Takeaway', i: '🥡' }, { n: 'Home cook', i: '🍳' }] },
             { n: 'Groceries', i: '🛍️' },
@@ -3221,6 +3233,7 @@
                 h += '</div>';
             }
             w.innerHTML = h;
+            lgPickScroll(w, lgCatOpen, lgCatExp);
             w.querySelector('.lgp-btn').onclick = () => { lgCatOpen = !lgCatOpen; lgCatPicker(); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
                 const p = b.getAttribute('data-p');
@@ -3246,6 +3259,7 @@
                 h += '</div>';
             }
             w.innerHTML = h;
+            lgPickScroll(w, lgSrcOpen, lgSrcExp);
             w.querySelector('.lgp-btn').onclick = () => { lgSrcOpen = !lgSrcOpen; lgSrcPicker(); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
                 const p = b.getAttribute('data-p');
