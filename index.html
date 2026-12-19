@@ -2990,9 +2990,9 @@
             const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
             const sumG = ids => ids.reduce((t, id) => t + accGroupSum(id), 0);
             const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
-            const sb = (lab, v, bg, fg, bd) => '<div style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div></div>';
+            const sb = (lab, v, bg, fg, bd, glow) => '<div' + (glow ? ' data-glow="1" class="cu-glow"' : '') + ' style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums" data-cu="' + v + '" data-cuk="acc:' + lab + '" data-cuf="a">' + accMoney(v) + '</div></div>';
             let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
-            let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0') + '</div>';
+            let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
@@ -3814,12 +3814,12 @@
             const sm = document.getElementById('monthSummary');
             if (sm) {
                 const m$ = n => (n < -0.004 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                const box = (lab, v, bg, fg, bd, k) => '<div' + (k ? ' onclick="txbBreakdown(\'' + k + '\')" role="button"' : '') + ' style="' + (k ? 'cursor:pointer;' : '') + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 10px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-all">' + m$(v) + '</div></div>';
+                const box = (lab, v, bg, fg, bd, k) => '<div' + (k ? ' onclick="txbBreakdown(\'' + k + '\')" role="button"' : '') + ' style="' + (k ? 'cursor:pointer;' : '') + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 10px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-all" data-cu="' + v + '" data-cuk="led:' + lab + '" data-cuf="s">' + m$(v) + '</div></div>';
                 sm.innerHTML = box('Total Income', sumI, '#d1fae5', '#047857', '#a7f3d0', 'i') + box('Total Expenses', sumE, '#ffe4e6', '#be123c', '#fecdd3', 'e') + box('Total Savings', sumI - sumE, '#fef3c7', '#b45309', '#fde68a');
                 // year to date: income less expenses from 1 Jan of the chosen year up to today (the whole year for past years)
                 const yr = mk.slice(0, 4), td = getTodayStr(); let ytd = 0;
                 allItems.forEach(it => { if (it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) { if (it.ty === 'i') ytd += it.amt; else if (it.ty === 'e') ytd -= it.amt; } });
-                sm.innerHTML += '<div style="grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year to date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px">' + m$(ytd) + '</div></div>';
+                sm.innerHTML += '<div style="grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year to date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px" data-cu="' + ytd + '" data-cuk="led:ytd" data-cuf="s">' + m$(ytd) + '</div></div>';
             }
             txbMonthItems = monthItems;
             monthItems.forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
@@ -7651,7 +7651,46 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         function changeMonth(delta) {
             currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
             renderApp();
+            try { monthSlide(delta); } catch (e) { }
         }
+        // ----- Motion: count-up totals, month slide, Net Assets glow -----
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = '.cu-glow{background-image:linear-gradient(120deg,#d1fae5,#a7f3d0,#bae6fd,#d1fae5)!important;background-size:300% 100%;animation:cuShift 9s linear infinite}'
+                + '@keyframes cuShift{to{background-position:300% 0}}'
+                + '.cu-glow.cu-up{animation:cuShift 9s linear infinite,cuPulseG 1s ease-out}.cu-glow.cu-down{animation:cuShift 9s linear infinite,cuPulseR 1s ease-out}'
+                + '@keyframes cuPulseG{0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}100%{box-shadow:0 0 0 20px rgba(16,185,129,0)}}'
+                + '@keyframes cuPulseR{0%{box-shadow:0 0 0 0 rgba(225,29,72,.6)}100%{box-shadow:0 0 0 20px rgba(225,29,72,0)}}'
+                + '.ms-r{animation:msR .42s cubic-bezier(.2,.8,.2,1)}.ms-l{animation:msL .42s cubic-bezier(.2,.8,.2,1)}'
+                + '@keyframes msR{from{transform:translateX(45%);opacity:0}}@keyframes msL{from{transform:translateX(-45%);opacity:0}}'
+                + '@media (prefers-reduced-motion:reduce){.cu-glow,.cu-glow.cu-up,.cu-glow.cu-down,.ms-r,.ms-l{animation:none!important}}';
+            document.head.appendChild(st);
+            const prev = {}, reduce = () => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) { return false; } };
+            const fmtS = n => (n < -0.004 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            function cuRun() {
+                document.querySelectorAll('[data-cu]:not([data-cud])').forEach(el => {
+                    el.setAttribute('data-cud', '1');
+                    const to = parseFloat(el.getAttribute('data-cu')), key = el.getAttribute('data-cuk'), f = el.getAttribute('data-cuf') === 'a' ? accMoney : fmtS;
+                    if (isNaN(to)) return;
+                    const had = Object.prototype.hasOwnProperty.call(prev, key), from = had ? prev[key] : 0; prev[key] = to;
+                    const box = el.closest('[data-glow]');
+                    if (box && had && Math.abs(to - from) > 0.004) { box.classList.remove('cu-up', 'cu-down'); void box.offsetWidth; box.classList.add(to > from ? 'cu-up' : 'cu-down'); }
+                    if (Math.abs(to - from) < 0.005 || reduce()) return;
+                    const t0 = performance.now(), dur = had ? 700 : 1100;
+                    el.textContent = f(from);
+                    (function step(now) {
+                        if (!el.isConnected) return;
+                        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+                        el.textContent = f(from + (to - from) * e);
+                        if (k < 1) requestAnimationFrame(step); else el.textContent = f(to);
+                    })(t0);
+                });
+            }
+            new MutationObserver(cuRun).observe(document.documentElement, { childList: true, subtree: true });
+            window.monthSlide = function (d) {
+                ['monthSummary', 'ledgerList'].forEach(id => { const e = document.getElementById(id); if (!e || reduce()) return; e.classList.remove('ms-r', 'ms-l'); void e.offsetWidth; e.classList.add(d > 0 ? 'ms-r' : 'ms-l'); });
+            };
+        })();
 
         function setCategoryFilter(catId) {
             activeFilter = catId;
