@@ -2950,7 +2950,7 @@
             { id: 'a7', g: 'cc', name: 'Maybank Family & Friends', last: '0002', bal: 0, color: '#d97706', neg: 1 },
             { id: 'a8', g: 'cc', name: 'Maybank XL Rewards Card', last: '7017', bal: 0, color: '#a21caf', neg: 1 },
             { id: 'a9', g: 'cc', name: 'HSBC Revolution', last: '6831', bal: 0, color: '#e11d48', neg: 1 },
-            { id: 'a10', g: 'cc', name: 'KrisFlyer UOB', last: '6831', bal: 0, color: '#7f1d1d', neg: 1 },
+            { id: 'a10', g: 'cc', name: 'KrisFlyer UOB', last: '3761', bal: 0, color: '#7f1d1d', neg: 1 },
             { id: 'a11', g: 'cc', name: 'Citi Cashback+', last: '7009', bal: 0, color: '#0369a1', neg: 1 },
             { id: 'a12', g: 'cc', name: 'Citi Cashback+ Instalment', bal: 0, color: '#0284c7', neg: 1 },
             { id: 'a13', g: 'pend', name: 'SimplyGo Fares (Maybank F&F)', bal: 0, neg: 1 },
@@ -2980,12 +2980,10 @@
         ]});
         let accData = null, accHide = false;
         function accLoad() {
-            if (accData) return accData;
-            try { const r = localStorage.getItem(ACC_KEY); if (r) accData = JSON.parse(r); } catch (e) { }
-            if (!accData || !accData.groups) accData = ACC_DEFAULT();
+            if (!accData) accData = ACC_DEFAULT();
             return accData;
         }
-        function accSave() { try { localStorage.setItem(ACC_KEY, JSON.stringify(accData)); } catch (e) { } }
+        function accSave() { }
         function accReload() { accData = null; accLoad(); }
         function accEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n < 0 ? '-' : '') + (sym || '$') + a; }
@@ -3045,39 +3043,24 @@
         function renderAccounts() {
             const box = document.getElementById('accountsView'); if (!box) return;
             accInjectStyle();
-            const d = accLoad(), T = accTotals();
-            const hb = accHide ? ' ac-blur' : '';
+            const d = accLoad();
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
-            const unknown = d.accounts.filter(a => a.id === 'a18' && accValue(a) !== 0).length;
-            const chips = [];
-            if (T.bills < -0.004) chips.push(['#e11d48', 'Card bills due: ' + accMoney(-T.bills)]);
-            if (unknown) chips.push(['#d97706', 'Unknown charge to check: ' + accMoney(-accValue(d.accounts.find(a => a.id === 'a18')))]);
-            if (T.owed > 0.004) chips.push(['#059669', 'Owed to you: ' + accMoney(T.owed)]);
-            d.accounts.filter(a => a.goal > 0).forEach(a => chips.push(['#0891b2', accEsc(a.name.split('(')[0].trim()) + ': ' + Math.round(a.bal / a.goal * 100) + '% funded']));
-            let html = '<div class="ac-hero"><div class="ac-l">Net worth</div><div class="ac-big' + hb + '">' + accMoney(T.net) + '</div><div class="ac-grid">'
-                + '<div class="ac-cell"><span>Spendable now</span><b class="' + hb + '">' + accMoney(T.spend) + '</b></div>'
-                + '<div class="ac-cell"><span>Card bills due</span><b class="' + hb + '" style="color:#fda4af">' + accMoney(Math.abs(T.bills)) + '</b></div>'
-                + '<div class="ac-cell"><span>Owed to me</span><b class="' + hb + '" style="color:#6ee7b7">' + accMoney(T.owed) + '</b></div>'
-                + '<div class="ac-cell"><span>Invested / saved</span><b class="' + hb + '">' + accMoney(T.inv) + '</b></div></div></div>'
-                + '<div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" onclick="accToggleHide()" class="text-[11px] font-bold text-slate-500 bg-white rounded-xl px-3 py-1.5 shadow-sm">' + (accHide ? 'Show balances' : 'Hide balances') + '</button></div>'
-                + (chips.length ? '<div class="ac-chips">' + chips.map(c => '<div class="ac-chip"><i style="background:' + c[0] + '"></i>' + c[1] + '</div>').join('') + '</div>' : '');
+            let html = '';
             d.groups.forEach(g => {
-                const rows = d.accounts.filter(a => a.g === g.id), s = accGroupSum(g.id);
-                const label = g.kind === 'debt' ? 'Owed' : g.kind === 'hold' ? 'Set aside' : '';
-                html += '<div class="ac-grp' + (g.open ? '' : ' closed') + '"><div class="ac-gh" onclick="accToggleGroup(\'' + g.id + '\')"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
-                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b><span>' + rows.length + ' account' + (rows.length === 1 ? '' : 's') + '</span></div>'
-                    + '<div class="ac-tot ' + cls(s) + hb + '">' + accMoney(s) + (label ? '<small>' + label + '</small>' : '') + '</div><span class="ac-chev">\u25BC</span></div><div class="ac-rows">';
+                const rows = d.accounts.filter(a => a.g === g.id);
+                html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
+                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div></div><div class="ac-rows">';
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
-                    if (a.cur) { right = '<div class="ac-v' + hb + '">' + accEsc(a.cur) + (Number(a.amt) || 0).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
-                    else if (a.goal > 0) { right = '<div class="ac-v' + hb + '">' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
-                    else right = '<div class="ac-v ' + cls(v) + hb + '">' + accMoney(v) + '</div>';
+                    if (a.cur) { right = '<div class="ac-v">' + accEsc(a.cur) + (Number(a.amt) || 0).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
+                    else if (a.goal > 0) { right = '<div class="ac-v">' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
+                    else right = '<div class="ac-v ' + cls(v) + '">' + accMoney(v) + '</div>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" style="--c:' + c + '" onclick="openAccountEdit(\'' + a.id + '\')">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" style="--c:' + c + ';cursor:default">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
-                html += '<div class="ac-add" onclick="openAccountEdit(null,\'' + g.id + '\')">+ Add account</div></div></div>';
+                html += '</div></div>';
             });
             box.innerHTML = html;
         }
