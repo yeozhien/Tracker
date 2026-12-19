@@ -1248,7 +1248,7 @@
             <div id="lgIncome" class="hidden space-y-4">
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label><select id="lgIncAcc" style="display:none"></select><div id="lgIncAccPk"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
                 <button type="button" onclick="lgSaveIncome()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </div>
@@ -3051,7 +3051,6 @@
             { n: 'Investment Payouts', i: '\u{1F4B2}' },
             { n: 'Claims', i: '\u{1F4B2}' },
             { n: 'Government Payouts', i: '\u{1F4B5}' },
-            { n: 'Surveys', i: '\u{1F4CB}' },
             { n: 'Lottery/Mahjong Winnings', i: '\u{1F9FE}' }
         ];
         function lgSrcIco(src) { const p = String(src || '').split(' \u203A ')[0]; const o = INCOME_SOURCES.find(x => x.n === p); return o ? o.i : ''; }
@@ -3136,7 +3135,7 @@
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
                 const p = b.getAttribute('data-p');
                 if (p) { lgSrcExp = lgSrcExp === p ? null : p; lgSrcPicker(); return; }
-                inp.value = b.getAttribute('data-v'); lgSrcOpen = false; lgSrcPicker();
+                inp.value = b.getAttribute('data-v'); lgSrcOpen = false; lgSrcPicker(); lgIncOnSource();
             }; });
         }
         let ledger = null, ledgerMap = null, lgType = 'expense', mccLedgerSig = null;
@@ -3194,7 +3193,74 @@
             w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); w._open = false; lgPicker(sel); }; });
         }
-        function lgRefreshPickers() { ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); if (e) { if (e._pk) e._pk._open = false; lgPicker(e); } }); }
+        function lgRefreshPickers() { lgIncAccRender(); ['lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); if (e) { if (e._pk) e._pk._open = false; lgPicker(e); } }); }
+
+        // Income: the accounts offered depend on the chosen source ("Others" lets you type any account)
+        const INCOME_ACCOUNTS = {
+            'Allowance': ['Cash', 'DBS Multiplier', '*'],
+            'Salary': ['DBS Multiplier'],
+            'Cashback/Interest': ['DBS Multiplier', 'Chocolate Finance', 'Maybank Family & Friends', '*'],
+            'Investment Payouts': ['DBS Multiplier', '*'],
+            'Claims': ['DBS Multiplier', '*'],
+            'Government Payouts': ['DBS Multiplier', '*'],
+            'Lottery/Mahjong Winnings': ['Cash', 'DBS Multiplier']
+        };
+        const INCOME_DEFAULT_ACC = { 'Salary': 'DBS Multiplier' };
+        let lgIncOthers = false;
+        function lgAccByName(n) { return accLoad().accounts.find(a => a.name === n); }
+        function lgIncOnSource() {
+            const sel = document.getElementById('lgIncAcc'), parent = String(document.getElementById('lgIncSrc').value || '').split(' \u203A ')[0];
+            lgIncOthers = false; sel.value = '';
+            const d = INCOME_DEFAULT_ACC[parent]; if (d) { const a = lgAccByName(d); if (a) sel.value = a.id; }
+            lgIncAccRender();
+        }
+        function lgIncAccRender() {
+            const w = document.getElementById('lgIncAccPk'), sel = document.getElementById('lgIncAcc'); if (!w || !sel) return;
+            accInjectStyle(); lgChipStyle();
+            const parent = String(document.getElementById('lgIncSrc').value || '').split(' \u203A ')[0], list = INCOME_ACCOUNTS[parent];
+            if (!list) { w.innerHTML = '<p style="font-size:12px;color:#94a3b8;font-weight:600;padding:2px 4px">Select a source first</p>'; return; }
+            const d = accLoad(), cur = sel.value;
+            let h = '<div class="lgc-wrap">';
+            list.forEach(n => {
+                if (n === '*') { h += '<button type="button" class="lgc' + (lgIncOthers ? ' on' : '') + '" data-o="1"><span>Others</span></button>'; return; }
+                const a = lgAccByName(n); if (!a) return;
+                const g = d.groups.find(x => x.id === a.g), c = a.color || '#64748b';
+                h += '<button type="button" class="lgc' + (!lgIncOthers && cur === a.id ? ' on' : '') + '" data-id="' + a.id + '" style="--c:' + c + '"><i class="dot"></i><span>' + accEsc(a.name) + '</span></button>';
+            });
+            h += '</div>';
+            if (lgIncOthers) {
+                const ca = d.accounts.find(x => x.id === cur);
+                h += '<input id="lgIncOther" type="text" autocomplete="off" placeholder="Type an account" value="' + accEsc(ca && lgIncOthers ? ca.name : '') + '" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900" style="margin-top:8px"><div id="lgIncOtherList"></div>';
+            }
+            w.innerHTML = h;
+            w.querySelectorAll('.lgc').forEach(b => { b.onclick = () => {
+                if (b.getAttribute('data-o')) { lgIncOthers = true; sel.value = ''; lgIncAccRender(); const i = document.getElementById('lgIncOther'); if (i) i.focus(); return; }
+                lgIncOthers = false; sel.value = b.getAttribute('data-id'); lgIncAccRender();
+            }; });
+            const inp = document.getElementById('lgIncOther');
+            if (inp) {
+                const show = () => {
+                    const q = inp.value.trim().toLowerCase(), box = document.getElementById('lgIncOtherList');
+                    const exact = d.accounts.find(a => a.name.toLowerCase() === q);
+                    sel.value = exact ? exact.id : '';
+                    const hits = d.accounts.filter(a => !q || (a.name + ' ' + (a.last || '')).toLowerCase().includes(q)).slice(0, 8);
+                    box.innerHTML = (exact && hits.length === 1) ? '' : '<div class="lgp-panel" style="max-height:220px">' + (hits.length ? hits.map(a => { const g = d.groups.find(x => x.id === a.g), c = a.color || '#64748b'; return '<button type="button" class="lgp-row" data-id="' + a.id + '"><span class="ac-dot" style="background:' + (a.color || g.bg) + '"></span><span>' + accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '') + '</span><small style="color:#64748b">' + accEsc(g.name) + '</small></button>'; }).join('') : '<p style="padding:10px 12px;font-size:12px;color:#94a3b8">No matching account</p>') + '</div>';
+                    box.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); lgIncAccRender(); }; });
+                };
+                inp.oninput = show;
+                if (!cur) show();
+            }
+        }
+        function lgChipStyle() {
+            if (document.getElementById('lgcStyle')) return;
+            const st = document.createElement('style'); st.id = 'lgcStyle';
+            st.textContent = `.lgc-wrap{display:flex;flex-wrap:wrap;gap:8px}
+            .lgc{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #e2e8f0;border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:700;color:#0f172a}
+            .lgc .dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:block}
+            .lgc.on{background:#0f172a;color:#fff;border-color:#0f172a}
+            .lgc[data-o]{border-style:dashed}`;
+            document.head.appendChild(st);
+        }
         function lgFillSelect(el, withBlank) {
             const d = accLoad(), keep = el.value;
             let h = withBlank ? '<option value="">Select account</option>' : '';
@@ -3204,7 +3270,7 @@
                 h += '<optgroup label="' + accEsc(g.name) + '">' + rows.map(a => '<option value="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</option>').join('') + '</optgroup>';
             });
             el.innerHTML = h; if (keep) el.value = keep;
-            lgPicker(el);
+            if (el.id !== 'lgIncAcc') lgPicker(el);
         }
         function lgSetType(t) {
             lgType = t;
@@ -3215,7 +3281,7 @@
         }
         function lgOpen() {
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
-            lgSrcOpen = false; lgSrcExp = null; lgSrcPicker();
+            lgSrcOpen = false; lgSrcExp = null; lgSrcPicker(); lgIncOthers = false; lgIncAccRender();
             lgCatOpen = false; lgCatExp = null; lgCatPicker();
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
