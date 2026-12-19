@@ -1247,16 +1247,16 @@
                 <button type="button" id="lgTabTransfer" onclick="lgSetType('transfer')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transfer</button>
             </div>
             <div id="lgIncome" class="hidden space-y-4">
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">3. Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">4. Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
                 <button type="button" onclick="lgSaveIncome()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Save income</button>
             </div>
             <div id="lgTransfer" class="hidden space-y-4">
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">3. Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
                 <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save transfer</button>
             </div>
             <div id="mccExpenseWrap" class="space-y-4">
@@ -1268,11 +1268,15 @@
                 </div>
             </section>
             <section class="space-y-2">
+                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Category</label>
+                    <input id="lgExpCat" type="text" autocomplete="off" placeholder="Category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900">
+                </section>
+            <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label>
                     <select id="lgExpAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select>
                 </section>
             <section class="space-y-2">
-                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Merchant</label>
+                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Merchant</label>
                     <div class="flex items-stretch gap-2">
                         <div class="relative flex-1 min-w-0">
                             <input id="mccSearch" type="text" autocomplete="off" oninput="onMccSearch()" placeholder="Merchant name" class="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900">
@@ -1300,7 +1304,7 @@
                 <div id="mccVoucherOther" class="hidden flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><input id="mccVoucherRate" type="number" inputmode="decimal" min="0" step="0.1" oninput="renderMccResults()" placeholder="Additional Max Miles per dollar" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2">
-                <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Spending amount</label>
+                <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Spending amount</label>
                 <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2">
@@ -3279,7 +3283,7 @@
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
         }
         function lgOpen() {
-            ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+            ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker();
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
@@ -3315,7 +3319,7 @@
             const ctx = mccLogCtx, sig = ctx ? ctx.sig : null;
             if (mccLedgerSig && sig && mccLedgerSig.sig === sig) { showToast('Already recorded on ' + lgAccName(mccLedgerSig.acc)); return; }
             const name = document.getElementById('mccSearch').value.trim();
-            const id = lgAdd({ id: Date.now(), type: 'expense', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, note: name });
+            const id = lgAdd({ id: Date.now(), type: 'expense', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, cat: document.getElementById('lgExpCat').value.trim(), note: name });
             mccLedgerSig = { sig: sig || ('s' + id), id: id, acc: acc };
             closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc));
         }
@@ -3323,7 +3327,7 @@
             const acc = document.getElementById('lgExpAcc') ? document.getElementById('lgExpAcc').value : '';
             if (!acc || !(ctx.spend > 0)) return null;
             if (mccLedgerSig && mccLedgerSig.sig === ctx.sig) return null;
-            const id = lgAdd({ id: Date.now() + 7, type: 'expense', date: getTodayStr(), amt: Math.round(ctx.spend * 100) / 100, acc: acc, note: ctx.note || '' });
+            const id = lgAdd({ id: Date.now() + 7, type: 'expense', date: getTodayStr(), amt: Math.round(ctx.spend * 100) / 100, acc: acc, cat: (document.getElementById('lgExpCat') ? document.getElementById('lgExpCat').value.trim() : ''), note: ctx.note || '' });
             mccLedgerSig = { sig: ctx.sig, id: id, acc: acc };
             return id;
         }
@@ -3335,8 +3339,8 @@
             const col = { income: '#059669', expense: '#e11d48', transfer: '#4f46e5' };
             box.innerHTML = '<div class="bg-white rounded-3xl shadow-sm overflow-hidden mt-4"><div class="px-4 pt-3 pb-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Recent entries</div>'
                 + list.map(e => {
-                    const title = e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
-                    const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : '';
+                    const title = e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || e.cat || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
+                    const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : (e.type === 'expense' && e.cat ? ' \u00B7 ' + accEsc(e.cat) : '');
                     const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '-' : '';
                     return '<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100"><span class="w-1.5 self-stretch rounded-full" style="background:' + col[e.type] + '"></span><div class="flex-1 min-w-0"><p class="text-[13px] font-bold text-slate-900 truncate">' + title + '</p><p class="text-[11px] text-slate-500 font-semibold">' + accEsc(e.date || '') + ' \u00B7 ' + e.type + sub + '</p></div><p class="text-sm font-extrabold tabular-nums" style="color:' + col[e.type] + '">' + sign + '$' + (Number(e.amt) || 0).toFixed(2) + '</p><button type="button" onclick="lgDelete(' + e.id + ')" aria-label="Delete entry" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-sm font-bold">&times;</button></div>';
                 }).join('') + '</div>';
