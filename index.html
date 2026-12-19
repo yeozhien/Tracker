@@ -2891,7 +2891,14 @@
         ]});
         let accData = null, accHide = false;
         function accLoad() {
-            if (!accData) accData = ACC_DEFAULT();
+            if (!accData) {
+                accData = ACC_DEFAULT();
+                // balances are private: kept in the synced key 'acc_bal_v1', never in the code
+                try {
+                    const ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
+                    accData.accounts.forEach(a => { const v = ov[a.id]; if (v == null) return; if (a.cur) { if (Array.isArray(v)) { a.amt = Number(v[0]) || 0; if (v[1] > 0) a.rate = Number(v[1]); } } else a.bal = Number(v) || 0; });
+                } catch (e) { }
+            }
             return accData;
         }
         function accSave() { }
