@@ -2910,7 +2910,7 @@
                 // live exchange rates (refreshed hourly), unless a rate was typed in by hand
                 try {
                     const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
-                    if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0 && !(Array.isArray(ov2[a.id]) && ov2[a.id][2])) a.rate = lv.r[a.id]; });
+                    if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0) a.rate = lv.r[a.id]; });
                 } catch (e) { }
             }
             return accData;
@@ -2996,7 +2996,7 @@
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
-                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div></div><div class="ac-rows">';
+                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
@@ -3049,7 +3049,7 @@
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? (inst ? 'Amount owed ($)' : 'Credit Used ($)') : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
-                + (a.cur ? '<label style="' + lbl + '">Rate (SGD per 1 ' + accEsc(a.name) + ')</label><input id="acRate" type="number" inputmode="decimal" step="any" style="' + inp + '" value="' + rate + '">' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
+                + (a.cur ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">The exchange rate updates automatically. Use the refresh button on Foreign Currencies.</p>' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
                 + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Due date</label><input id="acDue" type="date" style="' + inp + '" value="' + (typeof bl[1] === 'string' ? bl[1] : '') + '">' : '')
                 + (inst ? '<button type="button" id="acInst" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Transfer $' + inst.amt.toFixed(2) + ' to ' + accEsc(lgAccName(inst.to)) + '</button>' : '')
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
@@ -3067,11 +3067,8 @@
                 const v = parseFloat(w.querySelector('#acBal').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
                 let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
                 if (a.cur) {
-                    const r = parseFloat(w.querySelector('#acRate').value); if (!(r > 0)) { showToast('Enter a rate'); return; }
-                    const manual = Math.abs(r - rate) > rate * 1e-6;
-                    const prev = Array.isArray(ov[id]) ? ov[id] : [];
-                    ov[id] = [Math.round((v - delta / r) * 100) / 100, manual ? r : (prev[1] || r)];
-                    if (manual || prev[2]) ov[id][2] = 1;
+                    const r = rate > 0 ? rate : 1;
+                    ov[id] = [Math.round((v - delta / r) * 100) / 100, r];
                 } else {
                     const want = isCard ? -v : v;
                     ov[id] = Math.round((want - delta) * 100) / 100;
@@ -3087,16 +3084,35 @@
         function fxFetch(force) {
             try {
                 const lv = JSON.parse(localStorage.getItem('fx_live') || 'null');
-                if (!force && lv && Date.now() - lv.t < 55 * 60 * 1000) return;
+                if (!force && lv && Date.now() - lv.t < 55 * 60 * 1000) return Promise.resolve(true);
             } catch (e) { }
-            if (typeof fetch !== 'function') return;
-            fetch('https://open.er-api.com/v6/latest/SGD').then(r => r.json()).then(j => {
-                if (!j || !j.rates) return;
-                const r = {}; Object.keys(FX_CODE).forEach(id => { const x = Number(j.rates[FX_CODE[id]]); if (x > 0) r[id] = 1 / x; });
-                if (!Object.keys(r).length) return;
-                try { localStorage.setItem('fx_live', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { }
-                accData = null; try { renderAccounts(); } catch (e) { }
-            }).catch(() => { });
+            if (typeof fetch !== 'function') return Promise.resolve(false);
+            const codes = Object.keys(FX_CODE).map(k => FX_CODE[k]);
+            const sources = [
+                () => fetch('https://open.er-api.com/v6/latest/SGD').then(r => r.json()).then(j => j && j.rates),
+                () => fetch('https://api.frankfurter.app/latest?from=SGD&to=' + codes.join(',')).then(r => r.json()).then(j => j && j.rates),
+                () => fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/sgd.json').then(r => r.json()).then(j => { if (!j || !j.sgd) return null; const o = {}; codes.forEach(c => { o[c] = j.sgd[c.toLowerCase()]; }); return o; })
+            ];
+            const tryAt = i => {
+                if (i >= sources.length) return Promise.resolve(false);
+                return sources[i]().then(rates => {
+                    const r = {}; if (rates) Object.keys(FX_CODE).forEach(id => { const x = Number(rates[FX_CODE[id]]); if (x > 0) r[id] = 1 / x; });
+                    if (!Object.keys(r).length) return tryAt(i + 1);
+                    try { localStorage.setItem('fx_live', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { }
+                    accData = null; try { renderAccounts(); } catch (e) { }
+                    return true;
+                }).catch(() => tryAt(i + 1));
+            };
+            return tryAt(0);
+        }
+        // the refresh button next to "Foreign Currencies": fetches the latest rates right away
+        function fxRefresh() {
+            const b = document.getElementById('fxRefresh');
+            if (b) { b.style.opacity = '.5'; b.style.pointerEvents = 'none'; }
+            fxFetch(true).then(ok => {
+                const nb = document.getElementById('fxRefresh'); if (nb) { nb.style.opacity = ''; nb.style.pointerEvents = ''; }
+                showToast(ok ? 'Exchange rates updated' : 'Could not reach the exchange rate service. Try again later.');
+            });
         }
         setTimeout(fxFetch, 1500);
         setInterval(() => fxFetch(), 60 * 60 * 1000);
