@@ -380,6 +380,7 @@
                     <button type="button" id="undoBtn" onclick="undoLastAction()" disabled aria-label="Undo last action" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 px-2.5 py-1.5 rounded-full flex items-center gap-1 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80">
                         <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
                     </button>
+                    <button type="button" id="editBtn" onclick="openEditManager()" aria-label="Edit accounts and categories" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 px-2.5 py-1.5 rounded-full flex items-center gap-1 transition active:scale-95"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>
                     <button onclick="openBackupModal()" aria-label="Backup & Settings" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95">
                         <i data-lucide="database-backup" class="w-4 h-4"></i>
                     </button>
@@ -2903,6 +2904,12 @@
         function accLoad() {
             if (!accData) {
                 accData = ACC_DEFAULT();
+                // accounts you renamed or added (synced key acc_cfg_v1)
+                try {
+                    const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
+                    accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
+                    (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x)); });
+                } catch (e) { }
                 // balances are private: kept in the synced key 'acc_bal_v1', never in the code
                 try {
                     const ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
@@ -3168,6 +3175,7 @@
         function accMatches(a, label) {
             const n = accNorm(label); if (!n) return false;
             if (n === accNorm(a.name)) return true;
+            if (a._orig && n === accNorm(a._orig)) return true;
             if (a.id === 'a36' && n === accNorm(a.name)) return true;
             if ((ACC_ALIAS[a.id] || []).indexOf(n) >= 0) return true;
             if (a.id === 'a25' && n.indexOf('breadtalk bread') === 0) return true;
@@ -3385,6 +3393,13 @@
             { n: 'Others', i: '', sub: [{ n: 'Haircut', i: '✂️' }, { n: 'Gaming', i: '🎮' }] },
             { n: 'Vacation Spendings', i: '🧳' }
         ];
+        // categories you edit are kept in the synced keys cat_inc_v1 / cat_exp_v1; without them the built-in lists apply
+        const CAT_DEF = { inc: JSON.parse(JSON.stringify(INCOME_SOURCES)), exp: JSON.parse(JSON.stringify(EXPENSE_CATS)) };
+        function catLoad() {
+            const one = (arr, key, def) => { let v = null; try { v = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { } arr.splice(0, arr.length, ...(Array.isArray(v) ? v : JSON.parse(JSON.stringify(def)))); };
+            one(INCOME_SOURCES, 'cat_inc_v1', CAT_DEF.inc); one(EXPENSE_CATS, 'cat_exp_v1', CAT_DEF.exp);
+        }
+        try { catLoad(); } catch (e) { }
         function lgCatIco(cat) {
             const p = String(cat || '').split(' \u203A '), o = EXPENSE_CATS.find(x => x.n === p[0]); if (!o) return '';
             const sb = p[1] && o.sub ? o.sub.find(x => x.n === p[1]) : null;
@@ -3584,6 +3599,7 @@
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
         }
         function lgOpen() {
+            try { catLoad(); } catch (e) { }
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker(); lgIncOthers = false; lgIncAccRender();
             lgCatOpen = false; lgCatExp = null; lgCatPicker();
@@ -7671,6 +7687,140 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             }
         }
 
+        // ===== Edit manager: rename / add / delete accounts and income / expense categories =====
+        const MG_LOCK = ['a3', 'a5', 'a7', 'a8', 'a9', 'a10', 'a11', 'a12', 'a13', 'a14', 'a16'];
+        let mg = null;
+        function mgClone(o) { return JSON.parse(JSON.stringify(o)); }
+        function mgCatWork(list, isExp) { return list.map(c => ({ o: c.n, n: c.n, i: c.i || '', oi: c.i || '', subs: (c.sub || []).map(s => isExp ? { o: s.n, n: s.n, i: s.i || '', oi: s.i || '' } : { o: s, n: s, i: '', oi: '' }) })); }
+        function openEditManager() {
+            catLoad(); accData = null;
+            const d = accLoad();
+            mg = { tab: 'acc', seq: 0, groups: d.groups.map(g => ({ id: g.id, name: g.name, kind: g.kind, rows: d.accounts.filter(a => a.g === g.id).map(a => ({ id: a.id, o: a.name, n: a.name, del: false, val: accValue(a) })) })), inc: mgCatWork(INCOME_SOURCES, false), exp: mgCatWork(EXPENSE_CATS, true) };
+            const w = document.createElement('div'); w.id = 'mgModal';
+            w.style.cssText = 'position:fixed;inset:0;z-index:10003;background:rgba(15,23,42,.7);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;height:92vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
+                + '<div style="padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px">Edit</b><button type="button" data-act="close" style="border:0;background:none;font-size:24px;line-height:1">&times;</button></div>'
+                + '<div id="mgTabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e2e8f0;border-radius:14px;padding:4px;margin:0 16px"></div>'
+                + '<div id="mgBody" style="flex:1;overflow-y:auto;padding:12px 16px"></div>'
+                + '<div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;border-top:1px solid #e2e8f0"><button type="button" data-act="close" style="flex:1;padding:13px;border-radius:14px;border:0;background:#e2e8f0;color:#0f172a;font-weight:800">Cancel</button><button type="button" data-act="save" style="flex:2;padding:13px;border-radius:14px;border:0;background:#0f172a;color:#fff;font-weight:800">Save changes</button></div></div>';
+            document.body.appendChild(w);
+            w.addEventListener('click', e => { if (e.target === w) { mgClose(); return; } const b = e.target.closest('[data-act]'); if (b) mgAct(b); });
+            w.addEventListener('input', e => { const t = e.target, f = t.getAttribute && t.getAttribute('data-f'); if (f) mgSet(f, t.value); });
+            mgRender();
+        }
+        function mgClose() { const w = document.getElementById('mgModal'); if (w) w.remove(); mg = null; }
+        function mgFind(f) { const p = f.split(':'); if (p[0] === 'acc') { for (const g of mg.groups) { const r = g.rows.find(x => x.id === p[1]); if (r) return { o: r, k: 'n' }; } return null; } const c = mg[p[0]][+p[1]]; if (!c) return null; if (p[2] === 's') return { o: c.subs[+p[3]], k: p[4] || 'n' }; return { o: c, k: p[2] || 'n' }; }
+        function mgSet(f, v) { const r = mgFind(f); if (r && r.o) r.o[r.k] = v; }
+        const mgIn = 'padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-weight:600;background:#fff;color:#0f172a;min-width:0';
+        const mgBtn = 'border:0;border-radius:10px;font-weight:800;cursor:pointer';
+        function mgRender() {
+            if (!mg) return;
+            const tabs = [['acc', 'Accounts'], ['inc', 'Income'], ['exp', 'Expenses']];
+            document.getElementById('mgTabs').innerHTML = tabs.map(t => '<button type="button" data-act="tab" data-v="' + t[0] + '" style="border:0;border-radius:11px;padding:9px 0;font-size:12.5px;font-weight:800;background:' + (mg.tab === t[0] ? '#fff' : 'transparent') + ';color:' + (mg.tab === t[0] ? '#0f172a' : '#64748b') + '">' + t[1] + '</button>').join('');
+            let h = '';
+            if (mg.tab === 'acc') {
+                h += '<p style="font-size:12px;color:#64748b;margin:0 0 10px;line-height:1.4">Rename accounts, add new ones or remove them. Accounts marked with a lock run automatic features, so they can be renamed but not deleted. Past transactions stay in your history.</p>';
+                mg.groups.forEach(g => {
+                    h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px"><div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:2px 2px 8px">' + accEsc(g.name) + '</div>';
+                    g.rows.forEach(r => {
+                        const lock = MG_LOCK.indexOf(r.id) >= 0;
+                        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;' + (r.del ? 'opacity:.45' : '') + '"><input data-f="acc:' + r.id + '" value="' + accEsc(r.n) + '" placeholder="Account name" style="flex:1;' + mgIn + (r.del ? ';text-decoration:line-through' : '') + '"' + (r.del ? ' disabled' : '') + '>'
+                            + (lock ? '<span title="Used by automatic features" style="width:38px;text-align:center;font-size:15px">\u{1F512}</span>' : '<button type="button" data-act="adel" data-id="' + r.id + '" style="' + mgBtn + ';width:38px;height:38px;background:' + (r.del ? '#e2e8f0' : '#ffe4e6') + ';color:' + (r.del ? '#0f172a' : '#be123c') + ';font-size:' + (r.del ? '11px' : '18px') + '">' + (r.del ? 'Undo' : '&times;') + '</button>') + '</div>';
+                    });
+                    if (g.kind !== 'fx') h += '<button type="button" data-act="aadd" data-g="' + g.id + '" style="' + mgBtn + ';width:100%;padding:9px;background:#eef2ff;color:#4338ca;font-size:12.5px">+ Add account</button>';
+                    h += '</div>';
+                });
+            } else {
+                const isExp = mg.tab === 'exp', list = mg[mg.tab], col = isExp ? '#fff1f2' : '#ecfdf5', cb = isExp ? '#be123c' : '#047857';
+                h += '<p style="font-size:12px;color:#64748b;margin:0 0 10px;line-height:1.4">Rename, add or delete ' + (isExp ? 'expense' : 'income') + ' categories and their sub-categories. Renaming also updates past transactions. Deleting only removes it from the list, so past transactions keep their old name.</p>';
+                list.forEach((c, ci) => {
+                    h += '<div style="background:' + col + ';border-radius:16px;padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input data-f="' + mg.tab + ':' + ci + ':i" value="' + accEsc(c.i) + '" placeholder="\u{1F600}" style="width:48px;text-align:center;' + mgIn + '"><input data-f="' + mg.tab + ':' + ci + '" value="' + accEsc(c.n) + '" placeholder="Category name" style="flex:1;font-weight:800;' + mgIn + '"><button type="button" data-act="cdel" data-ci="' + ci + '" style="' + mgBtn + ';width:38px;height:38px;background:#fff;color:' + cb + ';font-size:18px">&times;</button></div>';
+                    c.subs.forEach((s, si) => {
+                        h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px 18px">' + (isExp ? '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + ':i" value="' + accEsc(s.i) + '" placeholder="\u{1F600}" style="width:44px;text-align:center;' + mgIn + '">' : '') + '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + '" value="' + accEsc(s.n) + '" placeholder="Sub-category" style="flex:1;' + mgIn + '"><button type="button" data-act="sdel" data-ci="' + ci + '" data-si="' + si + '" style="' + mgBtn + ';width:34px;height:34px;background:#fff;color:' + cb + ';font-size:16px">&times;</button></div>';
+                    });
+                    h += '<button type="button" data-act="sadd" data-ci="' + ci + '" style="' + mgBtn + ';margin-left:18px;padding:7px 12px;background:#fff;color:' + cb + ';font-size:12px">+ Sub-category</button></div>';
+                });
+                h += '<button type="button" data-act="cadd" style="' + mgBtn + ';width:100%;padding:11px;background:' + cb + ';color:#fff;font-size:13px">+ Add ' + (isExp ? 'expense' : 'income') + ' category</button>';
+            }
+            const body = document.getElementById('mgBody'), top = body.scrollTop;
+            body.innerHTML = h; body.scrollTop = top;
+        }
+        function mgAct(b) {
+            const a = b.getAttribute('data-act');
+            if (a === 'close') { mgClose(); return; }
+            if (a === 'save') { mgSave(); return; }
+            if (a === 'tab') { mg.tab = b.getAttribute('data-v'); mgRender(); document.getElementById('mgBody').scrollTop = 0; return; }
+            if (a === 'adel') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) { if (r.isNew) g.rows = g.rows.filter(x => x !== r); else r.del = !r.del; } })); mgRender(); return; }
+            if (a === 'aadd') { const g = mg.groups.find(x => x.id === b.getAttribute('data-g')); g.rows.push({ id: 'new' + (++mg.seq), o: '', n: '', del: false, isNew: true, val: 0 }); mgRender(); const ins = document.querySelectorAll('#mgBody input'); const last = [...ins].reverse().find(x => (x.getAttribute('data-f') || '').indexOf('acc:new') === 0); if (last) last.focus(); return; }
+            const list = mg[mg.tab];
+            if (a === 'cadd') { list.push({ o: null, n: '', i: '', oi: '', subs: [] }); mgRender(); document.getElementById('mgBody').scrollTop = 1e6; return; }
+            const ci = +b.getAttribute('data-ci');
+            if (a === 'cdel') list.splice(ci, 1);
+            else if (a === 'sadd') list[ci].subs.push({ o: null, n: '', i: '', oi: '' });
+            else if (a === 'sdel') list[ci].subs.splice(+b.getAttribute('data-si'), 1);
+            mgRender();
+        }
+        function mgSave() {
+            if (!mg) return;
+            const rd = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || def); } catch (e) { return JSON.parse(def); } };
+            const cfg = rd('acc_cfg_v1', '{}'), del = rd('acc_del_v1', '{}');
+            cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100;
+            let nRen = 0, nAdd = 0, nDel = 0;
+            const base = ACC_DEFAULT();
+            mg.groups.forEach(g => g.rows.forEach(r => {
+                const name = String(r.n || '').trim();
+                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); nAdd++; return; }
+                if (r.del) { del[r.id] = r.o; cfg.added = cfg.added.filter(x => x.id !== r.id); delete cfg.names[r.id]; nDel++; return; }
+                if (!name || name === r.o) return;
+                const ad = cfg.added.find(x => x.id === r.id);
+                if (ad) ad.name = name; else { const dflt = base.accounts.find(x => x.id === r.id); if (dflt && dflt.name === name) delete cfg.names[r.id]; else cfg.names[r.id] = name; }
+                nRen++;
+            }));
+            // categories: write the lists, then carry renames into past transactions
+            const outList = (list, isExp) => list.filter(c => String(c.n).trim()).map(c => { const o = { n: c.n.trim() }; if (c.i && c.i.trim()) o.i = c.i.trim(); const subs = c.subs.filter(s => String(s.n).trim()); if (subs.length || (c.subs.length && false)) o.sub = subs.map(s => { if (!isExp) return s.n.trim(); const so = { n: s.n.trim() }; if (s.i && s.i.trim()) so.i = s.i.trim(); return so; }); return o; });
+            const SEP = ' \u203A ';
+            const maps = {};
+            ['inc', 'exp'].forEach(k => {
+                const exact = {}, main = {}; let any = false;
+                mg[k].forEach(c => {
+                    if (c.o == null) return;
+                    const nn = c.n.trim(); if (!nn) return;
+                    if (nn !== c.o) { main[c.o] = nn; any = true; }
+                    c.subs.forEach(s => { if (s.o == null) return; const sn = s.n.trim(); if (!sn) return; if (nn !== c.o || sn !== s.o) { exact[c.o + SEP + s.o] = nn + SEP + sn; any = true; } });
+                });
+                maps[k] = { exact, main, any };
+            });
+            const incNew = outList(mg.inc, false), expNew = outList(mg.exp, true);
+            try {
+                localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg));
+                localStorage.setItem('acc_del_v1', JSON.stringify(del));
+                localStorage.setItem('cat_inc_v1', JSON.stringify(incNew));
+                localStorage.setItem('cat_exp_v1', JSON.stringify(expNew));
+                const mapPlain = (s, m) => { if (!s) return s; if (m.exact[s]) return m.exact[s]; if (m.main[s]) return m.main[s]; const p = s.indexOf(SEP); if (p > 0 && m.main[s.slice(0, p)]) return m.main[s.slice(0, p)] + s.slice(p); return s; };
+                if (maps.inc.any || maps.exp.any) {
+                    const led = lgLoad(); let ch = false;
+                    led.forEach(e => { if (e.type === 'income' && maps.inc.any) { const n = mapPlain(e.src, maps.inc); if (n !== e.src) { e.src = n; ch = true; } } else if (e.type === 'expense' && maps.exp.any) { const n = mapPlain(e.cat, maps.exp); if (n !== e.cat) { e.cat = n; ch = true; } } });
+                    if (ch) lgSave();
+                    // imported history keeps each name behind its emoji ("emoji name" parts joined by the arrow)
+                    const hist = txHistory(); let hc = false;
+                    const emoOf = (k, full) => { const p = full.split(SEP); let c = mg[k].find(x => x.o === p[0]); if (!c) return null; return c; };
+                    hist.forEach(r => {
+                        const k = r[1] === 'i' ? 'inc' : r[1] === 'e' ? 'exp' : null; if (!k || !maps[k].any || !r[2]) return;
+                        const parts = String(r[2]).split(SEP).map(x => { const m = x.match(/^([^\p{L}\p{N}\s]+)\s+(.*)$/u); return m ? { e: m[1], n: m[2] } : { e: '', n: x }; });
+                        const plain = parts.map(x => x.n).join(SEP), tgt = mapPlain(plain, maps[k]); if (tgt === plain) return;
+                        const np = tgt.split(SEP), main = mg[k].find(c => c.n.trim() === np[0]);
+                        const out = np.map((nm, idx) => { let em = parts[idx] ? parts[idx].e : ''; if (main) { if (idx === 0 && main.i !== main.oi) em = main.i.trim(); else if (idx === 1 && k === 'exp') { const sub = main.subs.find(s => s.n.trim() === nm); if (sub && sub.i !== sub.oi) em = sub.i.trim(); } } return (em ? em + ' ' : '') + nm; }).join(SEP);
+                        if (out !== r[2]) { r[2] = out; hc = true; }
+                    });
+                    if (hc) localStorage.setItem('tx_history_v1', JSON.stringify(hist));
+                }
+            } catch (e) { console.error(e); }
+            catLoad(); accData = null; ledgerMap = null;
+            mgClose();
+            try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { lgCatPicker(); lgSrcPicker(); lgRefreshPickers(); } catch (e) { }
+            const bits = []; if (nRen) bits.push(nRen + ' renamed'); if (nAdd) bits.push(nAdd + ' added'); if (nDel) bits.push(nDel + ' deleted');
+            actToast([['Edit', bits.length ? 'Accounts: ' + bits.join(', ') : 'Saved your changes to the lists']]);
+        }
         function changeMonth(delta) {
             currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
             renderApp();
@@ -9403,7 +9553,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -9449,7 +9599,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             hsbcConversions = loadHsbcConversions();
             milesEntries = loadMilesEntries();
             manualOverrides = loadManualOverrides();
-            ledger = null; ledgerMap = null; accData = null;
+            ledger = null; ledgerMap = null; accData = null; try { catLoad(); } catch (e) { }
             renderApp();
             try { renderAccounts(); renderLedger(); } catch (e) { }
             if (typeof lucide !== 'undefined') lucide.createIcons();
