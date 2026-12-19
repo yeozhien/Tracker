@@ -1269,7 +1269,7 @@
             </section>
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Category</label>
-                    <input id="lgExpCat" type="text" autocomplete="off" placeholder="Category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900">
+                    <input id="lgExpCat" type="hidden"><div id="lgExpCatPk"></div>
                 </section>
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label>
@@ -3183,6 +3183,51 @@
             { n: 'Lottery/Mahjong Winnings', i: '\u{1F9FE}' }
         ];
         function lgSrcIco(src) { const p = String(src || '').split(' \u203A ')[0]; const o = INCOME_SOURCES.find(x => x.n === p); return o ? o.i : ''; }
+
+        const EXPENSE_CATS = [
+            { n: 'Meals', i: '🍜', sub: [{ n: 'Dine out/Takeaway', i: '🥡' }, { n: 'Home cook', i: '🍳' }] },
+            { n: 'Groceries', i: '🛍️' },
+            { n: 'Snacks', i: '🍿' },
+            { n: 'Transport', i: '🚌', sub: [{ n: 'Public Transport' }, { n: 'Taxi/PHV' }] },
+            { n: 'Gift/Treat/Donation', i: '🎁', sub: [{ n: 'Family and Friends', i: '🎁' }, { n: 'Monthly Donations', i: '💐' }, { n: 'Ad-hoc Donations', i: '🎗️' }, { n: 'Students/Colleagues', i: '👦' }] },
+            { n: 'Bills & Subscriptions', i: '🧾', sub: [{ n: 'Phone', i: '📱' }, { n: 'Insurance', i: '🏥' }, { n: 'Income Tax', i: '💲' }, { n: 'GrabUnlimited', i: '🍲' }, { n: 'Atome BNPL', i: '📃' }, { n: 'ShopeeVIP', i: '🏷️' }, { n: 'YouTube Premium', i: '▶️' }] },
+            { n: 'Allowance for Parents', i: '👪', sub: [{ n: 'Cash' }, { n: "Father's phone bill" }, { n: "Mother's phone Bill" }, { n: "Father's Starhub bill" }, { n: 'Senoko energy bill' }, { n: 'Home Singtel bill' }] },
+            { n: 'Lottery/Mahjong', i: '🍀', sub: [{ n: '4D', i: '4️⃣' }, { n: 'TOTO', i: '🎰' }, { n: 'Mahjong', i: '🀄' }] },
+            { n: 'Medical and Health Expenses', i: '🏥', sub: [{ n: 'Medical Bills', i: '🧾' }, { n: 'Health Supplements', i: '💊' }, { n: 'Yoga', i: '🧘' }] },
+            { n: 'Shopping', i: '🏷️', sub: [{ n: 'Work', i: '💼' }, { n: 'Personal', i: '🧑‍💼' }] },
+            { n: 'Others', i: '', sub: [{ n: 'Haircut', i: '✂️' }, { n: 'Gaming', i: '🎮' }] },
+            { n: 'Vacation Spendings', i: '🧳' }
+        ];
+        function lgCatIco(cat) {
+            const p = String(cat || '').split(' \u203A '), o = EXPENSE_CATS.find(x => x.n === p[0]); if (!o) return '';
+            const sb = p[1] && o.sub ? o.sub.find(x => x.n === p[1]) : null;
+            return (sb && sb.i) || o.i || '';
+        }
+        let lgCatOpen = false, lgCatExp = null;
+        function lgCatPicker() {
+            const w = document.getElementById('lgExpCatPk'), inp = document.getElementById('lgExpCat'); if (!w || !inp) return;
+            accInjectStyle();
+            const v = inp.value, ic = x => x ? '<span style="font-size:17px;width:22px;text-align:center">' + x + '</span>' : '<span style="width:22px"></span>';
+            let h = '<button type="button" class="lgp-btn">' + (v ? ic(lgCatIco(v)) + '<span>' + accEsc(v) + '</span>' : '<span class="ph">Select category</span>') + '<span class="car">' + (lgCatOpen ? '\u25B2' : '\u25BC') + '</span></button>';
+            if (lgCatOpen) {
+                h += '<div class="lgp-panel">';
+                EXPENSE_CATS.forEach(o => {
+                    if (o.sub) {
+                        const ex = lgCatExp === o.n;
+                        h += '<button type="button" class="lgp-row" data-p="' + accEsc(o.n) + '" style="background:' + (ex ? '#fff1f2' : '#fff') + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span><small style="color:#64748b">' + (ex ? '\u25BC' : '\u203A') + '</small></button>';
+                        if (ex) o.sub.forEach(sb => { const val = o.n + ' \u203A ' + sb.n; h += '<button type="button" class="lgp-row' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '" style="padding-left:40px">' + ic(sb.i) + '<span>' + accEsc(sb.n) + '</span></button>'; });
+                    } else h += '<button type="button" class="lgp-row' + (o.n === v ? ' sel' : '') + '" data-v="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span></button>';
+                });
+                h += '</div>';
+            }
+            w.innerHTML = h;
+            w.querySelector('.lgp-btn').onclick = () => { lgCatOpen = !lgCatOpen; lgCatPicker(); };
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+                const p = b.getAttribute('data-p');
+                if (p) { lgCatExp = lgCatExp === p ? null : p; lgCatPicker(); return; }
+                inp.value = b.getAttribute('data-v'); lgCatOpen = false; lgCatPicker();
+            }; });
+        }
         let lgSrcOpen = false, lgSrcExp = null;
         function lgSrcPicker() {
             const w = document.getElementById('lgIncSrcPk'), inp = document.getElementById('lgIncSrc'); if (!w || !inp) return;
@@ -3285,6 +3330,7 @@
         function lgOpen() {
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker();
+            lgCatOpen = false; lgCatExp = null; lgCatPicker();
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
@@ -3339,7 +3385,7 @@
             const col = { income: '#059669', expense: '#e11d48', transfer: '#4f46e5' };
             box.innerHTML = '<div class="bg-white rounded-3xl shadow-sm overflow-hidden mt-4"><div class="px-4 pt-3 pb-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Recent entries</div>'
                 + list.map(e => {
-                    const title = e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || e.cat || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
+                    const title = e.type === 'expense' ? accEsc((lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + (e.note || e.cat || 'Expense')) + ' \u00B7 ' + accEsc(lgAccName(e.acc)) : e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || e.cat || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
                     const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : (e.type === 'expense' && e.cat ? ' \u00B7 ' + accEsc(e.cat) : '');
                     const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '-' : '';
                     return '<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100"><span class="w-1.5 self-stretch rounded-full" style="background:' + col[e.type] + '"></span><div class="flex-1 min-w-0"><p class="text-[13px] font-bold text-slate-900 truncate">' + title + '</p><p class="text-[11px] text-slate-500 font-semibold">' + accEsc(e.date || '') + ' \u00B7 ' + e.type + sub + '</p></div><p class="text-sm font-extrabold tabular-nums" style="color:' + col[e.type] + '">' + sign + '$' + (Number(e.amt) || 0).toFixed(2) + '</p><button type="button" onclick="lgDelete(' + e.id + ')" aria-label="Delete entry" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-sm font-bold">&times;</button></div>';
