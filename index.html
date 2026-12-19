@@ -3190,6 +3190,44 @@
             if (pv) pv.onclick = () => { if (page > 0) accTxList(id, page - 1); };
             if (nx) nx.onclick = () => { if (page < pages - 1) accTxList(id, page + 1); };
         }
+
+        // After saving income / expense: jump to the Accounts tab, zoom in on the account and count its value up (or down) to the new amount
+        function accVal(id) { const a = accLoad().accounts.find(x => x.id === id); return a ? accValue(a) : 0; }
+        function lgAnimateAcc(id, before) {
+            try {
+                switchMainTab('overview'); setOverviewView('acc'); renderAccounts();
+                const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
+                const row = document.querySelector('#accountsView [data-aid="' + id + '"]'); if (!row) return;
+                const g = accLoad().groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt';
+                const after = accValue(a), fmt = v => accMoney(isCard ? Math.abs(v) : v);
+                const box = a.cur ? row.querySelector('.ac-v small') : row.querySelector('.ac-v');
+                if (!box) return;
+                const label = a.cur ? '\u2248 ' : '';
+                box.textContent = label + fmt(before);
+                if (!document.getElementById('accAnimStyle')) {
+                    const st = document.createElement('style'); st.id = 'accAnimStyle';
+                    st.textContent = '#accountsView .ac-row.ac-zoom{transform:scale(1.07);position:relative;z-index:5;background:#fffbeb;box-shadow:0 10px 30px rgba(15,23,42,.28);border-radius:14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s,background .45s}#accountsView .ac-row{transition:transform .35s,box-shadow .35s,background .35s}.ac-delta{position:absolute;right:16px;top:-6px;font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px;color:#fff;animation:acDelta 1.6s ease-out forwards;pointer-events:none}@keyframes acDelta{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}';
+                    document.head.appendChild(st);
+                }
+                try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+                setTimeout(() => {
+                    row.classList.add('ac-zoom');
+                    const dv = after - before, tag = document.createElement('span');
+                    tag.className = 'ac-delta'; tag.style.background = dv >= 0 ? '#059669' : '#e11d48';
+                    tag.textContent = (dv >= 0 ? '+' : '-') + '$' + Math.abs(dv).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    row.appendChild(tag);
+                    const t0 = performance.now(), dur = 1100;
+                    setTimeout(() => {
+                        const step = now => {
+                            const k = Math.min(1, (now - t0 - 450) / dur), e = 1 - Math.pow(1 - Math.max(k, 0), 3);
+                            box.textContent = label + fmt(before + (after - before) * e);
+                            if (k < 1) requestAnimationFrame(step); else { box.textContent = label + fmt(after); setTimeout(() => { row.classList.remove('ac-zoom'); tag.remove(); }, 900); }
+                        };
+                        requestAnimationFrame(step);
+                    }, 450);
+                }, 450);
+            } catch (e) { console.error(e); }
+        }
         function closeAccModal() { const m = document.getElementById('accModal'); if (m) m.remove(); }
         function openAccountEdit(id, gid) {
             closeAccModal();
@@ -3498,8 +3536,9 @@
             if (!src) { showToast('Select a source'); return; }
             if (!(amt > 0)) { showToast('Enter an amount'); return; }
             if (!acc) { showToast('Select an account'); return; }
+            const bef = accVal(acc);
             lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
-            closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc));
+            closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
         }
         // SimplyGo fares held as pending, then cleared by one mass deduction charged to the card (since = only entries after this time are tracked)
         const SG_CFG = [
@@ -3568,11 +3607,13 @@
             if (card) {
                 const ctx = mccLogCtx;
                 if (!ctx || !(ctx.spend > 0) || !ctx.cats[card]) { showToast('Enter a merchant or MCC first'); return; }
+                const bef = accVal(acc);
                 if (!(mccLoggedSig[card] && mccLoggedSig[card].sig === ctx.sig)) logMccTransaction(card);
-                closeMccModal(); return;
+                closeMccModal(); lgAnimateAcc(acc, bef); return;
             }
+            const bef = accVal(acc);
             lgAddSplit(acc, amt, document.getElementById('lgExpCat').value.trim(), document.getElementById('lgExpNote').value.trim(), Date.now());
-            closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc));
+            closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
         }
 
         // Split an expense: the full amount goes on the account / card tracker, the others' shares move to their "owe me" accounts
