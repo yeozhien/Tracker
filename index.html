@@ -183,6 +183,7 @@
             var btn = 'padding:9px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;';
             w.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:380px;max-height:92vh;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
                 + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Transfer data</b><button id="bkX" style="border:0;background:none;font-size:22px;line-height:1">&times;</button></div>'
+                + '<div style="margin:10px 0 0;padding:10px;border-radius:12px;background:#f1f5f9;font-size:12px"><b>Sync account:</b> <span id="bkAcct"></span><div style="margin-top:8px"><button id="bkAuth" style="padding:8px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;background:#e11d48;color:#fff"></button></div></div>'
                 + '<div style="font-size:12px;color:#64748b;margin:10px 0 2px"><b style="color:#0f172a">1. Copy your data</b> (from the place that has your latest entries)</div>'
                 + '<textarea id="bkOut" readonly style="' + box + '"></textarea>'
                 + '<button id="bkCopy" style="' + btn + 'background:#0f172a;color:#fff">Copy all</button> <span id="bkCopied" style="font-size:12px;color:#16a34a"></span>'
@@ -192,6 +193,16 @@
             document.body.appendChild(w);
             var out = document.getElementById('bkOut'); out.value = json;
             document.getElementById('bkX').onclick = function () { w.remove(); };
+            (function () {
+                var ab = document.getElementById('bkAuth'), at = document.getElementById('bkAcct');
+                if (uid) {
+                    at.textContent = 'signed in, syncing'; ab.textContent = 'Sign out';
+                    ab.onclick = function () { (sb ? sb.auth.signOut() : Promise.resolve()).then(function () { try { origSet.call(ls, 'sb_skip', '1'); } catch (e) {} location.reload(); }); };
+                } else {
+                    at.textContent = 'NOT signed in (data stays on this device only)'; ab.textContent = 'Sign in';
+                    ab.onclick = function () { try { ls.removeItem && Storage.prototype.removeItem.call(ls, 'sb_skip'); } catch (e) {} w.remove(); if (!sb) { location.reload(); return; } showLogin(); };
+                }
+            })();
             document.getElementById('bkCopy').onclick = function () {
                 out.focus(); out.select();
                 var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
