@@ -3491,7 +3491,7 @@
             lgSetType('expense');
         }
         function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
-        function lgRemove(id) { ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
+        function lgRemove(id) { const gone = lgLoad().find(e => e.id === id); if (gone && gone.kfTx != null) { try { kfUobTransactions = kfUobTransactions.filter(t => t.id !== gone.kfTx); saveKfUobTransactions(); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
         function lgSaveIncome() {
             const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
@@ -3501,12 +3501,25 @@
             lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
             closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc));
         }
+        const SG_FROM = 'a14', SG_TO = 'a10';
         function lgSaveTransfer() {
             const from = document.getElementById('lgTrFrom').value, to = document.getElementById('lgTrTo').value, amt = lgNum('lgTrAmt');
             if (!from || !to) { showToast('Select both accounts'); return; }
             if (from === to) { showToast('Choose two different accounts'); return; }
             if (!(amt > 0)) { showToast('Enter an amount'); return; }
-            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: from, to: to, note: document.getElementById('lgTrNote').value.trim() });
+            const note = document.getElementById('lgTrNote').value.trim(), a2 = Math.round(amt * 100) / 100;
+            if (from === SG_FROM && to === SG_TO) {
+                // SimplyGo mass deduction: clears the pending fares, charges the card, and logs Transportation on the KF UOB tracker
+                const pend = Math.max(-accValue(accLoad().accounts.find(x => x.id === SG_FROM)), 0);
+                if (a2 > pend + 0.005) { showToast('That is more than the pending fares ($' + pend.toFixed(2) + ')'); return; }
+                const tid = Date.now();
+                kfUobTransactions.push({ id: tid, amount: a2, category: 'accel_travel', note: 'SimplyGo', date: getTodayStr(), postedDate: null, confirmed: false });
+                saveKfUobTransactions();
+                lgAdd({ id: tid + 1, type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note, inst: 1, kfTx: tid });
+                renderApp();
+                closeMccModal(); showToast('SimplyGo charge of $' + a2.toFixed(2) + ' moved to ' + lgAccName(to)); return;
+            }
+            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note });
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
         }
         // Expense: only the card trackers need merchant / MCC / the card comparison
@@ -3634,12 +3647,25 @@
             });
             return items;
         }
+        // SimplyGo fares are held as pending; a mass deduction clears them from the earliest onwards
+        function sgPendingKeys(all) {
+            const a = accLoad().accounts.find(x => x.id === SG_FROM), keys = {}; if (!a) return keys;
+            const mine = all.filter(it => it.lid != null ? (it.accId === SG_FROM || it.toId === SG_FROM) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
+            let settled = 0;
+            mine.forEach(it => { if (it.ty === 't' && (it.lid != null ? it.accId === SG_FROM : accMatches(a, it.acc))) settled += it.amt; });
+            mine.filter(it => it.ty === 'e').sort((x, y) => x.t < y.t ? -1 : x.t > y.t ? 1 : 0).forEach(it => {
+                const k = it.lid != null ? 'l' + it.lid : 'h' + it.hi;
+                if (settled >= it.amt - 0.005) settled -= it.amt; else { settled = 0; keys[k] = 1; }
+            });
+            return keys;
+        }
         function renderLedger() {
             const box = document.getElementById('ledgerList'); if (!box) return;
             txbStyle(); txbInit(); txbOpenRow = null;
             // only the month and year chosen in the month navigator
             const mk = getMonthKey(currentDate), days = {};
-            const monthItems = txbItems().filter(it => it.t.slice(0, 7) === mk);
+            const allItems = txbItems(), sgPend = sgPendingKeys(allItems);
+            const monthItems = allItems.filter(it => it.t.slice(0, 7) === mk);
             let sumI = 0, sumE = 0; monthItems.forEach(it => { if (it.ty === 'i') sumI += it.amt; else if (it.ty === 'e') sumE += it.amt; });
             const sm = document.getElementById('monthSummary');
             if (sm) {
@@ -3659,7 +3685,7 @@
                 const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
                     const sign = it.ty === 'i' ? '+' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
-                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>'
+                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + (sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi] ? '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>' : '')
                         + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
                         + '</div></div>';
@@ -3793,7 +3819,8 @@
                 } else {
                     if (accSel.value === '~' || (toSel && toSel.value === '~')) { showToast('Choose an existing account'); return; }
                     const e = lgLoad().find(x => x.id === it.lid); if (!e) { close(); return; }
-                    e.t = t; e.amt = Math.round(amt * 100) / 100; e.acc = accSel.value; e.note = g('txeNote').trim();
+                    e.t = t; e.amt = Math.round(amt * 100) / 100; e.acc = accSel.value;
+                    if (e.kfTx != null) { const kt = kfUobTransactions.find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; saveKfUobTransactions(); } } e.note = g('txeNote').trim();
                     if (it.ty === 'i') e.src = cat; else if (it.ty === 'e') e.cat = cat; else e.to = toSel.value;
                     lgSave(); try { renderAccounts(); } catch (x) { } renderLedger();
                 }
