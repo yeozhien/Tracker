@@ -1247,7 +1247,7 @@
                 <button type="button" id="lgTabTransfer" onclick="lgSetType('transfer')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transfer</button>
             </div>
             <div id="lgIncome" class="hidden space-y-4">
-                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Source</label><input id="lgIncSrc" list="lgIncSrcList" type="text" autocomplete="off" placeholder="Source" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"><datalist id="lgIncSrcList"></datalist></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">3. Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">4. Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
@@ -3168,7 +3168,42 @@
         // LEDGER: income / expense / transfer entries that move account balances
         // ==========================================
         const LEDGER_KEY = 'ledger_v1';
-        const INCOME_SOURCES = []; // fixed options to be filled in later
+        const INCOME_SOURCES = [
+            { n: 'Allowance', i: '\u{1F9E7}' },
+            { n: 'Salary', i: '\u{1F4B0}' },
+            { n: 'Cashback/Interest', i: '\u{1F3E6}', sub: ['Cashback', 'Interest'] },
+            { n: 'Investment Payouts', i: '\u{1F4B2}' },
+            { n: 'Claims', i: '\u{1F4B2}' },
+            { n: 'Government Payouts', i: '\u{1F4B5}' },
+            { n: 'Surveys', i: '\u{1F4CB}' },
+            { n: 'Lottery/Mahjong Winnings', i: '\u{1F9FE}' }
+        ];
+        function lgSrcIco(src) { const p = String(src || '').split(' \u203A ')[0]; const o = INCOME_SOURCES.find(x => x.n === p); return o ? o.i : ''; }
+        let lgSrcOpen = false, lgSrcExp = null;
+        function lgSrcPicker() {
+            const w = document.getElementById('lgIncSrcPk'), inp = document.getElementById('lgIncSrc'); if (!w || !inp) return;
+            accInjectStyle();
+            const v = inp.value;
+            let h = '<button type="button" class="lgp-btn">' + (v ? '<span>' + lgSrcIco(v) + ' ' + accEsc(v) + '</span>' : '<span class="ph">Select source</span>') + '<span class="car">' + (lgSrcOpen ? '\u25B2' : '\u25BC') + '</span></button>';
+            if (lgSrcOpen) {
+                h += '<div class="lgp-panel">';
+                INCOME_SOURCES.forEach(o => {
+                    if (o.sub) {
+                        const ex = lgSrcExp === o.n;
+                        h += '<button type="button" class="lgp-row" data-p="' + accEsc(o.n) + '" style="background:' + (ex ? '#ecfdf5' : '#fff') + '"><span style="font-size:17px">' + o.i + '</span><span>' + accEsc(o.n) + '</span><small style="color:#64748b">' + (ex ? '\u25BC' : '\u203A') + '</small></button>';
+                        if (ex) o.sub.forEach(sb => { const val = o.n + ' \u203A ' + sb; h += '<button type="button" class="lgp-row' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '" style="padding-left:44px"><span>' + accEsc(sb) + '</span></button>'; });
+                    } else h += '<button type="button" class="lgp-row' + (o.n === v ? ' sel' : '') + '" data-v="' + accEsc(o.n) + '"><span style="font-size:17px">' + o.i + '</span><span>' + accEsc(o.n) + '</span></button>';
+                });
+                h += '</div>';
+            }
+            w.innerHTML = h;
+            w.querySelector('.lgp-btn').onclick = () => { lgSrcOpen = !lgSrcOpen; lgSrcPicker(); };
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+                const p = b.getAttribute('data-p');
+                if (p) { lgSrcExp = lgSrcExp === p ? null : p; lgSrcPicker(); return; }
+                inp.value = b.getAttribute('data-v'); lgSrcOpen = false; lgSrcPicker();
+            }; });
+        }
         let ledger = null, ledgerMap = null, lgType = 'expense', mccLedgerSig = null;
         function lgLoad() {
             if (ledger) return ledger;
@@ -3245,7 +3280,7 @@
         }
         function lgOpen() {
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
-            const dl = document.getElementById('lgIncSrcList'); if (dl) dl.innerHTML = INCOME_SOURCES.map(x => '<option value="' + accEsc(x) + '">').join('');
+            lgSrcOpen = false; lgSrcExp = null; lgSrcPicker();
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
@@ -3259,7 +3294,7 @@
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
         function lgSaveIncome() {
             const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
-            if (!src) { showToast('Enter a source'); return; }
+            if (!src) { showToast('Select a source'); return; }
             if (!(amt > 0)) { showToast('Enter an amount'); return; }
             if (!acc) { showToast('Select an account'); return; }
             lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
@@ -3300,7 +3335,7 @@
             const col = { income: '#059669', expense: '#e11d48', transfer: '#4f46e5' };
             box.innerHTML = '<div class="bg-white rounded-3xl shadow-sm overflow-hidden mt-4"><div class="px-4 pt-3 pb-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Recent entries</div>'
                 + list.map(e => {
-                    const title = e.type === 'income' ? accEsc(e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
+                    const title = e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
                     const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : '';
                     const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '-' : '';
                     return '<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100"><span class="w-1.5 self-stretch rounded-full" style="background:' + col[e.type] + '"></span><div class="flex-1 min-w-0"><p class="text-[13px] font-bold text-slate-900 truncate">' + title + '</p><p class="text-[11px] text-slate-500 font-semibold">' + accEsc(e.date || '') + ' \u00B7 ' + e.type + sub + '</p></div><p class="text-sm font-extrabold tabular-nums" style="color:' + col[e.type] + '">' + sign + '$' + (Number(e.amt) || 0).toFixed(2) + '</p><button type="button" onclick="lgDelete(' + e.id + ')" aria-label="Delete entry" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-sm font-bold">&times;</button></div>';
