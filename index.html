@@ -9018,7 +9018,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -9064,7 +9064,9 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             hsbcConversions = loadHsbcConversions();
             milesEntries = loadMilesEntries();
             manualOverrides = loadManualOverrides();
+            ledger = null; ledgerMap = null; accData = null;
             renderApp();
+            try { renderAccounts(); renderLedger(); } catch (e) { }
             if (typeof lucide !== 'undefined') lucide.createIcons();
             showToast('Undid last action');
         }
