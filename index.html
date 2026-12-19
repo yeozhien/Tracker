@@ -835,6 +835,7 @@
                     <button type="button" onclick="openMccModal()" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-sm"><i data-lucide="plus-circle" class="w-4 h-4"></i>Log Transaction</button>
                     <button type="button" onclick="openAddMilesModal()" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-sm"><i data-lucide="plane" class="w-4 h-4"></i>Log Miles</button>
                 </div>
+                <div id="monthSummary" class="grid grid-cols-3 gap-2 mt-3"></div>
                 <div id="ledgerList"></div>
             </div>
             <div id="ovCards" class="space-y-4 hidden">
@@ -3402,7 +3403,15 @@
             txbStyle(); txbInit(); txbOpenRow = null;
             // only the month and year chosen in the month navigator
             const mk = getMonthKey(currentDate), days = {};
-            txbItems().filter(it => it.t.slice(0, 7) === mk).forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            const monthItems = txbItems().filter(it => it.t.slice(0, 7) === mk);
+            let sumI = 0, sumE = 0; monthItems.forEach(it => { if (it.ty === 'i') sumI += it.amt; else if (it.ty === 'e') sumE += it.amt; });
+            const sm = document.getElementById('monthSummary');
+            if (sm) {
+                const m$ = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const box = (lab, v, bg, fg, bd) => '<div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 10px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-all">' + m$(v) + '</div></div>';
+                sm.innerHTML = box('Total Income', sumI, '#d1fae5', '#047857', '#a7f3d0') + box('Total Expenses', sumE, '#ffe4e6', '#be123c', '#fecdd3') + box('Total Savings', sumI - sumE, '#fef3c7', '#b45309', '#fde68a');
+            }
+            monthItems.forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
             const keys = Object.keys(days).sort().reverse();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
             if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p><p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
