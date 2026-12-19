@@ -3035,7 +3035,7 @@
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? 'Amount owed ($)' : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
                 + (a.cur ? '<label style="' + lbl + '">Rate (SGD per 1 ' + accEsc(a.name) + ')</label><input id="acRate" type="number" inputmode="decimal" step="any" style="' + inp + '" value="' + rate + '">' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
-                + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Amount due ($)</label><input id="acDue" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[1] || '') + '">' : '')
+                + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Due date</label><input id="acDue" type="date" style="' + inp + '" value="' + (typeof bl[1] === 'string' ? bl[1] : '') + '">' : '')
                 + (inst ? '<button type="button" id="acInst" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Transfer $' + inst.amt.toFixed(2) + ' to ' + accEsc(lgAccName(inst.to)) + '</button>' : '')
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
             document.body.appendChild(w);
@@ -3062,7 +3062,7 @@
                     ov[id] = Math.round((want - delta) * 100) / 100;
                 }
                 try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); } catch (e) { }
-                if (bl) { let bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[id] = [parseFloat(w.querySelector('#acBilled').value) || 0, parseFloat(w.querySelector('#acDue').value) || 0]; try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { } }
+                if (bl) { let bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[id] = [parseFloat(w.querySelector('#acBilled').value) || 0, w.querySelector('#acDue').value || '']; try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { } }
                 accData = null; closeAccModal(); accCheckInstalments(); renderAccounts(); showToast('Updated ' + a.name);
             };
         }
