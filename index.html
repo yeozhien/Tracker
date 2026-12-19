@@ -827,7 +827,7 @@
             <div class="flex bg-slate-200/80 rounded-2xl p-1 gap-1" id="ovSeg">
                 <button type="button" id="ovSegAcc" onclick="setOverviewView('acc')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Accounts</button>
                 <button type="button" id="ovSegTx" onclick="setOverviewView('tx')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transactions</button>
-                <button type="button" id="ovSegCards" onclick="setOverviewView('cards')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Card trackers</button>
+                <button type="button" id="ovSegCards" onclick="setOverviewView('cards')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Card Trackers</button>
             </div>
             <div id="accountsView"></div>
             <div id="txView" class="hidden space-y-4">
@@ -3344,8 +3344,9 @@
             .txb-tile b{font-size:21px;font-weight:800;line-height:1.1}
             .txb-head b.d{display:block;font-size:15px;font-weight:800}
             .txb-head span.f{font-size:12px;opacity:.7;font-weight:600}
-            .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-top:1px solid #f1f5f9}
+            .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-top:2px solid #fff}
             .txb-row:first-of-type{border-top:0}
+            .txb-r-e{background:#ffe4e6}.txb-r-i{background:#d1fae5}.txb-r-t{background:#e0e7ff}
             .txb-time{font-size:12px;font-weight:800;color:#64748b;width:38px;flex:none;padding-top:2px;font-variant-numeric:tabular-nums}
             .txb-mid{flex:1;min-width:0}
             .txb-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -3354,9 +3355,9 @@
             .txb-acc{font-size:11.5px;font-weight:600;color:#64748b;margin-top:2px;word-break:break-word}
             .txb-amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
             .txb-amt small{display:block;font-size:10px;color:#94a3b8;font-weight:700}
-            .txb-i{background:#d1fae5;color:#047857}.txb-e{background:#ffe4e6;color:#be123c}.txb-t{background:#e0e7ff;color:#4338ca}
+            .txb-i{background:#059669;color:#fff}.txb-e{background:#e11d48;color:#fff}.txb-t{background:#4f46e5;color:#fff}
             .txb-ai{color:#059669}.txb-ae{color:#e11d48}.txb-at{color:#4f46e5}
-            .txb-x{border:0;background:#f1f5f9;color:#64748b;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:800;flex:none;margin-left:2px}`;
+            .txb-x{border:0;background:rgba(255,255,255,.7);color:#64748b;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:800;flex:none;margin-left:2px}`;
             document.head.appendChild(st);
         }
         function txbLocal(ms) { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
@@ -3387,7 +3388,7 @@
                 const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
                     const sign = it.ty === 'i' ? '+' : it.ty === 'e' ? '-' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
-                    return '<div class="txb-row"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>'
+                    return '<div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>'
                         + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
                         + (it.lid ? '<button type="button" class="txb-x" onclick="lgDelete(' + it.lid + ')" aria-label="Delete entry">&times;</button>' : '') + '</div>';
