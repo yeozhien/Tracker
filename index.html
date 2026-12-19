@@ -32,8 +32,9 @@
         var CHUNK = 60000;
 
         // status dot
-        var dot = null;
+        var dot = null, diag = 'not started', lastErr = '';
         function setStatus(s, msg) {
+            diag = msg;
             if (!dot) {
                 dot = document.createElement('div');
                 dot.style.cssText = 'position:fixed;right:6px;top:calc(env(safe-area-inset-top,0px) + 4px);width:8px;height:8px;border-radius:50%;z-index:9999;pointer-events:none;opacity:.8';
@@ -56,7 +57,7 @@
                 if (v !== null) for (var i = 0; i < v.length; i += CHUNK) parts.push(v.slice(i, i + CHUNK));
                 return col.doc(k).set({ k: k, t: ts[k] || Date.now(), del: v === null, parts: parts });
             })).then(function () { setStatus('ok', 'Synced across devices'); })
-              .catch(function () { keys.forEach(function (k) { dirty[k] = 1; }); setStatus('off', 'Sync failed, will retry'); setTimeout(schedule, 8000); });
+              .catch(function (e) { if (!lastErr) lastErr = String(e && e.message || e); keys.forEach(function (k) { dirty[k] = 1; }); setStatus('off', 'Sync failed, will retry'); setTimeout(schedule, 8000); });
         }
         function touch(k) {
             if (applying || !isSynced(k)) return;
@@ -159,7 +160,7 @@
             uid = session.user.id;
             col = { doc: function (k) { return { set: function (o) {
                 return sb.from('kv').upsert({ user_id: uid, k: k, t: o.t, del: !!o.del, v: (o.parts || []).join('') }, { onConflict: 'user_id,k' })
-                    .then(function (r) { if (r.error) throw r.error; });
+                    .then(function (r) { if (r.error) { lastErr = (r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.details || ''); throw r.error; } });
             } }; } };
             setStatus('busy', 'Syncing…');
             pull();
@@ -183,7 +184,7 @@
             var btn = 'padding:9px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;';
             w.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:380px;max-height:92vh;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
                 + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Transfer data</b><button id="bkX" style="border:0;background:none;font-size:22px;line-height:1">&times;</button></div>'
-                + '<div style="margin:10px 0 0;padding:10px;border-radius:12px;background:#f1f5f9;font-size:12px"><b>Sync account:</b> <span id="bkAcct"></span><div style="margin-top:8px"><button id="bkAuth" style="padding:8px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;background:#e11d48;color:#fff"></button></div></div>'
+                + '<div style="margin:10px 0 0;padding:10px;border-radius:12px;background:#f1f5f9;font-size:12px"><b>Sync account:</b> <span id="bkAcct"></span><div id="bkDiag" style="margin-top:6px;color:#475569;word-break:break-word"></div><div style="margin-top:8px"><button id="bkSync" style="padding:8px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;background:#0f172a;color:#fff;margin-right:6px">Sync now</button><button id="bkAuth" style="padding:8px 14px;border-radius:10px;border:0;font-weight:800;font-size:13px;background:#e11d48;color:#fff"></button></div></div>'
                 + '<div style="font-size:12px;color:#64748b;margin:10px 0 2px"><b style="color:#0f172a">1. Copy your data</b> (from the place that has your latest entries)</div>'
                 + '<textarea id="bkOut" readonly style="' + box + '"></textarea>'
                 + '<button id="bkCopy" style="' + btn + 'background:#0f172a;color:#fff">Copy all</button> <span id="bkCopied" style="font-size:12px;color:#16a34a"></span>'
@@ -193,6 +194,17 @@
             document.body.appendChild(w);
             var out = document.getElementById('bkOut'); out.value = json;
             document.getElementById('bkX').onclick = function () { w.remove(); };
+            (function () {
+                var dg = document.getElementById('bkDiag');
+                var show = function () { dg.textContent = 'Status: ' + diag + (lastErr ? ' | Error: ' + lastErr : '') + ' | ' + (uid ? 'user ' + uid.slice(0, 8) : 'no user') + ' | rows to upload: ' + Object.keys(dirty).length; };
+                show(); var iv = setInterval(function () { if (!document.getElementById('bkWrap')) clearInterval(iv); else show(); }, 1000);
+                document.getElementById('bkSync').onclick = function () {
+                    if (!col) { diag = 'Not signed in: tap Sign in'; show(); return; }
+                    lastErr = '';
+                    for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (isSynced(k)) { if (!ts[k]) ts[k] = Date.now(); dirty[k] = 1; } }
+                    flush(); setTimeout(show, 800);
+                };
+            })();
             (function () {
                 var ab = document.getElementById('bkAuth'), at = document.getElementById('bkAcct');
                 if (uid) {
