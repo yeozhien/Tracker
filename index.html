@@ -3565,7 +3565,7 @@
         function lgSplitUpdate() {
             const el = document.getElementById('lgSplShare'); if (!el) return;
             const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), mine = Math.round((tot - oth) * 100) / 100;
-            el.textContent = mine < 0 ? 'The amounts add up to more than the total' : 'Your share: $' + mine.toFixed(2);
+            el.textContent = mine < 0 ? 'The amounts add up to more than the total' : 'Counted as your expense: $' + mine.toFixed(2);
             el.style.color = mine < 0 ? '#e11d48' : '#334155';
         }
         function lgSplitReset() {
