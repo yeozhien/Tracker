@@ -3187,8 +3187,25 @@
             box.addEventListener('click', e => {
                 if (e.target.closest('[role=button]')) return;
                 if (box._skip) { box._skip = false; return; }
-                const row = e.target.closest('.ac-row'); if (row) accTxList(row.getAttribute('data-aid'), 0);
+                const row = e.target.closest('.ac-row'); if (!row) return;
+                const rid = row.getAttribute('data-aid');
+                // Others Owe: double tap opens a transfer from that account; a single tap waits a moment, then lists its transactions
+                if (ACC_OWE.indexOf(rid) >= 0) {
+                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; accOweTransfer(rid); return; }
+                    if (box._dt) clearTimeout(box._dt.timer);
+                    box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; accTxList(rid, 0); }, 320) };
+                    return;
+                }
+                accTxList(rid, 0);
             });
+        }
+        const ACC_OWE = ['a19', 'a20', 'a21'];
+        function accOweTransfer(id) {
+            openMccModal(); lgSetType('transfer');
+            const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo');
+            if (f) { f.value = id; if (f._pk) f._pk._open = false; lgPicker(f); }
+            if (t) { t.value = ''; if (t._pk) t._pk._open = false; lgPicker(t); }
+            const am = document.getElementById('lgTrAmt'); if (am) setTimeout(() => { try { am.focus(); } catch (e) { } }, 60);
         }
         function accTxList(id, page) {
             const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
