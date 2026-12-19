@@ -3031,7 +3031,7 @@
             const g = d.groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt', delta = accDelta(id);
             const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
             let bl = null, inst = null;
-            try { const bj = JSON.parse(localStorage.getItem('acc_inst_v1') || '{}'); if (bj[id] && bj[id].amt > 0) inst = bj[id]; } catch (e) { }
+            { const bj = accInstCfg(); if (bj[id] && bj[id].amt > 0) inst = bj[id]; }
             if (isCard && !inst) { try { const bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}'); bl = bj[id] || [0, 0]; } catch (e) { bl = [0, 0]; } }
             const rate = Number(a.rate) || 0;
             const cur = a.cur ? (Number(a.amt) || 0) + (rate ? delta / rate : 0) : accValue(a);
@@ -3093,10 +3093,16 @@
         setTimeout(fxFetch, 1500);
         setInterval(() => fxFetch(), 60 * 60 * 1000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) fxFetch(); });
+        // monthly instalment: amount moved onto the card each time (built-in default, overridable via 'acc_inst_v1')
+        function accInstCfg() {
+            let c = {}; try { c = JSON.parse(localStorage.getItem('acc_inst_v1') || '{}') || {}; } catch (e) { }
+            if (!c.a12) c.a12 = { amt: 102.48, to: 'a11' };
+            return c;
+        }
         // an instalment account disappears by itself once its balance reaches $0
         function accCheckInstalments() {
             try {
-                const cfg = JSON.parse(localStorage.getItem('acc_inst_v1') || '{}'), del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}');
+                const cfg = accInstCfg(), del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}');
                 let ch = false;
                 Object.keys(cfg).forEach(id => { const a = accLoad().accounts.find(x => x.id === id); if (a && Math.abs(accValue(a)) < 0.005) { del[id] = a.name; ch = true; } });
                 if (ch) { localStorage.setItem('acc_del_v1', JSON.stringify(del)); accData = null; try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } }
