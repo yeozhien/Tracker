@@ -835,7 +835,6 @@
                     <button type="button" onclick="openMccModal()" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-sm"><i data-lucide="plus-circle" class="w-4 h-4"></i>Log Transaction</button>
                     <button type="button" onclick="openAddMilesModal()" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-sm"><i data-lucide="plane" class="w-4 h-4"></i>Log Miles</button>
                 </div>
-                        <div id="txTicker" class="hidden"></div>
                 <div id="ledgerList"></div>
             </div>
             <div id="ovCards" class="space-y-4 hidden">
@@ -2835,132 +2834,6 @@
             };
         }
 
-        let txTickerTimer = null, txTickerIdx = 0, txBoardGen = 0;
-        function renderTxTicker() {
-            const box = document.getElementById('txTicker');
-            if (!box) return;
-            clearInterval(txTickerTimer); txTickerTimer = null; txBoardGen++; if (window.__txChunkTimer) clearInterval(window.__txChunkTimer);
-            const gen = txBoardGen;
-            if (!document.getElementById('txfStyle')) {
-                const st = document.createElement('style'); st.id = 'txfStyle';
-                st.textContent = '.txf-b{background:#1d1e20;border:3px solid #5b6064;border-radius:14px;padding:10px 10px 8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}'
-                    + '.txf-h{display:flex;align-items:center;gap:8px;color:#e5e7eb;font:700 13px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.04em;margin-bottom:8px}'
-                    + '.txf-ic{width:26px;height:20px;border:2px solid #e5e7eb;border-radius:5px;display:grid;place-items:center;flex:none}'
-                    + '.txf-ch,.txf-row{display:grid;grid-template-columns:2fr 6fr 20fr 7fr;gap:6px}'
-                    + '.txf-ch{color:#f59e0b;font:700 9px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.06em;margin-bottom:4px}'
-                    + '.txf-row{margin-bottom:4px}.txf-g{display:flex;gap:1px;min-width:0}'
-                    + '.txf-t{flex:1;min-width:0;height:20px;border-radius:2px;background:linear-gradient(#3d4043 0 49%,#111213 49% 52%,#464a4d 52% 100%);color:#f3f4f6;font:700 10px/20px "Arial Narrow",Arial,sans-serif;text-align:center;overflow:hidden;transform-origin:50% 50%}'
-                    + '@keyframes txfOut{to{transform:perspective(80px) rotateX(-90deg)}}@keyframes txfIn{from{transform:perspective(80px) rotateX(90deg)}to{transform:perspective(80px) rotateX(0)}}';
-                document.head.appendChild(st);
-            }
-            const all = [];
-            const add = (arr, card) => (arr || []).forEach(t => all.push({ t, card }));
-            add(transactions, 'F&F'); add(xlTransactions, 'XL'); add(hsbcTransactions, 'HSBC'); add(kfUobTransactions, 'KF UOB');
-            all.sort((a, b) => (Number(b.t.id) || 0) - (Number(a.t.id) || 0));
-            const today = getTodayStr();
-            const top = all.filter(x => String(x.t.date) === today);
-            box.classList.remove('hidden');
-            const COLS = [2, 6, 20, 7], PER = 4;
-            const catLabels = { 'XL': { bonus_dining: 'Dining', bonus_shopping: 'Shopping', bonus_travel: 'Travel', bonus_play: 'Play', bonus_foreign: 'Foreign', bonus: 'Bonus', base: 'Non-Bonus' }, 'HSBC': { bonus_dining: 'Dining', bonus_shopping: 'Shopping', bonus_travel: 'Travel', bonus: 'Bonus', base: 'Other' } };
-            const fit = (str, n, right) => { str = String(str).toUpperCase(); if (str.length > n) str = str.slice(0, n); return right ? str.padStart(n, ' ') : str.padEnd(n, ' '); };
-            const rowText = (x, num) => {
-                const t = x.t, cid = String(t.category || '');
-                let cat = '';
-                if (x.card === 'F&F') { const c = CATEGORIES.find(k => k.id === cid); cat = c ? c.name : ''; }
-                else if (x.card === 'KF UOB') { const c = KFUOB_CATEGORIES.find(k => k.id === cid); cat = c ? c.name : ''; }
-                else cat = (catLabels[x.card] || {})[cid] || '';
-                if (!cat) cat = cid.replace(/^(bonus_|accel_)/, '').replace(/_/g, ' ');
-                cat = cat.replace(/ & .*$/, '');
-                const merch = (t.note && String(t.note).trim()) || '';
-                const amt = Number(t.amount) || 0;
-                let amtTxt = (amt < 0 ? '-' : '') + '$' + Math.abs(amt).toFixed(2);
-                if (amtTxt.length > COLS[3]) amtTxt = (amt < 0 ? '-' : '') + '$' + Math.round(Math.abs(amt));
-                return [fit(String(num).padStart(2, '0'), COLS[0], true), fit(x.card, COLS[1]), (merch || cat).toUpperCase(), fit(amtTxt, COLS[3], true)];
-            };
-            const blank = [fit('', COLS[0]), fit('', COLS[1]), fit('', COLS[2]), fit('', COLS[3])];
-            const nowD = new Date();
-            const title = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][nowD.getDay()] + ' ' + nowD.getDate() + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][nowD.getMonth()] + ' ' + nowD.getFullYear();
-            const tiles = n => '<span class="txf-t"></span>'.repeat(n);
-            let rowsHtml = '';
-            for (let r = 0; r < PER; r++) rowsHtml += '<div class="txf-row">' + COLS.map(n => '<div class="txf-g">' + tiles(n) + '</div>').join('') + '</div>';
-            box.className = '';
-            box.innerHTML = '<div class="txf-b"><div class="txf-h"><span class="txf-ic"><span style="font:800 14px/1 Arial,sans-serif;color:#e5e7eb">$</span></span><span style="flex:1">' + title + '</span></div>'
-                + '<div class="txf-ch"><span>#</span><span>CARD</span><span>MERCHANT</span><span style="text-align:right">AMOUNT</span></div>' + rowsHtml + '</div>';
-            const rowEls = Array.from(box.querySelectorAll('.txf-row'));
-            const tileEls = rowEls.map(r => Array.from(r.querySelectorAll('.txf-t')));
-            const cur = tileEls.map(r => r.map(() => ' '));
-            const RND = 'ABCDEFGHIJKLMNOPRSTUVW0123456789';
-            const flipTo = (el, ch, delay, last) => {
-                if (ch === last.v) return; last.v = ch;
-                setTimeout(() => {
-                    if (gen !== txBoardGen) return;
-                    const steps = []; const nr = 1 + Math.floor(Math.random() * 3); for (let q = 0; q < nr; q++) steps.push(RND[Math.floor(Math.random() * RND.length)]); steps.push(ch);
-                    let i = 0;
-                    const next = () => {
-                        if (gen !== txBoardGen) return;
-                        el.style.animation = 'txfOut .15s ease-in forwards';
-                        setTimeout(() => {
-                            if (gen !== txBoardGen) return;
-                            el.textContent = steps[i] === ' ' ? '' : steps[i]; i++;
-                            el.style.animation = 'txfIn .15s ease-out';
-                            if (i < steps.length) setTimeout(next, 150); else setTimeout(() => { el.style.animation = ''; }, 160);
-                        }, 150);
-                    };
-                    next();
-                }, delay);
-            };
-            const chunkText = (str, n) => {
-                // split long text at spaces so each chunk fits the tile row; long text then flips through its chunks
-                const words = String(str).toUpperCase().split(' '), out = [];
-                let curS = '';
-                words.forEach(w => {
-                    while (w.length > n) { if (curS) { out.push(curS); curS = ''; } out.push(w.slice(0, n)); w = w.slice(n); }
-                    if (!curS) curS = w; else if ((curS + ' ' + w).length <= n) curS += ' ' + w; else { out.push(curS); curS = w; }
-                });
-                if (curS) out.push(curS);
-                return out.length ? out : [''];
-            };
-            let pageRows = [], chunkIdx = 0, chunkTimer = null;
-            const setMid = (r, text, animate) => {
-                const str = fit(text, COLS[2]);
-                for (let k = 0; k < str.length; k++) {
-                    const c = COLS[0] + COLS[1] + k, el = tileEls[r][c], ch = str[k];
-                    if (animate) flipTo(el, ch, r * 300 + Math.random() * 600, { get v() { return cur[r][c]; }, set v(x) { cur[r][c] = x; } });
-                    else { el.textContent = ch === ' ' ? '' : ch; cur[r][c] = ch; }
-                }
-            };
-            const showPage = (p, animate) => {
-                const list = top.slice(p * PER, p * PER + PER);
-                clearInterval(chunkTimer); chunkIdx = 0; pageRows = [];
-                for (let r = 0; r < PER; r++) {
-                    const txt = list[r] ? rowText(list[r], p * PER + r + 1) : blank;
-                    pageRows[r] = list[r] ? chunkText(txt[2].trim(), COLS[2]) : [''];
-                    let c = 0;
-                    [txt[0], txt[1], pageRows[r][0], txt[3]].forEach((str0, gi) => {
-                        const str = gi === 2 ? fit(str0, COLS[2]) : str0;
-                        for (let k = 0; k < str.length; k++, c++) {
-                            const el = tileEls[r][c], ch = str[k];
-                            if (animate) flipTo(el, ch, r * 900 + Math.random() * 700, { get v() { return cur[r][c]; }, set v(x) { cur[r][c] = x; } });
-                            else { el.textContent = ch === ' ' ? '' : ch; cur[r][c] = ch; }
-                        }
-                    });
-                }
-                if (pageRows.some(ch => ch.length > 1)) chunkTimer = window.__txChunkTimer = setInterval(() => {
-                    if (gen !== txBoardGen || box.offsetParent === null || document.hidden) return;
-                    chunkIdx++;
-                    pageRows.forEach((chs, r) => { if (chs.length > 1) setMid(r, chs[chunkIdx % chs.length], true); });
-                }, 4200);
-            };
-            const pages = Math.max(1, Math.ceil(top.length / PER));
-            showPage(0, false);
-            txTickerIdx = 0;
-            if (pages > 1) txTickerTimer = setInterval(() => {
-                if (box.offsetParent === null || document.hidden) return;
-                txTickerIdx = (txTickerIdx + 1) % pages;
-                showPage(txTickerIdx, true);
-            }, 8000);
-        }
-
         // ==========================================
         // ACCOUNTS OVERVIEW (all accounts, net worth)
         // ==========================================
@@ -2986,7 +2859,7 @@
             { id: 'a8', g: 'cc', name: 'Maybank XL Rewards Card', last: '7017', bal: 0, color: '#a21caf', neg: 1 },
             { id: 'a9', g: 'cc', name: 'HSBC Revolution', last: '6831', bal: 0, color: '#e11d48', neg: 1 },
             { id: 'a10', g: 'cc', name: 'KrisFlyer UOB', last: '3761', bal: 0, color: '#7f1d1d', neg: 1 },
-            { id: 'a11', g: 'cc', name: 'Citi Cashback+', last: '7009', bal: 0, color: '#0369a1', neg: 1 },
+            { id: 'a11', g: 'cc', name: 'Citi Cashback+', last: '7099', bal: 0, color: '#0369a1', neg: 1 },
             { id: 'a12', g: 'cc', name: 'Citi Cashback+ Instalment', bal: 0, color: '#0284c7', neg: 1 },
             { id: 'a13', g: 'pend', name: 'SimplyGo Fares (Maybank F&F)', bal: 0, neg: 1 },
             { id: 'a14', g: 'pend', name: 'SimplyGo Fares (KrisFlyer UOB)', bal: 0, neg: 1 },
@@ -3391,24 +3264,72 @@
             return id;
         }
         function lgDelete(id) { if (confirm('Delete this entry? The account balance goes back.')) lgRemove(id); }
+        // ----- Transaction board: grouped by day. History is imported from Money Manager (1 Dec 2026 onward); entries saved in this app are merged in. -----
+        // History imported from Money Manager lives in the synced key 'tx_history_v1' (private to the account), never in the code.
+        function txHistory() { try { const a = JSON.parse(localStorage.getItem('tx_history_v1') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function txbStyle() {
+            if (document.getElementById('txbStyle')) return;
+            const st = document.createElement('style'); st.id = 'txbStyle';
+            st.textContent = `
+            .txb-day{background:#fff;border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05);margin-top:12px;overflow:hidden}
+            .txb-head{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,#0f172a,#334155);color:#fff}
+            .txb-tile{width:46px;height:50px;border-radius:13px;background:rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+            .txb-tile small{font-size:9.5px;font-weight:800;letter-spacing:.08em;opacity:.75;line-height:1}
+            .txb-tile b{font-size:21px;font-weight:800;line-height:1.1}
+            .txb-head b.d{display:block;font-size:15px;font-weight:800}
+            .txb-head span.f{font-size:12px;opacity:.7;font-weight:600}
+            .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-top:1px solid #f1f5f9}
+            .txb-row:first-of-type{border-top:0}
+            .txb-time{font-size:12px;font-weight:800;color:#64748b;width:38px;flex:none;padding-top:2px;font-variant-numeric:tabular-nums}
+            .txb-mid{flex:1;min-width:0}
+            .txb-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+            .txb-chip{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 6px;flex:none}
+            .txb-cat{font-size:13px;font-weight:700;color:#0f172a;word-break:break-word}
+            .txb-acc{font-size:11.5px;font-weight:600;color:#64748b;margin-top:2px;word-break:break-word}
+            .txb-amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+            .txb-amt small{display:block;font-size:10px;color:#94a3b8;font-weight:700}
+            .txb-i{background:#d1fae5;color:#047857}.txb-e{background:#ffe4e6;color:#be123c}.txb-t{background:#e0e7ff;color:#4338ca}
+            .txb-ai{color:#059669}.txb-ae{color:#e11d48}.txb-at{color:#4f46e5}
+            .txb-x{border:0;background:#f1f5f9;color:#64748b;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:800;flex:none;margin-left:2px}`;
+            document.head.appendChild(st);
+        }
+        function txbLocal(ms) { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+        function txbItems() {
+            const items = txHistory().map(r => ({ t: r[0], ty: r[1], cat: r[2], acc: r[3], to: r[4], amt: r[5], cur: r[6] || '', orig: r[7] || 0 }));
+            lgLoad().forEach(e => {
+                const ty = e.type === 'income' ? 'i' : e.type === 'expense' ? 'e' : 't';
+                let cat = '';
+                if (ty === 'i') cat = (lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src;
+                else if (ty === 'e') cat = e.cat ? (lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + e.cat : (e.note || '');
+                items.push({ t: txbLocal(e.id), ty: ty, cat: cat, acc: lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id });
+            });
+            return items;
+        }
         function renderLedger() {
             const box = document.getElementById('ledgerList'); if (!box) return;
-            const list = lgLoad().slice().sort((a, b) => b.id - a.id).slice(0, 40);
-            if (!list.length) { box.innerHTML = ''; return; }
-            const col = { income: '#059669', expense: '#e11d48', transfer: '#4f46e5' };
-            box.innerHTML = '<div class="bg-white rounded-3xl shadow-sm overflow-hidden mt-4"><div class="px-4 pt-3 pb-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Recent entries</div>'
-                + list.map(e => {
-                    const title = e.type === 'expense' ? accEsc((lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + (e.note || e.cat || 'Expense')) + ' \u00B7 ' + accEsc(lgAccName(e.acc)) : e.type === 'income' ? accEsc((lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || e.cat || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
-                    const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : (e.type === 'expense' && e.cat ? ' \u00B7 ' + accEsc(e.cat) : '');
-                    const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '-' : '';
-                    return '<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100"><span class="w-1.5 self-stretch rounded-full" style="background:' + col[e.type] + '"></span><div class="flex-1 min-w-0"><p class="text-[13px] font-bold text-slate-900 truncate">' + title + '</p><p class="text-[11px] text-slate-500 font-semibold">' + accEsc(e.date || '') + ' \u00B7 ' + e.type + sub + '</p></div><p class="text-sm font-extrabold tabular-nums" style="color:' + col[e.type] + '">' + sign + '$' + (Number(e.amt) || 0).toFixed(2) + '</p><button type="button" onclick="lgDelete(' + e.id + ')" aria-label="Delete entry" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-sm font-bold">&times;</button></div>';
-                }).join('') + '</div>';
+            txbStyle();
+            const days = {};
+            txbItems().forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            const keys = Object.keys(days).sort().reverse();
+            const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
+            const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            box.innerHTML = keys.map(k => {
+                const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+                const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
+                    const sign = it.ty === 'i' ? '+' : it.ty === 'e' ? '-' : '';
+                    const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
+                    return '<div class="txb-row"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>'
+                        + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
+                        + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
+                        + (it.lid ? '<button type="button" class="txb-x" onclick="lgDelete(' + it.lid + ')" aria-label="Delete entry">&times;</button>' : '') + '</div>';
+                }).join('');
+                return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div><b class="d">' + wd + '</b><span class="f">' + full + '</span></div></div>' + rows + '</div>';
+            }).join('');
         }
-
         function renderOverviewTab(monthKey) {
             try { renderAccounts(); } catch (e) { console.error(e); }
             try { renderLedger(); } catch (e) { console.error(e); }
-            try { renderTxTicker(); } catch (e) { }
             const ffStats = calculateMonthlyCashback(monthKey);
             const xlStats = calculateMonthlyXlRewards(monthKey);
             const xlBalance = getCumulativeXlPointsBalance();
