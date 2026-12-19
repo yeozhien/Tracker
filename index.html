@@ -836,6 +836,7 @@
                     <button type="button" onclick="openAddMilesModal()" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-sm"><i data-lucide="plane" class="w-4 h-4"></i>Log Miles</button>
                 </div>
                         <div id="txTicker" class="hidden"></div>
+                <div id="ledgerList"></div>
             </div>
             <div id="ovCards" class="space-y-4 hidden">
             <div class="flex items-center justify-between px-1">
@@ -1240,6 +1241,25 @@
                 <button type="button" onclick="closeMccModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-blue-700 hover:bg-blue-600 text-lg font-bold leading-none flex items-center justify-center">&times;</button>
             </div>
             <main id="mccMainContent" class="px-4 pt-4 pb-8 space-y-4 overflow-y-auto flex-1">
+            <div class="flex bg-slate-200/80 rounded-2xl p-1 gap-1">
+                <button type="button" id="lgTabIncome" onclick="lgSetType('income')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Income</button>
+                <button type="button" id="lgTabExpense" onclick="lgSetType('expense')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Expense</button>
+                <button type="button" id="lgTabTransfer" onclick="lgSetType('transfer')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transfer</button>
+            </div>
+            <div id="lgIncome" class="hidden space-y-4">
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Source</label><input id="lgIncSrc" list="lgIncSrcList" type="text" autocomplete="off" placeholder="Source" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"><datalist id="lgIncSrcList"></datalist></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">3. Account</label><select id="lgIncAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">4. Note</label><input id="lgIncNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <button type="button" onclick="lgSaveIncome()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-95">Save income</button>
+            </div>
+            <div id="lgTransfer" class="hidden space-y-4">
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">2. Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">3. Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save transfer</button>
+            </div>
+            <div id="mccExpenseWrap" class="space-y-4">
             <section class="space-y-2">
                 <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Spend location</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -1247,6 +1267,10 @@
                     <button type="button" id="mccLocOverseas" onclick="setMccLocation('overseas')" class="py-2.5 rounded-xl border text-sm font-extrabold transition active:scale-95">Overseas</button>
                 </div>
             </section>
+            <section class="space-y-2">
+                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label>
+                    <select id="lgExpAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select>
+                </section>
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">1. Merchant</label>
                     <div class="flex items-stretch gap-2">
@@ -1280,9 +1304,14 @@
                 <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2">
+                <button type="button" onclick="lgSaveExpense()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition active:scale-95">Save expense to account</button>
+                <p class="text-[11px] text-slate-500 px-1">Logging on a card below also records it on the selected account.</p>
+            </section>
+            <section class="space-y-2">
                 <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">Card Comparison</h2>
                 <div id="mccResults" class="space-y-2"></div>
             </section>
+            </div>
             </main>
         </div>
     </div>
@@ -2990,7 +3019,7 @@
         function accReload() { accData = null; accLoad(); }
         function accEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (n < 0 ? '-' : '') + (sym || '$') + a; }
-        function accValue(a) { return a.cur ? (Number(a.amt) || 0) * (Number(a.rate) || 0) : (Number(a.bal) || 0); }
+        function accValue(a) { return (a.cur ? (Number(a.amt) || 0) * (Number(a.rate) || 0) : (Number(a.bal) || 0)) + accDelta(a.id); }
         function accGroupSum(gid) { return accLoad().accounts.filter(a => a.g === gid).reduce((t, a) => t + accValue(a), 0); }
         function accTotals() {
             const d = accLoad(), t = { spend: 0, bills: 0, owed: 0, inv: 0, net: 0 };
@@ -3056,7 +3085,7 @@
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
-                    if (a.cur) { right = '<div class="ac-v">' + accEsc(a.cur) + (Number(a.amt) || 0).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
+                    if (a.cur) { right = '<div class="ac-v">' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + a.rate; }
                     else if (a.goal > 0) { right = '<div class="ac-v">' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + cls(v) + '">' + accMoney(v) + '</div>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
@@ -3124,8 +3153,116 @@
         try { accHide = !!localStorage.getItem('acc_hide'); } catch (e) { }
         document.addEventListener('DOMContentLoaded', () => { let v = 'acc'; try { v = localStorage.getItem('ov_view') || 'acc'; } catch (e) { } setOverviewView(v); });
 
+
+        // ==========================================
+        // LEDGER: income / expense / transfer entries that move account balances
+        // ==========================================
+        const LEDGER_KEY = 'ledger_v1';
+        const INCOME_SOURCES = []; // fixed options to be filled in later
+        let ledger = null, ledgerMap = null, lgType = 'expense', mccLedgerSig = null;
+        function lgLoad() {
+            if (ledger) return ledger;
+            try { ledger = JSON.parse(localStorage.getItem(LEDGER_KEY) || '[]'); } catch (e) { ledger = []; }
+            if (!Array.isArray(ledger)) ledger = [];
+            return ledger;
+        }
+        function lgSave() { ledgerMap = null; try { localStorage.setItem(LEDGER_KEY, JSON.stringify(lgLoad())); } catch (e) { } }
+        function accDelta(id) {
+            if (!ledgerMap) {
+                ledgerMap = {};
+                lgLoad().forEach(e => {
+                    const a = Number(e.amt) || 0;
+                    if (e.type === 'income') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) + a;
+                    else if (e.type === 'expense') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a;
+                    else if (e.type === 'transfer') { ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a; ledgerMap[e.to] = (ledgerMap[e.to] || 0) + a; }
+                });
+            }
+            return ledgerMap[id] || 0;
+        }
+        function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); return a ? a.name : '(deleted account)'; }
+        function lgFillSelect(el, withBlank) {
+            const d = accLoad(), keep = el.value;
+            let h = withBlank ? '<option value="">Select account</option>' : '';
+            d.groups.forEach(g => {
+                const rows = d.accounts.filter(a => a.g === g.id);
+                if (!rows.length) return;
+                h += '<optgroup label="' + accEsc(g.name) + '">' + rows.map(a => '<option value="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</option>').join('') + '</optgroup>';
+            });
+            el.innerHTML = h; if (keep) el.value = keep;
+        }
+        function lgSetType(t) {
+            lgType = t;
+            [['income', 'lgIncome'], ['expense', 'mccExpenseWrap'], ['transfer', 'lgTransfer']].forEach(p => { const e = document.getElementById(p[1]); if (e) e.classList.toggle('hidden', p[0] !== t); });
+            const on = 'bg-white text-slate-900 shadow-sm', off = 'text-slate-500';
+            [['income', 'lgTabIncome'], ['expense', 'lgTabExpense'], ['transfer', 'lgTabTransfer']].forEach(p => { const b = document.getElementById(p[1]); if (b) b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition ' + (p[0] === t ? on : off); });
+            const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
+        }
+        function lgOpen() {
+            ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+            const dl = document.getElementById('lgIncSrcList'); if (dl) dl.innerHTML = INCOME_SOURCES.map(x => '<option value="' + accEsc(x) + '">').join('');
+            lgFillSelect(document.getElementById('lgIncAcc'), true);
+            lgFillSelect(document.getElementById('lgTrFrom'), true);
+            lgFillSelect(document.getElementById('lgTrTo'), true);
+            lgFillSelect(document.getElementById('lgExpAcc'), true);
+            ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { document.getElementById(i).value = ''; });
+            lgSetType('expense');
+        }
+        function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
+        function lgRemove(id) { ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
+        function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
+        function lgSaveIncome() {
+            const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
+            if (!src) { showToast('Enter a source'); return; }
+            if (!(amt > 0)) { showToast('Enter an amount'); return; }
+            if (!acc) { showToast('Select an account'); return; }
+            lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
+            closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc));
+        }
+        function lgSaveTransfer() {
+            const from = document.getElementById('lgTrFrom').value, to = document.getElementById('lgTrTo').value, amt = lgNum('lgTrAmt');
+            if (!from || !to) { showToast('Select both accounts'); return; }
+            if (from === to) { showToast('Choose two different accounts'); return; }
+            if (!(amt > 0)) { showToast('Enter an amount'); return; }
+            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: from, to: to, note: document.getElementById('lgTrNote').value.trim() });
+            closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
+        }
+        function lgSaveExpense() {
+            const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
+            if (!acc) { showToast('Select an account'); return; }
+            if (!(amt > 0)) { showToast('Enter the spending amount'); return; }
+            const ctx = mccLogCtx, sig = ctx ? ctx.sig : null;
+            if (mccLedgerSig && sig && mccLedgerSig.sig === sig) { showToast('Already recorded on ' + lgAccName(mccLedgerSig.acc)); return; }
+            const name = document.getElementById('mccSearch').value.trim();
+            const id = lgAdd({ id: Date.now(), type: 'expense', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, note: name });
+            mccLedgerSig = { sig: sig || ('s' + id), id: id, acc: acc };
+            closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc));
+        }
+        function lgFromCard(ctx) {
+            const acc = document.getElementById('lgExpAcc') ? document.getElementById('lgExpAcc').value : '';
+            if (!acc || !(ctx.spend > 0)) return null;
+            if (mccLedgerSig && mccLedgerSig.sig === ctx.sig) return null;
+            const id = lgAdd({ id: Date.now() + 7, type: 'expense', date: getTodayStr(), amt: Math.round(ctx.spend * 100) / 100, acc: acc, note: ctx.note || '' });
+            mccLedgerSig = { sig: ctx.sig, id: id, acc: acc };
+            return id;
+        }
+        function lgDelete(id) { if (confirm('Delete this entry? The account balance goes back.')) lgRemove(id); }
+        function renderLedger() {
+            const box = document.getElementById('ledgerList'); if (!box) return;
+            const list = lgLoad().slice().sort((a, b) => b.id - a.id).slice(0, 40);
+            if (!list.length) { box.innerHTML = ''; return; }
+            const col = { income: '#059669', expense: '#e11d48', transfer: '#4f46e5' };
+            box.innerHTML = '<div class="bg-white rounded-3xl shadow-sm overflow-hidden mt-4"><div class="px-4 pt-3 pb-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Recent entries</div>'
+                + list.map(e => {
+                    const title = e.type === 'income' ? accEsc(e.src) + ' \u2192 ' + accEsc(lgAccName(e.acc)) : e.type === 'transfer' ? accEsc(lgAccName(e.acc)) + ' \u2192 ' + accEsc(lgAccName(e.to)) : accEsc(e.note || 'Expense') + ' \u00B7 ' + accEsc(lgAccName(e.acc));
+                    const sub = (e.type === 'income' || e.type === 'transfer') && e.note ? ' \u00B7 ' + accEsc(e.note) : '';
+                    const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '-' : '';
+                    return '<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100"><span class="w-1.5 self-stretch rounded-full" style="background:' + col[e.type] + '"></span><div class="flex-1 min-w-0"><p class="text-[13px] font-bold text-slate-900 truncate">' + title + '</p><p class="text-[11px] text-slate-500 font-semibold">' + accEsc(e.date || '') + ' \u00B7 ' + e.type + sub + '</p></div><p class="text-sm font-extrabold tabular-nums" style="color:' + col[e.type] + '">' + sign + '$' + (Number(e.amt) || 0).toFixed(2) + '</p><button type="button" onclick="lgDelete(' + e.id + ')" aria-label="Delete entry" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-sm font-bold">&times;</button></div>';
+                }).join('') + '</div>';
+        }
+
         function renderOverviewTab(monthKey) {
             try { renderAccounts(); } catch (e) { console.error(e); }
+            try { renderLedger(); } catch (e) { console.error(e); }
             try { renderTxTicker(); } catch (e) { }
             const ffStats = calculateMonthlyCashback(monthKey);
             const xlStats = calculateMonthlyXlRewards(monthKey);
@@ -6253,7 +6390,7 @@
         let mccCodeAuto = false;
         function mccSetCodeInput(v, auto) { document.getElementById('mccCodeInput').value = v || ''; mccCodeAuto = !!auto; }
         function resetMcc() {
-            mccLoggedSig = {}; mccFrozen = null; mccLogCtx = null;
+            mccLoggedSig = {}; mccFrozen = null; mccLogCtx = null; mccLedgerSig = null;
             mccChannel = 'online'; mccLocation = 'local'; mccVoucher = null;
             document.getElementById('mccVoucherRate').value = '';
             document.getElementById('mccSpend').value = '';
@@ -6263,6 +6400,7 @@
         }
         function openMccModal() {
             resetMcc();
+            try { lgOpen(); } catch (e) { console.error(e); }
             const m = document.getElementById('mccModal');
             m.classList.remove('hidden'); m.classList.add('flex');
             document.getElementById('mccMainContent').scrollTop = 0;
@@ -6400,6 +6538,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 else if (cardName === 'HSBC Revolution') { hsbcTransactions = hsbcTransactions.filter(t => t.id !== rec.txId); saveHsbcTransactions(); }
                 else if (cardName === 'KrisFlyer UOB') { kfUobTransactions = kfUobTransactions.filter(t => t.id !== rec.txId); saveKfUobTransactions(); }
             }
+            if (rec.ledgerId != null) { lgRemove(rec.ledgerId); if (mccLedgerSig && mccLedgerSig.id === rec.ledgerId) mccLedgerSig = null; }
             const mIds = [rec.chocId, rec.krisId, rec.voucherId].filter(x => x != null);
             if (mIds.length) { milesEntries = milesEntries.filter(e => mIds.indexOf(e.id) === -1); saveMilesEntries(); }
             mccFrozen = null;
@@ -6465,6 +6604,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 saveMilesEntries();
                 milesMsg += ' + ' + ctx.voucherMiles.toFixed(1) + ' Max Miles (voucher)';
             }
+            try { const lid = lgFromCard(ctx); if (lid != null) rec.ledgerId = lid; } catch (e) { console.error(e); }
             mccLoggedSig[cardName] = rec;
             renderApp();
             renderMccResults();
