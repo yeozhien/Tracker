@@ -3510,8 +3510,15 @@
             const note = document.getElementById('lgTrNote').value.trim(), a2 = Math.round(amt * 100) / 100;
             if (from === SG_FROM && to === SG_TO) {
                 // SimplyGo mass deduction: clears the pending fares, charges the card, and logs Transportation on the KF UOB tracker
-                const pend = Math.max(-accValue(accLoad().accounts.find(x => x.id === SG_FROM)), 0);
-                if (a2 > pend + 0.005) { showToast('That is more than the pending fares ($' + pend.toFixed(2) + ')'); return; }
+                // the amount has to equal the total of the earliest pending fares, no more and no less
+                const plist = []; sgPendingKeys(txbItems(), plist);
+                let run = 0, hit = false, below = null, above = null;
+                plist.forEach(it => { run = Math.round((run + it.amt) * 100) / 100; if (Math.abs(run - a2) < 0.005) hit = true; else if (run < a2) below = run; else if (above == null) above = run; });
+                if (!hit) {
+                    const opts = [below, above].filter(x => x != null).map(x => '$' + x.toFixed(2));
+                    showToast('Error: $' + a2.toFixed(2) + ' does not match the total of the earliest pending fares' + (opts.length ? ' (closest: ' + opts.join(' or ') + ')' : '') + '.');
+                    return;
+                }
                 const tid = Date.now();
                 kfUobTransactions.push({ id: tid, amount: a2, category: 'accel_travel', note: 'SimplyGo', date: getTodayStr(), postedDate: null, confirmed: false });
                 saveKfUobTransactions();
@@ -3648,14 +3655,14 @@
             return items;
         }
         // SimplyGo fares are held as pending; a mass deduction clears them from the earliest onwards
-        function sgPendingKeys(all) {
+        function sgPendingKeys(all, list) {
             const a = accLoad().accounts.find(x => x.id === SG_FROM), keys = {}; if (!a) return keys;
             const mine = all.filter(it => it.lid != null ? (it.accId === SG_FROM || it.toId === SG_FROM) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
             let settled = 0;
             mine.forEach(it => { if (it.ty === 't' && (it.lid != null ? it.accId === SG_FROM : accMatches(a, it.acc))) settled += it.amt; });
             mine.filter(it => it.ty === 'e').sort((x, y) => x.t < y.t ? -1 : x.t > y.t ? 1 : 0).forEach(it => {
                 const k = it.lid != null ? 'l' + it.lid : 'h' + it.hi;
-                if (settled >= it.amt - 0.005) settled -= it.amt; else { settled = 0; keys[k] = 1; }
+                if (settled >= it.amt - 0.005) settled -= it.amt; else { settled = 0; keys[k] = 1; if (list) list.push(it); }
             });
             return keys;
         }
