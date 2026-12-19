@@ -3202,8 +3202,8 @@
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
                 // Others Owe: double tap opens a transfer from that account; a single tap waits a moment, then lists its transactions
-                if (ACC_OWE.indexOf(rid) >= 0) {
-                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; accOweTransfer(rid); return; }
+                if (ACC_OWE.indexOf(rid) >= 0 || ACC_LINKS[rid]) {
+                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; if (ACC_LINKS[rid]) accOpenLink(ACC_LINKS[rid]); else accOweTransfer(rid); return; }
                     if (box._dt) clearTimeout(box._dt.timer);
                     box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; accTxList(rid, 0); }, 320) };
                     return;
@@ -3212,6 +3212,9 @@
             });
         }
         const ACC_OWE = ['a19', 'a20', 'a21'];
+        // double tap on the Family Trip account opens its own trip tracker
+        const ACC_LINKS = { a36: 'https://claude.ai/artifact/DXwZuwwLx2vA1ymNoM25rV' };
+        function accOpenLink(u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
         function accOweTransfer(id) {
             openMccModal(); lgSetType('transfer');
             const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo');
