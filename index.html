@@ -3000,7 +3000,7 @@
                     if (isCard && bq && (bq[0] > 0 || bq[1])) {
                         const dd = typeof bq[1] === 'string' && bq[1] ? new Date(bq[1] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
                         sub = (bq[0] > 0 ? 'Billed ' + accMoney(bq[0]) : '') + (bq[0] > 0 && dd ? ' \u00b7 ' : '') + (dd ? 'Due ' + dd : '');
-                        if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Paid</span>';
+                        if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Bill</span>';
                     }
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
