@@ -9862,7 +9862,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function css() {
         if (document.getElementById('remCss')) return;
         var st = document.createElement('style'); st.id = 'remCss';
-        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:46px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block}#remTicker .rt.two{white-space:pre-line;-webkit-mask-image:none;mask-image:none;overflow-wrap:anywhere}#remTicker .rt.two .rs{display:block}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rg{position:absolute;left:-1px;top:-1px;pointer-events:none;overflow:visible}#remTicker .rg path{fill:none;stroke-width:2.5}#remTicker .rg .t{stroke:rgba(180,83,9,.15)}#remTicker .rg .p{stroke:#f59e0b;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;animation:remRing 3.5s linear forwards}#remTicker.urg .rg .t{stroke:rgba(190,18,60,.15)}#remTicker.urg .rg .p{stroke:#e11d48}@keyframes remRing{to{stroke-dashoffset:-100}}@media (prefers-reduced-motion:reduce){#remTicker .rg .p{animation:none}}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
+        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:46px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block}#remTicker .rt.two{white-space:pre-line;-webkit-mask-image:none;mask-image:none;overflow-wrap:anywhere}#remTicker .rt.two .rs{display:block}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rg{position:absolute;left:-3px;top:-3px;pointer-events:none;overflow:visible}#remTicker .rg path{fill:none;stroke-width:1.8}#remTicker .rg .t{stroke:rgba(180,83,9,.15)}#remTicker .rg .p{stroke:#f59e0b;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;animation:remRing 3.5s linear forwards}#remTicker.urg .rg .t{stroke:rgba(190,18,60,.15)}#remTicker.urg .rg .p{stroke:#e11d48}@keyframes remRing{to{stroke-dashoffset:-100}}@media (prefers-reduced-motion:reduce){#remTicker .rg .p{animation:none}}#remTicker .rc{position:relative;flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
         document.head.appendChild(st);
     }
     var shown = null, tw = null;
@@ -9891,18 +9891,24 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         if (idx >= it.length) idx = 0;
         var c = it[idx];
         el.className = c.urgent ? 'urg' : '';
-        var cnt = it.length > 1 ? '<span class="rc">' + (idx + 1) + '/' + it.length + '</span>' : '';
+        var cnt = it.length > 1 ? '<span class="rc"><b>' + (idx + 1) + '/' + it.length + '</b></span>' : '';
         if (shown === c.t && el.querySelector('.rt')) {
-            var old = el.querySelector('.rc'); if (old) old.remove(); if (cnt) el.insertAdjacentHTML('beforeend', cnt);
+            var old = el.querySelector('.rc');
+            if (old && cnt) { old.firstChild.textContent = (idx + 1) + '/' + it.length; }
+            else { if (old) old.remove(); if (cnt) { el.insertAdjacentHTML('beforeend', cnt); ring(el); } }
             return;
         }
         shown = c.t;
         el.innerHTML = '<span>' + c.ico + '</span><span class="rt"></span>' + cnt;
         type(el, c.t);
-        if (it.length > 1) {
-            var w = el.offsetWidth, h = el.offsetHeight;
-            el.insertAdjacentHTML('beforeend', '<svg class="rg" width="' + w + '" height="' + h + '"><path class="t" d="' + rrPathMid(w, h, 15, 1.25) + '"/><path class="p" pathLength="100" d="' + rrPathMid(w, h, 15, 1.25) + '"/></svg>');
-        }
+        ring(el);
+    }
+    // countdown line around the small 1/2 counter
+    function ring(el) {
+        var rc = el.querySelector('.rc'); if (!rc) return;
+        var old = rc.querySelector('.rg'); if (old) old.remove();
+        var w = rc.offsetWidth + 6, h = rc.offsetHeight + 6, d = rrPathMid(w, h, h / 2, 1);
+        rc.insertAdjacentHTML('beforeend', '<svg class="rg" width="' + w + '" height="' + h + '"><path class="t" d="' + d + '"/><path class="p" pathLength="100" d="' + d + '"/></svg>');
     }
     function step() {
         var el = document.getElementById('remTicker'), tx = el && el.querySelector('.rt'), n = items().length;
