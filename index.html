@@ -3492,26 +3492,32 @@
             const w = document.getElementById('lgExpCatPk'), inp = document.getElementById('lgExpCat'); if (!w || !inp) return;
             accInjectStyle();
             const v = inp.value, ic = x => x ? '<span style="font-size:17px;width:22px;text-align:center">' + x + '</span>' : '<span style="width:22px"></span>';
-            let h = '<button type="button" class="lgp-btn">' + (v ? ic(lgCatIco(v)) + '<span>' + accEsc(v) + '</span>' : '<span class="ph">Select category</span>') + '<span class="car">' + (lgCatOpen ? '\u25B2' : '\u25BC') + '</span></button>';
+            const par = v ? v.split(' \u203A ')[0] : '', pend = lgCatExp && lgCatExp !== par ? EXPENSE_CATS.find(o => o.n === lgCatExp) : null;
+            let face = '<span class="ph">Select category</span>';
+            if (pend) face = ic(pend.i) + '<span>' + accEsc(pend.n) + '</span><small style="margin-left:6px;color:#e11d48;font-weight:700">choose below</small>';
+            else if (v) face = ic(lgCatIco(v)) + '<span>' + accEsc(v) + '</span>';
+            let h = '<button type="button" class="lgp-btn">' + face + '<span class="car">' + (lgCatOpen ? '\u25B2' : '\u25BC') + '</span></button>';
             if (lgCatOpen) {
                 h += '<div class="lgp-panel">';
                 EXPENSE_CATS.forEach(o => {
-                    if (o.sub) {
-                        const ex = lgCatExp === o.n;
-                        h += '<button type="button" class="lgp-row" data-p="' + accEsc(o.n) + '" style="background:' + (ex ? '#fff1f2' : '#fff') + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span><small style="color:#64748b">' + (ex ? '\u25BC' : '\u203A') + '</small></button>';
-                        if (ex) h += '<div class="lgp-pills">' + o.sub.map(sb => { const val = o.n + ' \u203A ' + sb.n; return '<button type="button" class="lgp-pill' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '">' + (sb.i ? '<span>' + sb.i + '</span>' : '') + accEsc(sb.n) + '</button>'; }).join('') + '</div>';
-                    } else h += '<button type="button" class="lgp-row' + (o.n === v ? ' sel' : '') + '" data-v="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span></button>';
+                    const on = lgCatExp === o.n || (!o.sub && o.n === v);
+                    h += '<button type="button" class="lgp-row' + (on ? ' sel' : '') + '" data-m="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span>' + (o.sub ? '<small style="color:#64748b">\u203A</small>' : '') + '</button>';
                 });
                 h += '</div>';
+            } else {
+                const cur = lgCatExp && EXPENSE_CATS.find(o => o.n === lgCatExp);
+                if (cur && cur.sub) h += '<div class="lgp-pills" style="background:none;border:0;padding:10px 2px 2px">' + cur.sub.map(sb => { const val = cur.n + ' \u203A ' + sb.n; return '<button type="button" class="lgp-pill' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '">' + (sb.i ? '<span>' + sb.i + '</span>' : '') + accEsc(sb.n) + '</button>'; }).join('') + '</div>';
             }
             w.innerHTML = h;
-            lgPickScroll(w, lgCatOpen, lgCatExp);
+            lgPickScroll(w, lgCatOpen, null);
             w.querySelector('.lgp-btn').onclick = () => { lgCatOpen = !lgCatOpen; lgCatPicker(); };
-            w.querySelectorAll('.lgp-row, .lgp-pill').forEach(b => { b.onclick = () => {
-                const p = b.getAttribute('data-p');
-                if (p) { lgCatExp = lgCatExp === p ? null : p; lgCatPicker(); return; }
-                inp.value = b.getAttribute('data-v'); lgCatOpen = false; lgCatPicker(); lgCatAccRule(inp.value);
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+                const n = b.getAttribute('data-m'), o = EXPENSE_CATS.find(x => x.n === n); if (!o) return;
+                lgCatOpen = false;
+                if (o.sub) { lgCatExp = n; if (par !== n) { inp.value = ''; lgCatAccRule(''); } lgCatPicker(); return; }
+                lgCatExp = null; inp.value = n; lgCatPicker(); lgCatAccRule(n);
             }; });
+            w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { inp.value = b.getAttribute('data-v'); lgCatPicker(); lgCatAccRule(inp.value); }; });
         }
         // Public Transport is paid with a SimplyGo account: offer only those two and pick one (the one used last, else Maybank F&F)
         function lgCatAccRule(cat) {
