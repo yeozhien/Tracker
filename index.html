@@ -3912,9 +3912,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const w = document.createElement('div'); w.id = 'sgBill'; w.style.zIndex = '60';
             w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
             w.innerHTML = '<div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">'
-                + '<div class="flex items-center justify-between mb-1"><h3 class="text-lg font-extrabold text-slate-900">Bill ' + escapeHtml(lgAccName(sgId)) + '</h3>'
+                + '<div class="flex items-center justify-between mb-3"><h3 class="text-lg font-extrabold text-slate-900">Bill ' + escapeHtml(lgAccName(sgId)) + '</h3>'
                 + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
-                + '<p class="text-xs text-slate-500 mb-3">Pending fares: ' + accMoney(total) + ' (' + plist.length + ')</p>'
                 + '<label class="block text-xs font-bold text-slate-600 mb-1.5" for="sgBillAmt">Amount billed</label>'
                 + '<input id="sgBillAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" class="w-full p-3 text-lg font-extrabold bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-amber-400 mb-3 tabular-nums">'
                 + '<button type="button" data-ok class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">Bill</button></div>';
@@ -12072,7 +12071,7 @@ var ANIM=[
         w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
         w.innerHTML = '<div class="bg-slate-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl max-h-[92dvh] overflow-y-auto"><div class="flex items-center justify-between mb-1"><h3 class="text-lg font-extrabold text-slate-900">Daily Morning Check-in</h3>'
             + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
-            + '<p class="text-xs text-slate-500 mb-3">Check each balance, confirm what has posted, then tick the card.</p><div id="ciList" class="space-y-2.5"></div></div>';
+            + '<div id="ciList" class="space-y-2.5 mt-3"></div></div>';
         w.addEventListener('click', function (e) {
             if (e.target === w || e.target.closest('[data-x]')) { window.ciClose(); return; }
             var t = e.target.closest('[data-tick]'); if (t) { e.stopPropagation(); tick(t.getAttribute('data-tick')); return; }
