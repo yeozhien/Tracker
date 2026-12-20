@@ -4148,8 +4148,8 @@
         }
         function resolveChip(it) {
             if (!resIsUnknown(it)) return '';
-            if (resDone(it)) return '<span class="txb-chip" style="background:#059669;color:#fff;border-radius:999px;padding:2px 9px">Resolved</span>';
-            return '<button type="button" data-resolve="' + accEsc(resKey(it)) + '" class="txb-chip" style="border:0;cursor:pointer;background:#0f172a;color:#fff;border-radius:999px;padding:3px 11px;font-family:inherit">Resolve</button>';
+            if (resDone(it)) return '<span class="txb-chip" style="background:#059669;color:#fff;border-radius:999px;padding:2px 9px">' + (resTarget(it) === 'a16' ? 'Refunded' : 'Resolved') + '</span>';
+            return '<button type="button" data-resolve="' + accEsc(resKey(it)) + '" class="txb-chip" style="border:0;cursor:pointer;background:#0f172a;color:#fff;border-radius:999px;padding:3px 11px;font-family:inherit">' + (resTarget(it) === 'a16' ? 'Refund' : 'Resolve') + '</button>';
         }
         function txbResolve(key) {
             const it = txbItems().find(x => resKey(x) === key); if (!it || !resIsUnknown(it) || resDone(it)) return;
@@ -4157,10 +4157,11 @@
             if (!orig) { const a = d.accounts.find(x => accMatches(x, it.acc)); orig = a && a.id; }
             if (!orig || !d.accounts.some(x => x.id === orig)) { showToast('Could not find the original account'); return; }
             const rid = Date.now();
-            lgAdd({ id: rid, type: 'transfer', date: getTodayStr(), amt: it.amt, acc: resTarget(it), to: orig, note: 'Resolved' });
+            const rf = resTarget(it) === 'a16';
+            lgAdd({ id: rid, type: 'transfer', date: getTodayStr(), amt: it.amt, acc: resTarget(it), to: orig, note: rf ? 'Refunded' : 'Resolved' });
             const o = resLoad(); o[key] = rid; try { localStorage.setItem(RESOLVED_KEY, JSON.stringify(o)); } catch (e) { }
             try { renderLedger(); } catch (e) { }
-            showToast('Resolved: $' + it.amt.toFixed(2) + ' returned to ' + lgAccName(orig));
+            showToast((rf ? 'Refunded: $' : 'Resolved: $') + it.amt.toFixed(2) + ' returned to ' + lgAccName(orig));
         }
         // SimplyGo fares are held as pending; a mass deduction clears them from the earliest onwards
         function sgPill(v) {
