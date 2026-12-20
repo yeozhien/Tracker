@@ -3871,7 +3871,7 @@
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
-            if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
+            if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
             const fxPick = (function () { const kindOf = c => c === 'Transport \u203A Public Transport' ? 'pt' : c === 'Transport \u203A Taxi/PHV' ? 'tx' : c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : String(c).indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null; const rows = [[(document.getElementById('lgExpCat') || {}).value || '', lgCat1()]].concat(lgCatXVals().map(r => [r.cat, r.amt])); let first = null; const sum = {}; rows.forEach(r => { const k = kindOf(r[0]); if (!k || !(r[1] > 0)) return; if (!first) first = k; sum[k] = (sum[k] || 0) + r[1]; }); return first ? [first, sum[first]] : null; })();
             const card = lgExpCard();
             if (card) {
@@ -3971,9 +3971,9 @@
         }
         function lgSplitUpdate() {
             const el = document.getElementById('lgSplShare');
-            const cats = lgCatAllSum(), oth = lgPeopleSum(), tot = lgR2(cats + oth);
-            if (el) { el.value = cats.toFixed(2); el.style.color = '#0f172a'; const row = document.getElementById('lgSplMineRow'); if (row) row.lastChild.style.borderColor = '#99f6e4'; }
-            // the total is what the category amounts and the people's shares add up to
+            const cats = lgCatAllSum(), oth = lgPeopleSum(), tot = cats, mine = lgR2(cats - oth), over = mine < -0.004;
+            if (el) { el.value = mine.toFixed(2); el.style.color = over ? '#e11d48' : '#0f172a'; const row = document.getElementById('lgSplMineRow'); if (row) row.lastChild.style.borderColor = over ? '#e11d48' : '#99f6e4'; }
+            // the total charged is the sum of the category amounts; splitting with people only carves their shares out of it
             const ms = document.getElementById('mccSpend'), nv = tot > 0 ? tot.toFixed(2) : '';
             if (ms && ms.value !== nv) { ms.value = nv; clearTimeout(mccSpendTimer); mccSpendTimer = setTimeout(() => { mccSpendTimer = null; try { renderMccResults(true); } catch (e) { } }, 300); }
             const rem = lgR2(tot - lgAccXSum()), a1 = document.getElementById('lgAcc1Amt');
@@ -3994,8 +3994,10 @@
         function lgAddSplit(note, tMs) {
             const sp = lgSplitVals(), xs = lgCatXVals(), c1 = lgCat1(), c1cat = (document.getElementById('lgExpCat') || {}).value || '', ids = [];
             const items = [];
-            if (c1 > 0) items.push({ type: 'expense', amt: c1, cat: c1cat.trim(), note: note });
-            xs.forEach(x => items.push({ type: 'expense', amt: x.amt, cat: x.cat, note: note }));
+            // the category amounts add up to the total charged; the people's shares come out of it, so each category is reduced in proportion
+            const cl = []; if (c1 > 0) cl.push({ amt: c1, cat: c1cat.trim() }); xs.forEach(x => cl.push({ amt: x.amt, cat: x.cat }));
+            const ctot = lgR2(cl.reduce((s, x) => s + x.amt, 0)), mine = lgR2(ctot - lgPeopleSum());
+            if (mine > 0.004 && ctot > 0) { let left = mine; cl.forEach((x, i) => { const a = i === cl.length - 1 ? left : lgR2(mine * x.amt / ctot); left = lgR2(left - a); if (a > 0.004) items.push({ type: 'expense', amt: a, cat: x.cat, note: note }); }); }
             sp.forEach(x => items.push({ type: 'transfer', amt: x.amt, to: x.to, note: ('Split ' + (note || '')).trim() }));
             const total = lgR2(items.reduce((t, x) => t + x.amt, 0)), ax = lgAccXVals();
             const accs = [{ acc: document.getElementById('lgExpAcc').value, amt: lgR2(total - lgAccXSum()) }].concat(ax).filter(a => a.amt > 0.004);
@@ -8215,7 +8217,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             sp.forEach(x => rows.push(['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]));
             if (xs.length) { rows.push(['Category', actM(c1) + ' as ' + (c1n || 'no category')]); xs.forEach(x => rows.push(['Category', actM(x.amt) + ' as ' + x.cat])); }
             if (ax.length) { rows.push(['Account', actM(lgAccRem()) + ' from ' + lgAccName((document.getElementById('lgExpAcc') || {}).value)]); ax.forEach(x => rows.push(['Account', actM(x.amt) + ' from ' + lgAccName(x.acc)])); }
-            if (sp.length) rows.push(['Split', 'Counted as your expense: ' + actM(lgCatAllSum())]);
+            if (sp.length) rows.push(['Split', 'Counted as your expense: ' + actM(lgR2(lgCatAllSum() - lgPeopleSum()))]);
             return rows;
         }
         // ----- Motion: count-up totals, month slide, Net Assets glow -----
