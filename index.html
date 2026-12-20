@@ -3357,10 +3357,13 @@
             const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const old = document.getElementById('accTx'); if (old) old.remove();
-            const rows = items.slice(page * per, page * per + per).map(it => {
-                const sign = it.ty === 'i' ? '+' : '';
-                const who = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : '';
-                return '<div class="txb-row txb-r-' + it.ty + '" data-k="' + (it.lid != null ? 'l' + it.lid : 'h' + it.hi) + '" style="touch-action:auto;margin-top:6px;border-radius:14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
+            const dayMap = {}, dayKeys = [];
+            items.slice(page * per, page * per + per).forEach(it => { const k = it.t.slice(0, 10); if (!dayMap[k]) { dayMap[k] = []; dayKeys.push(k); } dayMap[k].push(it); });
+            const rows = dayKeys.map(k => {
+                const q = k.split('-'), d = new Date(+q[0], +q[1] - 1, +q[2]);
+                const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+                return '<div class="txb-day" style="margin-top:8px"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div><b class="d">' + wd + '</b><span class="f">' + full + '</span></div></div>'
+                    + dayMap[k].map(it => txbRowHtml(it, sgPend).replace('<button type="button" class="txb-del" data-del="1">Delete</button>', '').replace('<div class="txb-row ', '<div data-k="' + (it.lid != null ? 'l' + it.lid : 'h' + it.hi) + '" class="txb-row ')).join('') + '</div>';
             }).join('');
             const nb = 'border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:13px;';
             const w = document.createElement('div'); w.id = 'accTx';
@@ -3377,7 +3380,7 @@
                 const cancel = () => { clearTimeout(ht); ht = null; };
                 w.addEventListener('contextmenu', e => { if (e.target.closest('.txb-row')) e.preventDefault(); });
                 w.addEventListener('pointerdown', e => {
-                    const row = e.target.closest('.txb-row'); if (!row || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                    const row = e.target.closest('.txb-row'); if (!row || e.target.closest('[data-resolve]') || (e.pointerType === 'mouse' && e.button !== 0)) return;
                     hx = e.clientX; hy = e.clientY; cancel();
                     ht = setTimeout(() => { ht = null; w._skip = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } txbEdit(row.getAttribute('data-k')); }, 500);
                 });
@@ -3385,7 +3388,11 @@
                 w.addEventListener('pointerup', cancel); w.addEventListener('pointercancel', cancel); w.addEventListener('pointerleave', cancel);
             }
             w.querySelector('#atX').onclick = () => w.remove();
-            w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+            w.addEventListener('click', e => {
+                if (e.target === w) { w.remove(); return; }
+                const rv = e.target.closest('[data-resolve]');
+                if (rv) { e.stopPropagation(); txbResolve(rv.getAttribute('data-resolve')); accTxList(id, page); }
+            });
             const pv = w.querySelector('#atPrev'), nx = w.querySelector('#atNext');
             if (pv) pv.onclick = () => { if (page > 0) accTxList(id, page - 1); };
             if (nx) nx.onclick = () => { if (page < pages - 1) accTxList(id, page + 1); };
@@ -4108,15 +4115,33 @@
             });
             return items;
         }
+        function txbRowHtml(it, sgPend) {
+            const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const sign = it.ty === 'i' ? '+' : '';
+            const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
+            // third line: the merchant or note; transfers show one only when they come from a split
+            let mer = String(it.note || '').trim();
+            if (it.ty === 't') mer = /^split\b/i.test(mer) ? mer.replace(/^split\s*/i, '').trim() : '';
+            else if (mer === it.cat || mer === it.raw) mer = '';
+            return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + resolveChip(it)
+                + (it.ty !== 't' ? (it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') : '<span class="txb-cat">' + accs + '</span>') + '</div>'
+                + (it.ty !== 't' ? '<div class="txb-acc">' + accs + '</div>' : '') + (mer ? '<div class="txb-note">' + accEsc(mer) + '</div>' : '') + '</div>'
+                + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
+                + '</div></div>';
+        }
         // Transfers into Unknown Charges get a Resolve button: it sends the amount back to the original account. State lives in the synced key 'tx_resolved_v1'.
         const RESOLVED_KEY = 'tx_resolved_v1';
         function resLoad() { try { const o = JSON.parse(localStorage.getItem(RESOLVED_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
         function resKey(it) { return it.lid != null ? 'l' + it.lid : 'h' + it.t + '|' + it.amt; }
-        function resIsUnknown(it) {
-            if (it.ty !== 't') return false;
-            if (it.toId) return it.toId === 'a18';
-            const a = accLoad().accounts.find(x => x.id === 'a18'); return !!a && accMatches(a, it.to);
+        const RES_TARGETS = ['a18', 'a16'];
+        function resTarget(it) {
+            if (it.ty !== 't') return null;
+            if (it.toId) return RES_TARGETS.indexOf(it.toId) >= 0 ? it.toId : null;
+            const d = accLoad().accounts;
+            for (const id of RES_TARGETS) { const a = d.find(x => x.id === id); if (a && accMatches(a, it.to)) return id; }
+            return null;
         }
+        function resIsUnknown(it) { return !!resTarget(it); }
         function resDone(it) {
             const rid = resLoad()[resKey(it)]; if (rid == null) return false;
             return rid === 'h' || lgLoad().some(e => e.id === rid);
@@ -4132,7 +4157,7 @@
             if (!orig) { const a = d.accounts.find(x => accMatches(x, it.acc)); orig = a && a.id; }
             if (!orig || !d.accounts.some(x => x.id === orig)) { showToast('Could not find the original account'); return; }
             const rid = Date.now();
-            lgAdd({ id: rid, type: 'transfer', date: getTodayStr(), amt: it.amt, acc: 'a18', to: orig, note: 'Resolved' });
+            lgAdd({ id: rid, type: 'transfer', date: getTodayStr(), amt: it.amt, acc: resTarget(it), to: orig, note: 'Resolved' });
             const o = resLoad(); o[key] = rid; try { localStorage.setItem(RESOLVED_KEY, JSON.stringify(o)); } catch (e) { }
             try { renderLedger(); } catch (e) { }
             showToast('Resolved: $' + it.amt.toFixed(2) + ' returned to ' + lgAccName(orig));
@@ -4191,19 +4216,7 @@
                 const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
                 const sorted = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0), ord = [], done = {};
                 sorted.forEach(it => { if (it.grp == null) { ord.push(it); return; } if (done[it.grp]) return; done[it.grp] = 1; sorted.filter(x => x.grp === it.grp).forEach(x => ord.push(x)); });
-                const rowsH = ord.map(it => {
-                    const sign = it.ty === 'i' ? '+' : '';
-                    const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
-                    // third line: the merchant or note; transfers show one only when they come from a split
-                    let mer = String(it.note || '').trim();
-                    if (it.ty === 't') mer = /^split\b/i.test(mer) ? mer.replace(/^split\s*/i, '').trim() : '';
-                    else if (mer === it.cat || mer === it.raw) mer = '';
-                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + resolveChip(it)
-                        + (it.ty !== 't' ? (it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') : '<span class="txb-cat">' + accs + '</span>') + '</div>'
-                        + (it.ty !== 't' ? '<div class="txb-acc">' + accs + '</div>' : '') + (mer ? '<div class="txb-note">' + accEsc(mer) + '</div>' : '') + '</div>'
-                        + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
-                        + '</div></div>';
-                });
+                const rowsH = ord.map(it => txbRowHtml(it, sgPend));
                 let rows = '';
                 for (let q = 0; q < ord.length;) {
                     if (ord[q].grp == null) { rows += rowsH[q++]; continue; }
