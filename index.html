@@ -3596,6 +3596,12 @@
             if (!w) { w = document.createElement('div'); sel.parentNode.insertBefore(w, sel.nextSibling); sel._pk = w; }
             accInjectStyle();
             const d = accLoad(), cur = sel.value;
+            if (sel.id === 'lgExpAcc' && window.lgExpFilter) {
+                // Public Transport: the SimplyGo accounts show as pills instead of the dropdown
+                w.innerHTML = '<div class="lgp-pills" style="background:none;border:0;padding:0">' + window.lgExpFilter.map(id => d.accounts.find(x => x.id === id)).filter(Boolean).map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>').join('') + '</div>';
+                w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); window._lgSgAuto = false; try { localStorage.setItem('lg_sg_last', sel.value); } catch (x) { } lgPicker(sel); lgExpApply(); }; });
+                return;
+            }
             const a0 = d.accounts.find(x => x.id === cur), g0 = a0 && d.groups.find(x => x.id === a0.g);
             let face = '<span class="ph">Select account</span>';
             if (a0 && g0) { const f = lgPickFace(a0, g0); face = f.html; }
