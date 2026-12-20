@@ -87,7 +87,19 @@
         function reloadWhenIdle() {
             var a = document.activeElement;
             if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { setTimeout(reloadWhenIdle, 3000); return; }
-            location.reload();
+            // apply the new data in place (no page reload); fall back to a reload only if that is not possible
+            try {
+                if (typeof loadTransactions !== 'function' || typeof renderApp !== 'function') throw new Error('not ready');
+                transactions = loadTransactions(); xlTransactions = loadXlTransactions(); xlTransfers = loadXlTransfers(); xlConversions = loadXlConversions();
+                kfUobTransactions = loadKfUobTransactions(); kfUobTransfers = loadKfUobTransfers();
+                hsbcTransactions = loadHsbcTransactions(); hsbcBonusTransfers = loadHsbcBonusTransfers(); hsbcConversions = loadHsbcConversions();
+                milesEntries = loadMilesEntries(); manualOverrides = loadManualOverrides();
+                ledger = null; ledgerMap = null; accData = null; try { catLoad(); } catch (e) { }
+                Object.keys(renderStale).forEach(function (k) { renderStale[k] = true; });
+                renderApp();
+                try { renderAccounts(); renderLedger(); } catch (e) { }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (e) { console.error(e); location.reload(); }
         }
 
         function onSnap(snap) {
