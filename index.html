@@ -557,7 +557,7 @@
                         
                     </div>
 
-                    <div ondblclick="openManualOverrideModal('xl_balance')" title="Double-tap to manually overwrite" class="relative bg-slate-800/70 border border-purple-400/25 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
+                    <div ondblclick="openManualOverrideModal('xl_balance')" class="relative bg-slate-800/70 border border-purple-400/25 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
                         <svg viewBox="0 0 64 64" class="w-7 h-7 text-purple-300 absolute top-2.5 right-2.5 pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <line x1="21.5" y1="16.5" x2="24.5" y2="19.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
                             <line x1="26" y1="11.5" x2="28" y2="15.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
@@ -649,7 +649,7 @@
 
                 <!-- Two Cards: Monthly Miles vs Accelerated Miles -->
                 <div class="grid grid-cols-2 gap-2.5 mb-4">
-                    <div ondblclick="openManualOverrideModal('kfuob_monthly')" title="Double-tap to manually overwrite" class="bg-slate-800/70 border border-[#90EE90]/30 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
+                    <div ondblclick="openManualOverrideModal('kfuob_monthly')" class="bg-slate-800/70 border border-[#90EE90]/30 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
                         <div class="flex items-start justify-between mb-1 gap-1">
                             <p class="text-[11px] text-[#90EE90] font-semibold leading-tight">Monthly Miles</p>
                             <i data-lucide="plane" class="w-3.5 h-3.5 text-[#90EE90] shrink-0"></i>
@@ -658,7 +658,7 @@
                         <p id="kfUobMonthlySubLabel" class="text-[10px] text-[#90EE90]/80 break-words">November 2026</p>
                     </div>
 
-                    <div ondblclick="openManualOverrideModal('kfuob_accelerated')" title="Double-tap to manually overwrite" class="bg-gradient-to-br from-pink-500/20 to-pink-600/10 border border-pink-400/30 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
+                    <div ondblclick="openManualOverrideModal('kfuob_accelerated')" class="bg-gradient-to-br from-pink-500/20 to-pink-600/10 border border-pink-400/30 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
                         <div class="flex items-start justify-between mb-1 gap-1">
                             <p class="text-[11px] text-pink-200 font-semibold leading-tight">Accelerated Miles</p>
                             <i data-lucide="plane" class="w-3.5 h-3.5 text-pink-400 shrink-0"></i>
@@ -726,7 +726,7 @@
                         
                     </div>
 
-                    <div ondblclick="openManualOverrideModal('hsbc_balance')" title="Double-tap to manually overwrite" class="relative bg-slate-800/70 border border-rose-400/25 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
+                    <div ondblclick="openManualOverrideModal('hsbc_balance')" class="relative bg-slate-800/70 border border-rose-400/25 rounded-2xl p-3.5 min-w-0 flex flex-col justify-between cursor-pointer select-none">
                         <svg viewBox="0 0 64 64" class="w-7 h-7 text-rose-300 absolute top-2.5 right-2.5 pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <line x1="21.5" y1="16.5" x2="24.5" y2="19.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
                             <line x1="26" y1="11.5" x2="28" y2="15.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
@@ -3073,10 +3073,10 @@
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<label style="' + lbl + '">' + (a.cur ? 'Amount (' + accEsc(a.cur) + ')' : isCard ? (inst ? 'Amount owed ($)' : 'Credit Used ($)') : 'Balance ($)') + '</label><input id="acBal" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(shown * 100) / 100) + '">'
-                + (a.cur ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">The exchange rate updates automatically. Use the refresh button on Foreign Currencies.</p>' : (!isCard ? '<p style="font-size:11.5px;font-weight:600;color:#94a3b8;margin:6px 4px 0">Use a minus sign for money you owe.</p>' : ''))
+                + ''
                 + (bl ? '<label style="' + lbl + '">Amount billed ($)</label><input id="acBilled" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (bl[0] || '') + '"><label style="' + lbl + '">Due date</label><input id="acDue" type="date" style="' + inp + '" value="' + (typeof bl[1] === 'string' ? bl[1] : '') + '">' : '')
                 + (inst ? '<button type="button" id="acInst" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Transfer $' + inst.amt.toFixed(2) + ' to ' + accEsc(lgAccName(inst.to)) + '</button>' : '')
-                + ((id === 'a13' || id === 'a14') ? '<div style="margin-top:16px;padding:10px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:11px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Card 10 cents hold (refundable)</div><div style="display:flex;gap:8px"><button type="button" onclick="lgHold(1,\'' + id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#f59e0b;color:#fff;font-weight:800;font-size:13px">10 cents hold</button><button type="button" onclick="lgHold(0,\'' + id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800;font-size:13px">Release</button></div><div style="font-size:11px;color:#b45309;margin-top:6px">Hold moves $0.10 from the card to Pending Refund. Release moves it back.</div></div>' : '')
+                + ((id === 'a13' || id === 'a14') ? '<div style="margin-top:16px;padding:10px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:11px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Card 10 cents hold (refundable)</div><div style="display:flex;gap:8px"><button type="button" onclick="lgHold(1,\'' + id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#f59e0b;color:#fff;font-weight:800;font-size:13px">10 cents hold</button><button type="button" onclick="lgHold(0,\'' + id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800;font-size:13px">Release</button></div></div>' : '')
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
             document.body.appendChild(w);
             w.querySelector('#acX').onclick = closeAccModal;
@@ -3471,7 +3471,7 @@
                 if (isCard) f += '<label>Last 4 digits</label><input id="aeLast" maxlength="4" value="' + accEsc(cur.last || '') + '">';
             }
             f += '<label>Note (optional)</label><input id="aeSub" value="' + accEsc(cur.sub || '') + '">';
-            if (a && (a.id === 'a13' || a.id === 'a14')) f += '<div style="margin-top:14px;padding:10px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:11px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Card 10 cents hold (refundable)</div><div style="display:flex;gap:8px"><button type="button" onclick="lgHold(1,\'' + a.id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#f59e0b;color:#fff;font-weight:800;font-size:13px">10 cents hold</button><button type="button" onclick="lgHold(0,\'' + a.id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800;font-size:13px">Release</button></div><div style="font-size:11px;color:#b45309;margin-top:6px">Hold moves $0.10 from the card to Pending Refund. Release moves it back.</div></div>';
+            if (a && (a.id === 'a13' || a.id === 'a14')) f += '<div style="margin-top:14px;padding:10px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:11px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Card 10 cents hold (refundable)</div><div style="display:flex;gap:8px"><button type="button" onclick="lgHold(1,\'' + a.id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#f59e0b;color:#fff;font-weight:800;font-size:13px">10 cents hold</button><button type="button" onclick="lgHold(0,\'' + a.id + '\')" style="flex:1;padding:10px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800;font-size:13px">Release</button></div></div>';
             w.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:380px;max-height:92vh;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#0f172a">'
                 + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">' + (a ? 'Edit account' : 'Add to ' + accEsc(g.name)) + '</b><button type="button" onclick="closeAccModal()" style="border:0;background:none;font-size:22px;line-height:1">&times;</button></div>'
                 + f + '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="aeSave" style="flex:1;padding:12px;border-radius:12px;border:0;background:#0f172a;color:#fff;font-weight:800">Save</button>'
@@ -5051,7 +5051,6 @@
                             <i data-lucide="receipt" class="w-6 h-6"></i>
                         </div>
                         <p class="text-sm font-bold text-slate-700">No transactions logged</p>
-                        <p class="text-xs text-slate-400 mt-1">Tap a category card above or "Add" at the top right.</p>
                     </div>
                 `;
             } else {
@@ -8015,7 +8014,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 const pk = lgExpCard() === c.name;
                 return '<div class="mt-2"><button type="button" data-card="' + escapeHtml(c.name) + '" onclick="' + (done ? 'logMccTransaction' : 'lgPickCard') + '(this.dataset.card)"'
                     + ' class="w-full py-2 rounded-xl text-xs font-extrabold transition active:scale-95 ' + (done ? 'bg-emerald-100 text-emerald-700' : pk ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white') + '">'
-                    + (done ? 'Logged \u2713 \u00b7 tap to undo' : pk ? 'Selected \u2713' : 'Use this card') + '</button></div>';
+                    + (done ? 'Logged \u2713' : pk ? 'Selected \u2713' : 'Use this card') + '</button></div>';
             };
             const krisSfx = c => (krisOn && krisRate > 0) ? '<span class="block text-sm font-bold text-sky-600">(+' + formatMilesNumber(c.krisMiles) + ' miles)</span>' : '';
             out.innerHTML = krisBanner + voucherBanner + cards.map((c, i) => `
@@ -8495,8 +8494,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             openMerchantQuickPick(trackerType, catId, info[0], info[1], info[2]);
             if (quickPickContext) quickPickContext.fromSave = true;
             const sub = document.getElementById('merchantQuickPickSubtitle');
-            if (sub && !(quickPickContext && quickPickContext.options)) sub.textContent = 'Tap a merchant to save this entry';
-            else if (sub) sub.textContent = 'Tap an option to save this entry';
+            if (sub && !(quickPickContext && quickPickContext.options)) sub.textContent = '';
+            else if (sub) sub.textContent = '';
             return true;
         }
 
@@ -8551,7 +8550,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 iconBox.innerHTML = `<i data-lucide="${iconName || 'store'}" class="w-4 h-4"></i>`;
             }
             document.getElementById('merchantQuickPickTitle').textContent = title || 'Select Merchant';
-            document.getElementById('merchantQuickPickSubtitle').textContent = 'Tap a merchant to fill & open entry form';
+            document.getElementById('merchantQuickPickSubtitle').textContent = '';
 
             const optionsEl = document.getElementById('merchantQuickPickOptions');
             const merchantBtnsHtml = merchants.map(name => `
@@ -10336,7 +10335,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, stop); });
             el.addEventListener('contextmenu', function (e) { e.preventDefault(); }); })(); }
         var it = items();
-        if (!it.length) { clearTimeout(tw); shown = null; el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 hold to add</span>'; return; }
+        if (!it.length) { clearTimeout(tw); shown = null; el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders</span>'; return; }
         if (idx >= it.length) idx = 0;
         var c = it[idx];
         el.className = c.urgent ? 'urg' : '';
@@ -11592,7 +11591,7 @@ var ANIM=[
             old.onclick = function () { window.openRecap(); };
             box.insertBefore(old, box.firstChild);
         }
-        old.innerHTML = '<span class="rs">\u2728</span><span class="rt"><b>Your ' + esc(pi.name) + ' in review</b><small>Tap to watch again</small></span><span class="ra">\u25b6</span>';
+        old.innerHTML = '<span class="rs">\u2728</span><span class="rt"><b>Your ' + esc(pi.name) + ' in review</b></span><span class="ra">\u25b6</span>';
     }
     function autoplay() {
         var pi = prevInfo(); if (!pi.isFirst) return;
