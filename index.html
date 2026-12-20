@@ -385,10 +385,10 @@
                 </div>
                 
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" id="undoBtn" onclick="undoLastAction()" disabled aria-label="Undo last action" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 px-2.5 py-1.5 rounded-full flex items-center gap-1 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80">
-                        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
+                    <button type="button" id="undoBtn" onclick="undoLastAction()" disabled aria-label="Undo last action" title="Undo" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 p-2 rounded-full flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80">
+                        <i data-lucide="undo-2" class="w-4 h-4"></i>
                     </button>
-                    <button type="button" id="editBtn" onclick="openEditManager()" aria-label="Edit accounts and categories" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 px-2.5 py-1.5 rounded-full flex items-center gap-1 transition active:scale-95"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>
+                    <button type="button" id="editBtn" onclick="openEditManager()" aria-label="Edit accounts and categories" title="Edit" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 p-2 rounded-full flex items-center justify-center transition active:scale-95"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                     <button onclick="openBackupModal()" aria-label="Backup & Settings" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95">
                         <i data-lucide="database-backup" class="w-4 h-4"></i>
                     </button>
