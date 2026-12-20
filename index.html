@@ -4043,27 +4043,33 @@
 
         // ----- Board interactions: press and hold to edit, swipe left to delete -----
         let txbOpenRow = null, txbMonthItems = [];
-        function txbBreakdown(ty) {
+        function txbBreakdown(ty, scope) {
             const old = document.getElementById('txBrk'); if (old) old.remove();
+            scope = scope === 'y' ? 'y' : 'm';
+            const mkY = getMonthKey(currentDate), yr = mkY.slice(0, 4), td = getTodayStr();
+            const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
             const map = {}; let tot = 0;
-            txbMonthItems.filter(it => it.ty === ty).forEach(it => {
+            src.filter(it => it.ty === ty).forEach(it => {
                 let n = String(it.raw || '').split(' \u203A ')[0].replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Uncategorised';
                 map[n] = (map[n] || 0) + it.amt; tot += it.amt;
             });
             const rows = Object.keys(map).map(n => ({ n: n, v: map[n] })).sort((a, b) => b.v - a.v);
             const ico = n => { const o = (ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).find(x => x.n === n); return o && o.i ? o.i : ''; };
             const m$ = n => '$' + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const mk = getMonthKey(currentDate), ml = new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const mk = getMonthKey(currentDate), ml = scope === 'y' ? '1 Jan \u2013 ' + (yr === td.slice(0, 4) ? 'today' : '31 Dec') + ', ' + yr : new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const seg = (k, lab) => '<button type="button" data-sc="' + k + '" style="flex:1;border:0;border-radius:10px;padding:8px 0;font-size:13px;font-weight:800;background:' + (scope === k ? '#0f172a' : 'transparent') + ';color:' + (scope === k ? '#fff' : '#475569') + '">' + lab + '</button>';
             const col = ty === 'i' ? ['#d1fae5', '#047857', '#10b981'] : ['#ffe4e6', '#be123c', '#f43f5e'];
             const w = document.createElement('div'); w.id = 'txBrk';
             w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + (ty === 'i' ? 'Income' : 'Expenses') + ' by category</b><div style="font-size:12px;font-weight:600;color:#64748b">' + accEsc(ml) + '</div></div><button type="button" id="txbX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + '<div style="margin-top:12px;display:flex;gap:4px;padding:3px;border-radius:12px;background:#e2e8f0">' + seg('m', 'This month') + seg('y', 'Year to date') + '</div>'
                 + '<div style="margin-top:12px;padding:10px 12px;border-radius:14px;background:' + col[0] + ';display:flex;justify-content:space-between;font-weight:800;color:' + col[1] + '"><span>Total</span><span>' + m$(tot) + '</span></div>'
                 + (rows.length ? rows.map(r => '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:#0f172a"><span>' + (ico(r.n) ? ico(r.n) + ' ' : '') + accEsc(r.n) + '</span><span style="font-variant-numeric:tabular-nums">' + m$(r.v) + '</span></div><div style="height:6px;border-radius:4px;background:#f1f5f9;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + (tot ? (r.v / tot * 100).toFixed(1) : 0) + '%;background:' + col[2] + '"></div></div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px">' + (tot ? (r.v / tot * 100).toFixed(1) : '0.0') + '%</div></div>').join('') : '<p style="text-align:center;color:#64748b;font-weight:600;margin-top:18px">No ' + (ty === 'i' ? 'income' : 'expenses') + ' this month</p>')
                 + '</div>';
             document.body.appendChild(w);
             w.querySelector('#txbX').onclick = () => w.remove();
+            w.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => txbBreakdown(ty, b.getAttribute('data-sc')); });
             w.addEventListener('click', e => { if (e.target === w) w.remove(); });
         }
         function txbClose(sw) { const r = sw && sw.querySelector('.txb-row'); if (r) r.style.transform = ''; if (txbOpenRow === sw) txbOpenRow = null; }
