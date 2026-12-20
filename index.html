@@ -2984,6 +2984,7 @@
             .lgp-gh{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#334155;position:sticky;top:0;z-index:1;border-bottom:1px solid rgba(15,23,42,.06)}
             .lgp-gh i{font-style:normal;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;background:rgba(255,255,255,.7)}
             .lgp-row{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700;color:#0f172a;cursor:pointer;width:100%;background:#fff;text-align:left;border-left:0;border-right:0;border-top:0}
+            .lgp-pills{display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 12px;background:#fff1f2;border-bottom:1px solid #f1f5f9}.lgp-pill{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid #fecdd3;background:#fff;color:#0f172a;font-size:13px;font-weight:700}.lgp-pill:active{transform:scale(.96)}.lgp-pill.sel{background:#e11d48;border-color:#e11d48;color:#fff}
             .lgp-row:active{background:#f8fafc}.lgp-row.sel{background:#f1f5f9}
             .lgp-row small{margin-left:auto;font-size:11px;font-weight:700;white-space:nowrap}
             .lgp-card{border-left:5px solid var(--c)!important;padding-left:10px}
@@ -3498,7 +3499,7 @@
                     if (o.sub) {
                         const ex = lgCatExp === o.n;
                         h += '<button type="button" class="lgp-row" data-p="' + accEsc(o.n) + '" style="background:' + (ex ? '#fff1f2' : '#fff') + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span><small style="color:#64748b">' + (ex ? '\u25BC' : '\u203A') + '</small></button>';
-                        if (ex) o.sub.forEach(sb => { const val = o.n + ' \u203A ' + sb.n; h += '<button type="button" class="lgp-row' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '" style="padding-left:40px">' + ic(sb.i) + '<span>' + accEsc(sb.n) + '</span></button>'; });
+                        if (ex) h += '<div class="lgp-pills">' + o.sub.map(sb => { const val = o.n + ' \u203A ' + sb.n; return '<button type="button" class="lgp-pill' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '">' + (sb.i ? '<span>' + sb.i + '</span>' : '') + accEsc(sb.n) + '</button>'; }).join('') + '</div>';
                     } else h += '<button type="button" class="lgp-row' + (o.n === v ? ' sel' : '') + '" data-v="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span></button>';
                 });
                 h += '</div>';
@@ -3506,7 +3507,7 @@
             w.innerHTML = h;
             lgPickScroll(w, lgCatOpen, lgCatExp);
             w.querySelector('.lgp-btn').onclick = () => { lgCatOpen = !lgCatOpen; lgCatPicker(); };
-            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+            w.querySelectorAll('.lgp-row, .lgp-pill').forEach(b => { b.onclick = () => {
                 const p = b.getAttribute('data-p');
                 if (p) { lgCatExp = lgCatExp === p ? null : p; lgCatPicker(); return; }
                 inp.value = b.getAttribute('data-v'); lgCatOpen = false; lgCatPicker();
