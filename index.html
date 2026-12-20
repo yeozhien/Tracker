@@ -9911,18 +9911,17 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:10px 0 6px">My reminders</div>';
         if (!work.length) h += '<div style="font-size:12.5px;color:#94a3b8;padding:6px 2px 10px">None yet</div>';
         work.forEach(function (r, i) {
-            h += '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><input data-i="' + i + '" value="' + esc(r.t) + '" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;font-size:14px;font-weight:600;background:#fff"><button type="button" data-del="' + i + '" style="flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#ffe4e6;color:#be123c;font-weight:800;font-size:16px">\u00d7</button></div>';
+            h += '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><textarea data-i="' + i + '" rows="2" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;font-size:14px;font-weight:600;background:#fff;resize:none;font-family:inherit">' + esc(r.t) + '</textarea><button type="button" data-del="' + i + '" style="flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#ffe4e6;color:#be123c;font-weight:800;font-size:16px">\u00d7</button></div>';
         });
-        h += '<div style="display:flex;gap:6px;margin-top:8px"><input id="remNew" placeholder="New reminder" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:14px;font-weight:600"><button type="button" id="remAdd" style="flex:none;padding:0 16px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800">Add</button></div>';
+        h += '<div style="display:flex;gap:6px;margin-top:8px"><textarea id="remNew" rows="2" placeholder="New reminder (Enter for a new line)" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:14px;font-weight:600;resize:none;font-family:inherit"></textarea><button type="button" id="remAdd" style="flex:none;padding:0 16px;border-radius:12px;border:0;background:#059669;color:#fff;font-weight:800">Add</button></div>';
         return h;
     }
     function render() {
         var b = document.getElementById('remBody'); if (!b) return; b.innerHTML = rows();
-        b.querySelectorAll('input[data-i]').forEach(function (inp) { inp.addEventListener('input', function () { work[+inp.getAttribute('data-i')].t = inp.value; }); });
+        b.querySelectorAll('textarea[data-i]').forEach(function (inp) { inp.addEventListener('input', function () { work[+inp.getAttribute('data-i')].t = inp.value; }); });
         b.querySelectorAll('[data-del]').forEach(function (x) { x.addEventListener('click', function () { work.splice(+x.getAttribute('data-del'), 1); render(); }); });
-        var add = function () { var n = document.getElementById('remNew'), v = n.value.trim(); if (!v) return; work.push({ id: Date.now() + '' + work.length, t: v }); render(); var m = document.getElementById('remNew'); if (m) m.focus(); };
+        var add = function () { var n = document.getElementById('remNew'), v = n.value.replace(/\n{2,}/g, '\n').trim(); if (!v) return; work.push({ id: Date.now() + '' + work.length, t: v }); render(); var m = document.getElementById('remNew'); if (m) m.focus(); };
         document.getElementById('remAdd').addEventListener('click', add);
-        document.getElementById('remNew').addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
     }
     window.remOpen = function () {
         if (document.getElementById('remModal')) return;
