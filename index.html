@@ -3086,6 +3086,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         sub = (bq[0] > 0 ? 'Billed ' + accMoney(bq[0]) : '') + (bq[0] > 0 && dd ? ' \u00b7 ' : '') + (dd ? 'Due ' + dd : '');
                         if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Bill</span>';
                     }
+                    if (a.id === 'a13' || a.id === 'a14') sub += '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:' + (sub ? 8 : 0) + 'px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Bill</span>';
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + name + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
@@ -3901,6 +3902,55 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function sgTrkAdd(cfg, tx) { if (cfg.trk === 'ff') { transactions.push(tx); saveTransactions(); } else { kfUobTransactions.push(tx); saveKfUobTransactions(); } }
         function sgTrkList(trk) { return trk === 'ff' ? transactions : kfUobTransactions; }
         function sgTrkRemove(trk, id) { if (trk === 'ff') { transactions = transactions.filter(t => t.id !== id); saveTransactions(); } else { kfUobTransactions = kfUobTransactions.filter(t => t.id !== id); saveKfUobTransactions(); } }
+
+        // Bill pill on the SimplyGo accounts: the amount billed moves from the card to the SimplyGo account, clears the earliest pending fares and is logged (confirmed) on the card tracker
+        function sgBillOpen(sgId) {
+            if (document.getElementById('sgBill')) return;
+            const cfg = SG_CFG.find(c => c.from === sgId); if (!cfg) return;
+            const plist = []; sgPendingKeys(txbItems(), plist, cfg);
+            const total = Math.round(plist.reduce((s, it) => s + it.amt, 0) * 100) / 100;
+            const w = document.createElement('div'); w.id = 'sgBill'; w.style.zIndex = '60';
+            w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
+            w.innerHTML = '<div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">'
+                + '<div class="flex items-center justify-between mb-1"><h3 class="text-lg font-extrabold text-slate-900">Bill ' + escapeHtml(lgAccName(sgId)) + '</h3>'
+                + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
+                + '<p class="text-xs text-slate-500 mb-3">Pending fares: ' + accMoney(total) + ' (' + plist.length + ')</p>'
+                + '<label class="block text-xs font-bold text-slate-600 mb-1.5" for="sgBillAmt">Amount billed</label>'
+                + '<input id="sgBillAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" class="w-full p-3 text-lg font-extrabold bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-amber-400 mb-3 tabular-nums">'
+                + '<button type="button" data-ok class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">Bill</button></div>';
+            w.addEventListener('click', e => {
+                if (e.target === w || e.target.closest('[data-x]')) { sgBillClose(); return; }
+                if (e.target.closest('[data-ok]')) sgBillSave(sgId);
+            });
+            w.addEventListener('keydown', e => { if (e.key === 'Enter') sgBillSave(sgId); });
+            document.body.appendChild(w);
+            try { lucide.createIcons(); } catch (e) { }
+            setTimeout(() => { const i = document.getElementById('sgBillAmt'); if (i) i.focus(); }, 60);
+        }
+        function sgBillClose() { const w = document.getElementById('sgBill'); if (w) w.remove(); }
+        function sgBillSave(sgId) {
+            const cfg = SG_CFG.find(c => c.from === sgId); if (!cfg) return;
+            const inp = document.getElementById('sgBillAmt'), amt = parseFloat(String(inp ? inp.value : '').replace(/[^0-9.]/g, ''));
+            if (!(amt > 0)) { showToast('Enter an amount'); return; }
+            const a2 = Math.round(amt * 100) / 100;
+            // the amount has to equal the total of the earliest pending fares, no more and no less
+            const plist = []; sgPendingKeys(txbItems(), plist, cfg);
+            let run = 0, hit = false, below = null, above = null, nFares = 0;
+            plist.forEach(it => { run = Math.round((run + it.amt) * 100) / 100; if (!hit) nFares++; if (Math.abs(run - a2) < 0.005) hit = true; else if (run < a2) below = run; else if (above == null) above = run; });
+            if (!hit) {
+                const opts = [below, above].filter(x => x != null).map(x => '$' + x.toFixed(2));
+                showToast('Error: $' + a2.toFixed(2) + ' does not match the total of the earliest pending fares' + (opts.length ? ' (closest: ' + opts.join(' or ') + ')' : '') + '.');
+                return;
+            }
+            const tid = Date.now(), today = getTodayStr();
+            sgTrkAdd(cfg, { id: tid, amount: a2, category: cfg.cat, note: 'SimplyGo', date: today, postedDate: today, confirmed: true });
+            lgAdd({ id: tid + 1, type: 'transfer', date: today, amt: a2, acc: sgId, to: cfg.to, note: '', inst: 1, kfTx: tid, trk: cfg.trk });
+            sgBillClose();
+            renderApp();
+            try { renderAccounts(); renderLedger(); } catch (e) { }
+            showToast('Billed $' + a2.toFixed(2) + ' to ' + lgAccName(cfg.to));
+            actToast([['Transfer', actM(a2) + ' from ' + lgAccName(sgId) + ' to ' + lgAccName(cfg.to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' cleared'], ['Tracker', actM(a2) + ' logged and confirmed as ' + (cfg.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(cfg.to)]]);
+        }
         // choosing a SimplyGo account as the source fills in its credit card automatically
         function lgTrAuto() {
             const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo'); if (!f || !t) return;
@@ -10193,7 +10243,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose'
+        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
