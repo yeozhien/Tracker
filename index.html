@@ -428,9 +428,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     <button type="button" id="undoBtn" onclick="undoLastAction()" disabled aria-label="Undo last action" title="Undo" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 p-2 rounded-full flex items-center justify-center transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/80">
                         <i data-lucide="undo-2" class="w-4 h-4"></i>
                     </button>
-                    <button type="button" id="editBtn" onclick="openEditManager()" aria-label="Edit accounts and categories" title="Edit" class="text-[11px] font-bold text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 p-2 rounded-full flex items-center justify-center transition active:scale-95"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                    <button onclick="openBackupModal()" aria-label="Backup & Settings" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95">
-                        <i data-lucide="database-backup" class="w-4 h-4"></i>
+                    <button id="settingsBtn" onclick="openSettings()" aria-label="Settings" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
                     </button>
                     <button id="topAddBtn" onclick="triggerActiveTabAddModal()" aria-label="Log Transaction" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition active:scale-95 flex items-center gap-1 shadow-sm">
                         <i data-lucide="plus" class="w-4 h-4 stroke-[2.75]"></i>
@@ -10182,7 +10181,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
+        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -11715,7 +11714,7 @@ var ANIM=[
     }
     function cascade(b) {
         var S = 4, L = [], i;
-        var eb = $('editBtn'); if (eb && eb.parentElement) L.push(['top', eb.parentElement, 0]);
+        var eb = $('undoBtn'); if (eb && eb.parentElement) L.push(['top', eb.parentElement, 0]);
         [].forEach.call(document.querySelectorAll('#mainTabGrid .tab-nav-btn'), function (e, i) { L.push(['tab', e, i]); });
         var oh = $('overviewHeaderContent'); if (oh && !oh.classList.contains('hidden')) L.push(['sum', oh, 0]);
         var rt = $('remTicker'); if (rt) L.push(['tick', rt, 0]);
@@ -11807,23 +11806,22 @@ var ANIM=[
     }
     window.launchPlay = play;
     // picker in Backup & Settings
-    function picker() {
-        var host = document.querySelector('#backupModal .space-y-3'); if (!host || $('launchSel')) return;
-        var d = document.createElement('div'); d.className = 'pt-2 border-t border-slate-200';
+    function picker(host) {
+        if (!host || host.querySelector('#launchSel')) return;
+        var d = document.createElement('div');
         d.innerHTML = '<label class="block text-xs font-bold text-slate-600 mb-1.5" for="launchSel">Start animation</label><div class="flex gap-2"><select id="launchSel" class="flex-1 min-w-0 p-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none"></select><button type="button" id="launchPrev" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">Preview</button></div>';
-        var rs = host.querySelector('#restoreInput'); var at2 = rs ? rs.closest('.pt-2') : null;
-        host.insertBefore(d, at2 || null);
+        host.appendChild(d);
         var sel = $('launchSel'), cur = mode();
         sel.innerHTML = NAMES.map(function (n, i) { return '<option value="' + i + '">' + n + '</option>'; }).join('') + '<option value="off">Off</option>';
         sel.value = cur; if (sel.value !== cur) sel.value = '0';
         sel.onchange = function () { try { localStorage.setItem(KEY, sel.value); } catch (e) { } };
         $('launchPrev').onclick = function () {
             var v = sel.value === 'off' ? '0' : sel.value;
-            try { if (typeof closeBackupModal === 'function') closeBackupModal(); if (typeof switchMainTab === 'function') switchMainTab('overview'); } catch (e) { }
+            try { if (window.setCloseAll) window.setCloseAll(); if (typeof switchMainTab === 'function') switchMainTab('overview'); } catch (e) { }
             setTimeout(function () { play(v); }, 350);
         };
     }
-    picker();
+    window.launchPicker = picker;
     // plays on a fresh launch, on the overview screen
     function start() {
         var m = mode(); if (m === 'off' || reduced()) return;
@@ -11904,18 +11902,63 @@ var ANIM=[
     window.themeFull = function () { if (!on) return; if (Q) slice(0); else full(); };
     window.themeWarm = function () { if (on && !Q) chunked(); };
     try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) { }
-    function picker() {
-        var host = document.querySelector('#backupModal .space-y-3'); if (!host || document.getElementById('themeSel')) return;
-        var d = document.createElement('div'); d.className = 'pt-2 border-t border-slate-200';
+    function picker(host) {
+        if (!host || host.querySelector('#themeSel')) return;
+        var d = document.createElement('div');
         d.innerHTML = '<label class="block text-xs font-bold text-slate-600 mb-1.5" for="themeSel">Appearance</label><select id="themeSel" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none"><option value="auto">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select>';
-        var ls = document.getElementById('launchSel'), at = ls ? ls.closest('.pt-2') : null;
-        if (!at) { var rs = host.querySelector('#restoreInput'); at = rs ? rs.closest('.pt-2') : null; }
-        host.insertBefore(d, at || null);
+        host.appendChild(d);
         var sel = document.getElementById('themeSel'); sel.value = pref();
         sel.onchange = function () { try { localStorage.setItem(KEY, sel.value); } catch (e) { } apply(); };
     }
-    picker();
+    window.themePicker = picker;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
+<script>
+// Settings: one button in the header opens a menu with Device storage and backup, Edit accounts and categories, and Interface settings.
+(function () {
+    function el(id) { return document.getElementById(id); }
+    function icons() { try { if (window.lucide && lucide.createIcons) lucide.createIcons(); } catch (e) { } }
+    var ROWS = [
+        ['database-backup', 'Device storage and backup', 'Copy, download or restore your data', 'openBackupModal()'],
+        ['pencil', 'Edit accounts and categories', 'Rename, add, remove and reorder', 'openEditManager()'],
+        ['palette', 'Interface settings', 'Appearance and start animation', 'openInterfaceSettings()']
+    ];
+    window.openSettings = function () {
+        if (el('setMenu')) return;
+        var w = document.createElement('div'); w.id = 'setMenu';
+        w.className = 'fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-950/60';
+        w.innerHTML = '<div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">'
+            + '<div class="flex items-center justify-between mb-3"><h3 class="text-lg font-extrabold text-slate-900">Settings</h3>'
+            + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
+            + '<div class="space-y-2.5">' + ROWS.map(function (r) {
+                return '<button type="button" onclick="' + r[3] + '" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition active:scale-[0.99]">'
+                    + '<span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="' + r[0] + '" class="w-5 h-5"></i></span>'
+                    + '<span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900">' + r[1] + '</span><span class="block text-xs text-slate-500">' + r[2] + '</span></span>'
+                    + '<i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i></button>';
+            }).join('') + '</div></div>';
+        w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) window.setClose(); });
+        document.body.appendChild(w); icons();
+    };
+    window.setClose = function () { var w = el('setMenu'); if (w) w.remove(); };
+    window.openInterfaceSettings = function () {
+        if (el('ifaceView')) return;
+        var w = document.createElement('div'); w.id = 'ifaceView';
+        w.style.zIndex = '60';
+        w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
+        w.innerHTML = '<div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">'
+            + '<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-extrabold text-slate-900">Interface settings</h3>'
+            + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
+            + '<div id="ifaceBody" class="space-y-4"></div></div>';
+        w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) window.ifaceClose(); });
+        document.body.appendChild(w);
+        var b = el('ifaceBody');
+        if (window.themePicker) window.themePicker(b);
+        if (window.launchPicker) window.launchPicker(b);
+        icons();
+    };
+    window.ifaceClose = function () { var w = el('ifaceView'); if (w) w.remove(); };
+    window.setCloseAll = function () { window.ifaceClose(); window.setClose(); if (typeof closeBackupModal === 'function') closeBackupModal(); };
 })();
 </script>
 </body>
