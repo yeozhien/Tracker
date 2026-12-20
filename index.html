@@ -3614,7 +3614,7 @@
             }
             const a0 = d.accounts.find(x => x.id === cur), g0 = a0 && d.groups.find(x => x.id === a0.g);
             const pendG = sel._pend && (!g0 || g0.id !== sel._pend) ? d.groups.find(x => x.id === sel._pend) : null, showG = pendG || g0;
-            let face = '<span class="ph">Select account</span>';
+            let face = sel._orig && sel.value === '~' ? '<span style="color:#64748b">' + accEsc(sel._orig) + '</span>' : '<span class="ph">Select account</span>';
             if (pendG) face = '<span style="font-size:17px;width:22px;text-align:center">' + pendG.ico + '</span><span>' + accEsc(pendG.name) + ' \u203A</span>';
             else if (a0 && g0) { const f = lgPickFace(a0, g0); face = f.html; }
             const open = w._open;
@@ -4136,19 +4136,60 @@
             else EXPENSE_CATS.forEach(o => { if (o.sub) o.sub.forEach(x => out.push(o.n + ' \u203A ' + x.n)); else out.push(o.n); });
             return out;
         }
+        // Category / source picker for the transaction editor: same main -> pills style as when logging
+        function edPlain(ty, v) {
+            const L = ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS;
+            const parts = String(v || '').split(' \u203A ').map(x => x.replace(/^[^A-Za-z0-9]+/, '').trim()), m = L.find(o => o.n === parts[0]);
+            if (!m) return v || '';
+            if (parts[1]) { const ok = m.sub && m.sub.some(x => (ty === 'i' ? x : x.n) === parts[1]); return ok ? m.n + ' \u203A ' + parts[1] : m.n; }
+            return m.n;
+        }
+        function edEmoji(ty, v) {
+            const L = ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS, parts = String(v || '').split(' \u203A '), m = L.find(o => o.n === parts[0]); if (!m) return v;
+            let r = (m.i ? m.i + ' ' : '') + m.n;
+            if (parts[1] && m.sub) { const sb = m.sub.find(x => (ty === 'i' ? x : x.n) === parts[1]); if (sb) r += ' \u203A ' + (ty === 'i' ? '' : (sb.i ? sb.i + ' ' : '')) + parts[1]; }
+            return r;
+        }
+        function edCatPick(host, inp, ty, st) {
+            accInjectStyle();
+            const L = ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS, inc = ty === 'i';
+            const v = inp.value, par = v ? v.split(' \u203A ')[0] : '', ic = x => '<span style="font-size:17px;width:22px;text-align:center">' + (x || '') + '</span>';
+            const pend = st.exp && st.exp !== par ? L.find(o => o.n === st.exp) : null;
+            let face = '<span class="ph">Select ' + (inc ? 'source' : 'category') + '</span>';
+            if (pend) face = ic(pend.i) + '<span>' + accEsc(pend.n) + ' \u203A</span>';
+            else if (v) face = ic(inc ? lgSrcIco(v) : lgCatIco(v)) + '<span>' + accEsc(v) + '</span>';
+            let h = '<button type="button" class="lgp-btn">' + face + '<span class="car">' + (st.open ? '\u25B2' : '\u25BC') + '</span></button>';
+            if (st.open) {
+                h += '<div class="lgp-panel">';
+                L.forEach(o => { const on = st.exp === o.n || (!o.sub && o.n === v); h += '<button type="button" class="lgp-row' + (on ? ' sel' : '') + '" data-m="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span>' + (o.sub ? '<small style="color:#64748b">\u203A</small>' : '') + '</button>'; });
+                h += '</div>';
+            } else {
+                const cur = st.exp && L.find(o => o.n === st.exp);
+                if (cur && cur.sub) h += '<div class="lgp-pills' + (inc ? ' inc' : '') + '" style="background:none;border:0;padding:10px 2px 2px">' + cur.sub.map(sb => { const nm = inc ? sb : sb.n, val = cur.n + ' \u203A ' + nm; return '<button type="button" class="lgp-pill' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '">' + (!inc && sb.i ? '<span>' + sb.i + '</span>' : '') + accEsc(nm) + '</button>'; }).join('') + '</div>';
+            }
+            host.innerHTML = h;
+            const again = () => edCatPick(host, inp, ty, st);
+            host.querySelector('.lgp-btn').onclick = () => { st.open = !st.open; again(); };
+            host.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+                const n = b.getAttribute('data-m'), o = L.find(x => x.n === n); if (!o) return;
+                st.open = false;
+                if (o.sub) { st.exp = n; if (par !== n) inp.value = ''; again(); return; }
+                st.exp = null; inp.value = n; again();
+            }; });
+            host.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { inp.value = b.getAttribute('data-v'); again(); }; });
+        }
         function txbEdit(k) {
             const it = txbFind(k); if (!it) return;
             const old = document.getElementById('txEdit'); if (old) old.remove();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:12px 4px 4px', inp = 'width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:600;background:#fff;color:#0f172a';
             const hist = it.lid == null;
-            const dl = txbFlatCats(it.ty).map(c => '<option value="' + accEsc(c) + '">').join('');
             const w = document.createElement('div'); w.id = 'txEdit';
             w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">Edit ' + names[it.ty].toLowerCase() + '</b><button type="button" id="txeX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<label style="' + lbl + '">Date</label><input id="txeDate" type="date" style="' + inp + '" value="' + it.t.slice(0, 10) + '">'
                 + '<label style="' + lbl + '">Time</label><input id="txeTime" type="time" style="' + inp + '" value="' + it.t.slice(11, 16) + '">'
-                + (it.ty !== 't' ? '<label style="' + lbl + '">' + (it.ty === 'i' ? 'Source' : 'Category') + '</label><input id="txeCat" list="txeDl" autocomplete="off" style="' + inp + '" value="' + accEsc(hist ? it.raw : it.raw) + '"><datalist id="txeDl">' + dl + '</datalist>' : '')
+                + (it.ty !== 't' ? '<label style="' + lbl + '">' + (it.ty === 'i' ? 'Source' : 'Category') + '</label><div id="txeCatPk"></div><input id="txeCat" type="hidden">' : '')
                 + '<label style="' + lbl + '">' + (it.ty === 't' ? 'From account' : 'Account') + '</label><select id="txeAcc" style="' + inp + '">' + txbAccOptions(hist ? '' : it.accId, hist ? it.acc : '') + '</select>'
                 + (it.ty === 't' ? '<label style="' + lbl + '">To account</label><select id="txeTo" style="' + inp + '">' + txbAccOptions(hist ? '' : it.toId, hist ? it.to : '') + '</select>' : '')
                 + '<label style="' + lbl + '">Amount ($)</label><input id="txeAmt" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + it.amt + '">'
@@ -4156,6 +4197,9 @@
                 + '<button type="button" id="txeSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
             document.body.appendChild(w);
             const close = () => { w.remove(); };
+            const catIn = w.querySelector('#txeCat'), catSt = { open: false, exp: null }, catOrig = it.raw;
+            if (catIn) { catIn.value = edPlain(it.ty, it.raw); const pr = catIn.value.split(' \u203A ')[0], mo = (it.ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).find(o => o.n === pr); catSt.exp = mo && mo.sub ? pr : null; edCatPick(w.querySelector('#txeCatPk'), catIn, it.ty, catSt); }
+            [['#txeAcc', it.acc], ['#txeTo', it.to]].forEach(a => { const sl = w.querySelector(a[0]); if (sl) { if (hist) sl._orig = a[1]; lgPicker(sl); } });
             w.querySelector('#txeX').onclick = close;
             w.addEventListener('click', e => { if (e.target === w) close(); });
             w.querySelector('#txeSave').onclick = () => {
@@ -4163,7 +4207,9 @@
                 const amt = parseFloat(g('txeAmt')); if (!(amt > 0)) { showToast('Enter an amount'); return; }
                 if (!g('txeDate') || !g('txeTime')) { showToast('Enter date and time'); return; }
                 const t = g('txeDate') + 'T' + g('txeTime') + ':' + (it.t.slice(17, 19) || '00');
-                const cat = it.ty !== 't' ? g('txeCat').trim() : '';
+                let cat = it.ty !== 't' ? g('txeCat').trim() : '';
+                if (it.ty !== 't' && !cat) { const pk = w.querySelector('#txeCatPk'); if (pk) { pk.style.outline = '2px solid #e11d48'; pk.style.borderRadius = '12px'; } return; }
+                if (hist && it.ty !== 't' && cat !== catOrig && edPlain(it.ty, cat) === cat) cat = edEmoji(it.ty, cat);
                 if (it.ty === 't' && g('txeAcc') === g('txeTo') && g('txeAcc') !== '~') { showToast('Choose two different accounts'); return; }
                 const accSel = w.querySelector('#txeAcc'), toSel = w.querySelector('#txeTo');
                 const lab = sel => { if (!sel) return ''; if (sel.value === '~') return sel.options[sel.selectedIndex].text; const a = accLoad().accounts.find(x => x.id === sel.value); return a ? a.name + (a.last ? ' [' + a.last + ']' : '') : ''; };
