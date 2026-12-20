@@ -4152,12 +4152,15 @@
             scope = scope === 'y' ? 'y' : 'm';
             const mkY = getMonthKey(currentDate), yr = mkY.slice(0, 4), td = getTodayStr();
             const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
-            const map = {}; let tot = 0;
+            const map = {}, subs = {}; let tot = 0;
             const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n).concat(ty === 'i' ? ['Lottery/Mahjong Winnings'] : []));
             src.filter(it => it.ty === ty).forEach(it => {
                 let n = String(it.raw || '').split(' \u203A ')[0].replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Uncategorised';
                 if (!live.has(n)) return; // categories that are no longer in the lists are left out
                 map[n] = (map[n] || 0) + it.amt; tot += it.amt;
+                const sp = String(it.raw || '').split(' \u203A ');
+                const sn = sp.length > 1 ? sp.slice(1).join(' \u203A ').replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
+                (subs[n] = subs[n] || {})[sn] = ((subs[n] || {})[sn] || 0) + it.amt;
             });
             const rows = Object.keys(map).map(n => ({ n: n, v: map[n] })).sort((a, b) => b.v - a.v);
             const ico = n => { const o = (ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).find(x => x.n === n); return o && o.i ? o.i : ''; };
@@ -4171,10 +4174,17 @@
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + (ty === 'i' ? 'Income' : 'Expenses') + ' by category</b><div style="font-size:12px;font-weight:600;color:#64748b">' + accEsc(ml) + '</div></div><button type="button" id="txbX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + '<div style="margin-top:12px;display:flex;gap:4px;padding:3px;border-radius:12px;background:#e2e8f0">' + seg('m', 'This month') + seg('y', 'Year-to-date') + '</div>'
                 + '<div style="margin-top:12px;padding:10px 12px;border-radius:14px;background:' + col[0] + ';display:flex;justify-content:space-between;font-weight:800;color:' + col[1] + '"><span>Total</span><span>' + m$(tot) + '</span></div>'
-                + (rows.length ? rows.map(r => '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:#0f172a"><span>' + (ico(r.n) ? ico(r.n) + ' ' : '') + accEsc(r.n) + '</span><span style="font-variant-numeric:tabular-nums">' + m$(r.v) + '</span></div><div style="height:6px;border-radius:4px;background:#f1f5f9;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + (tot ? (r.v / tot * 100).toFixed(1) : 0) + '%;background:' + col[2] + '"></div></div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px">' + (tot ? (r.v / tot * 100).toFixed(1) : '0.0') + '%</div></div>').join('') : '<p style="text-align:center;color:#64748b;font-weight:600;margin-top:18px">No ' + (ty === 'i' ? 'income' : 'expenses') + ' this month</p>')
+                + (rows.length ? rows.map((r, ri) => {
+                    const sm = subs[r.n] || {}, sk = Object.keys(sm).sort((x, y) => sm[y] - sm[x]), has = sk.some(k => k);
+                    const pct = (tot ? (r.v / tot * 100).toFixed(1) : '0.0');
+                    const subIco = k => { try { const f = r.n + ' \u203A ' + k; return (ty === 'i' ? lgSrcIco(f) : lgCatIco(f)) || ''; } catch (e) { return ''; } };
+                    return '<div style="margin-top:12px"><div ' + (has ? 'data-tg="' + ri + '" role="button" style="cursor:pointer;' : 'style="') + 'display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:#0f172a"><span>' + (ico(r.n) ? ico(r.n) + ' ' : '') + accEsc(r.n) + (has ? ' <span data-ch="' + ri + '" style="display:inline-block;font-size:11px;color:#94a3b8;transition:transform .2s">\u25B6</span>' : '') + '</span><span style="font-variant-numeric:tabular-nums">' + m$(r.v) + '</span></div><div style="height:6px;border-radius:4px;background:#f1f5f9;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + col[2] + '"></div></div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px">' + pct + '%</div>'
+                        + (has ? '<div data-sub="' + ri + '" style="display:none;margin:6px 0 0 14px;padding-left:10px;border-left:3px solid ' + col[0] + '">' + sk.map(k => { const sp2 = (r.v ? (sm[k] / r.v * 100).toFixed(1) : '0.0'); return '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:#334155"><span>' + (subIco(k) ? subIco(k) + ' ' : '') + accEsc(k || 'No sub-category') + '</span><span style="font-variant-numeric:tabular-nums">' + m$(sm[k]) + '</span></div><div style="height:4px;border-radius:3px;background:#f1f5f9;margin-top:4px;overflow:hidden"><div style="height:100%;width:' + sp2 + '%;background:' + col[2] + ';opacity:.6"></div></div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:1px">' + sp2 + '% of ' + accEsc(r.n) + '</div></div>'; }).join('') + '</div>' : '') + '</div>';
+                }).join('') : '<p style="text-align:center;color:#64748b;font-weight:600;margin-top:18px">No ' + (ty === 'i' ? 'income' : 'expenses') + ' this month</p>')
                 + '</div>';
             document.body.appendChild(w);
             w.querySelector('#txbX').onclick = () => w.remove();
+            w.querySelectorAll('[data-tg]').forEach(h => { h.onclick = () => { const i = h.getAttribute('data-tg'), box = w.querySelector('[data-sub="' + i + '"]'), ch = w.querySelector('[data-ch="' + i + '"]'); const open = box.style.display === 'none'; box.style.display = open ? 'block' : 'none'; if (ch) ch.style.transform = open ? 'rotate(90deg)' : ''; }; });
             w.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => txbBreakdown(ty, b.getAttribute('data-sc')); });
             w.addEventListener('click', e => { if (e.target === w) w.remove(); });
         }
