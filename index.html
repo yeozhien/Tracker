@@ -7839,7 +7839,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             const topAddBtn = document.getElementById('topAddBtn');
             if (topAddBtn) {
                 topAddBtn.className = `px-3 py-2 rounded-xl ${theme.add} font-extrabold text-xs transition active:scale-95 flex items-center gap-1 shadow-sm`;
-                topAddBtn.classList.toggle('hidden', tabName === 'overview' || tabName === 'mcc');
+                topAddBtn.classList.add('hidden'); // logging now lives in the overview's circular buttons
             }
 
             document.querySelectorAll('.tab-nav-btn').forEach(btn => {
