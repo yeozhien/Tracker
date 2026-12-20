@@ -9841,7 +9841,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             var dt = new Date(b[1] + 'T00:00:00'), n = Math.round((dt - today()) / 864e5);
             if (isNaN(n) || n > 7) return;
             var when = n < 0 ? 'overdue by ' + (-n) + (n === -1 ? ' day' : ' days') : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : 'due in ' + n + ' days';
-            out.push({ n: n, urgent: n <= 1, t: a.name + ' bill ' + accMoney(b[0]) + ' ' + when });
+            out.push({ n: n, urgent: true, t: a.name + ' bill ' + accMoney(b[0]) + ' ' + when });
         });
         out.sort(function (x, y) { return x.n - y.n; });
         return out;
