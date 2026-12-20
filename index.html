@@ -3448,7 +3448,7 @@
             if (del) del.onclick = () => { if (confirm('Delete "' + a.name + '"?')) { d.accounts = d.accounts.filter(x => x.id !== a.id); accSave(); closeAccModal(); renderAccounts(); } };
         }
         try { accHide = !!localStorage.getItem('acc_hide'); } catch (e) { }
-        document.addEventListener('DOMContentLoaded', () => { let v = 'acc'; try { v = localStorage.getItem('ov_view') || 'acc'; } catch (e) { } setOverviewView(v); });
+        document.addEventListener('DOMContentLoaded', () => { setOverviewView('tx'); }); // the app always opens on Transactions
 
 
         // ==========================================
