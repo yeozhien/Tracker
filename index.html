@@ -3300,17 +3300,30 @@
             const rows = items.slice(page * per, page * per + per).map(it => {
                 const sign = it.ty === 'i' ? '+' : '';
                 const who = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : '';
-                return '<div class="txb-row txb-r-' + it.ty + '" style="touch-action:auto;margin-top:6px;border-radius:14px"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
+                return '<div class="txb-row txb-r-' + it.ty + '" data-k="' + (it.lid != null ? 'l' + it.lid : 'h' + it.hi) + '" style="touch-action:auto;margin-top:6px;border-radius:14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><span class="txb-time" style="width:62px">' + (+it.t.slice(8, 10)) + ' ' + mon[+it.t.slice(5, 7) - 1] + '<br>' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div>' + (who ? '<div class="txb-acc">' + who + '</div>' : '') + '</div><div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + '</div></div>';
             }).join('');
             const nb = 'border:0;border-radius:12px;padding:9px 18px;font-weight:800;font-size:13px;';
             const w = document.createElement('div'); w.id = 'accTx';
             w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 14px 20px">'
-                + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><div style="font-size:12px;font-weight:600;color:#64748b">' + items.length + ' transaction' + (items.length === 1 ? '' : 's') + '</div></div><button type="button" id="atX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + (a.last ? ' [' + accEsc(a.last) + ']' : '') + '</b><div style="font-size:12px;font-weight:600;color:#64748b">' + items.length + ' transaction' + (items.length === 1 ? '' : 's') + (items.length ? ' \u00b7 hold a row to edit' : '') + '</div></div><button type="button" id="atX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
                 + (rows || '<p style="text-align:center;color:#64748b;font-weight:600;margin:24px 0">No transactions for this account</p>')
                 + (pages > 1 ? '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><button type="button" id="atPrev" style="' + nb + 'background:' + (page > 0 ? '#0f172a;color:#fff' : '#e2e8f0;color:#94a3b8') + '">Previous</button><span style="font-size:12px;font-weight:700;color:#64748b">Page ' + (page + 1) + ' of ' + pages + '</span><button type="button" id="atNext" style="' + nb + 'background:' + (page < pages - 1 ? '#0f172a;color:#fff' : '#e2e8f0;color:#94a3b8') + '">Next</button></div>' : '')
                 + '</div>';
             document.body.appendChild(w);
+            window._accTxCur = { id: id, page: page };
+            // hold a row for half a second to edit it (same editor as the Transactions tab)
+            { let ht = null, hx = 0, hy = 0;
+                const cancel = () => { clearTimeout(ht); ht = null; };
+                w.addEventListener('contextmenu', e => { if (e.target.closest('.txb-row')) e.preventDefault(); });
+                w.addEventListener('pointerdown', e => {
+                    const row = e.target.closest('.txb-row'); if (!row || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                    hx = e.clientX; hy = e.clientY; cancel();
+                    ht = setTimeout(() => { ht = null; w._skip = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } txbEdit(row.getAttribute('data-k')); }, 500);
+                });
+                w.addEventListener('pointermove', e => { if (ht && (Math.abs(e.clientX - hx) > 8 || Math.abs(e.clientY - hy) > 8)) cancel(); });
+                w.addEventListener('pointerup', cancel); w.addEventListener('pointercancel', cancel); w.addEventListener('pointerleave', cancel);
+            }
             w.querySelector('#atX').onclick = () => w.remove();
             w.addEventListener('click', e => { if (e.target === w) w.remove(); });
             const pv = w.querySelector('#atPrev'), nx = w.querySelector('#atNext');
@@ -4067,6 +4080,7 @@
                     lgSave(); try { renderAccounts(); } catch (x) { } renderLedger();
                 }
                 close(); showToast('Transaction updated');
+                try { if (document.getElementById('accTx') && window._accTxCur) accTxList(window._accTxCur.id, window._accTxCur.page); } catch (x) { }
             };
         }
         function renderOverviewTab(monthKey) {
