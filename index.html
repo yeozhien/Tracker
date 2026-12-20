@@ -3088,7 +3088,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     }
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
-                    const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
+                    const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
                 html += '</div></div>';
