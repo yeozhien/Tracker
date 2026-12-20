@@ -10222,9 +10222,13 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         var seg = document.getElementById('ovSeg'); if (!seg) return;
         css();
         var el = document.getElementById('remTicker');
-        if (!el) { el = document.createElement('div'); el.id = 'remTicker'; seg.parentNode.insertBefore(el, seg); el.addEventListener('click', function () { var n = Date.now(); if (n - last < 380) { last = 0; remOpen(); } else last = n; }); }
+        if (!el) { el = document.createElement('div'); el.id = 'remTicker'; seg.parentNode.insertBefore(el, seg); (function () { var tm = null, sx = 0, sy = 0, stop = function () { clearTimeout(tm); tm = null; }; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none'; el.style.touchAction = 'manipulation';
+            el.addEventListener('pointerdown', function (e) { if (e.button) return; sx = e.clientX; sy = e.clientY; stop(); tm = setTimeout(function () { tm = null; try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) { } remOpen(); }, 500); });
+            el.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) stop(); });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, stop); });
+            el.addEventListener('contextmenu', function (e) { e.preventDefault(); }); })(); }
         var it = items();
-        if (!it.length) { clearTimeout(tw); shown = null; el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 double tap to add</span>'; return; }
+        if (!it.length) { clearTimeout(tw); shown = null; el.className = ''; el.innerHTML = '<span>\uD83D\uDD14</span><span class="rt" style="color:#a16207;font-weight:600">No reminders \u00b7 hold to add</span>'; return; }
         if (idx >= it.length) idx = 0;
         var c = it[idx];
         el.className = c.urgent ? 'urg' : '';
