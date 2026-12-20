@@ -362,6 +362,45 @@
         @keyframes mccPulse { 0%, 100% { background-color: #ecfdf5; } 50% { background-color: #86efac; } }
         .mcc-pulse { animation: mccPulse 1.6s ease-in-out infinite; }
     </style>
+<style id="dmCss">html.dm, html.dm body{background-color:#0b1220!important;color-scheme:dark}
+html.dm body{color:#e2e8f0!important}
+html.dm .bg-white{background-color:#162033!important}
+html.dm .bg-slate-50{background-color:#111a2b!important}
+html.dm .bg-slate-100{background-color:#1b2740!important}
+html.dm .bg-slate-200,html.dm .bg-slate-200\/80{background-color:#26344f!important}
+html.dm .bg-white\/90,html.dm .bg-white\/80,html.dm .bg-white\/70{background-color:rgba(22,32,51,.9)!important}
+html.dm .text-slate-900,html.dm .text-slate-800{color:#f1f5f9!important}
+html.dm .text-slate-700{color:#dbe4f0!important}
+html.dm .text-slate-600{color:#b6c3d6!important}
+html.dm .text-slate-500{color:#94a3b8!important}
+html.dm .text-slate-400{color:#7b8ba3!important}
+html.dm .border-slate-200,html.dm .border-slate-100,html.dm .border-slate-300,html.dm .border-slate-200\/80,html.dm .border-slate-200\/90,html.dm .border-slate-200\/70{border-color:#2a3a57!important}
+html.dm .divide-slate-100>*+*,html.dm .divide-slate-200>*+*{border-color:#2a3a57!important}
+html.dm .bg-emerald-50,html.dm .bg-green-50{background-color:rgba(16,185,129,.14)!important}
+html.dm .bg-rose-50,html.dm .bg-red-50,html.dm .bg-wine-50{background-color:rgba(244,63,94,.14)!important}
+html.dm .bg-amber-50,html.dm .bg-amber-100,html.dm .bg-amber-100\/90{background-color:rgba(245,158,11,.16)!important}
+html.dm .bg-sky-50,html.dm .bg-sky-100,html.dm .bg-blue-50{background-color:rgba(14,165,233,.15)!important}
+html.dm .bg-purple-50,html.dm .bg-purple-100,html.dm .bg-indigo-50{background-color:rgba(168,85,247,.15)!important}
+html.dm .bg-rose-100\/90,html.dm .bg-rose-100{background-color:rgba(244,63,94,.2)!important}
+html.dm .border-purple-200,html.dm .border-amber-200,html.dm .border-rose-200,html.dm .border-wine-200,html.dm .border-emerald-200,html.dm .border-sky-200,html.dm .border-teal-200{border-color:rgba(148,163,184,.28)!important}
+html.dm .text-emerald-700,html.dm .text-emerald-600{color:#34d399!important}
+html.dm .text-rose-700,html.dm .text-rose-600,html.dm .text-red-600{color:#fb7185!important}
+html.dm .text-amber-800,html.dm .text-amber-700,html.dm .text-amber-600{color:#fbbf24!important}
+html.dm .text-purple-700,html.dm .text-purple-600{color:#c4a1ff!important}
+html.dm .text-sky-700,html.dm .text-sky-600,html.dm .text-blue-700{color:#7dd3fc!important}
+html.dm .text-wine-700,html.dm .text-wine-600{color:#fb7185!important}
+html.dm input,html.dm select,html.dm textarea{background-color:#1b2740!important;color:#f1f5f9!important}
+html.dm .shadow-sm,html.dm .shadow-md,html.dm .shadow-lg{--tw-shadow-color:rgba(0,0,0,.4)}
+html.dm .tab-nav-btn{box-shadow:none}
+
+html.dm .txb-cat{color:#f1f5f9!important}
+html.dm .txb-time,html.dm .txb-acc,html.dm .txb-note{color:#94a3b8!important}
+html.dm .txb-sw+.txb-sw{border-top-color:#0b1220!important}
+html.dm .ac-chev{color:#94a3b8!important}
+html.dm .txb-ai{color:#34d399!important}html.dm .txb-ae{color:#fb7185!important}html.dm .txb-at{color:#a5b4fc!important}
+html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!important}
+</style>
+    <script>try{var __tp=localStorage.getItem('theme_pref')||'auto';if(__tp==='dark'||(__tp==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dm')}catch(e){}</script>
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-200 selection:text-slate-900">
 
@@ -11786,5 +11825,83 @@ var ANIM=[
 })();
 </script>
 
+<script>
+(function () {
+    var KEY = 'theme_pref', root = document.documentElement, on = false, ob = null, timer = null, orig = new WeakMap();
+    function pref() { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } }
+    function wantDark() { var p = pref(); if (p === 'dark') return true; if (p === 'light') return false; try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } }
+    function rgb(s) { var m = s.match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1] : null; }
+    function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, h = 0, s = 0, d = M - m; if (d) { s = l > .5 ? d / (2 - M - m) : d / (M + m); h = M == r ? (g - b) / d + (g < b ? 6 : 0) : M == g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+    function lum(c) { return (c[0] + c[1] + c[2]) / 3; }
+    function darkBg(c) { var h = hsl(c[0], c[1], c[2]); if (h[1] < .1) h[0] = 218; return 'hsl(' + Math.round(h[0]) + ',' + Math.round(Math.max(.28, Math.min(h[1], .5)) * 100) + '%,' + (h[1] < .15 ? '16' : '17') + '%)'; }
+    function save(e) { if (!orig.has(e)) orig.set(e, e.getAttribute('style')); }
+    function skip(e) { var t = e.tagName; return t === 'SCRIPT' || t === 'STYLE' || t === 'IMG' || t === 'CANVAS' || t === 'svg' || t === 'path' || t === 'BUTTON' && e.id === 'dmBtn' || !!e.closest('header, .lc-ov, #recapHost'); }
+    function surface(e) {
+        for (var n = e; n && n !== document.body; n = n.parentElement) {
+            var s = getComputedStyle(n), gi = s.backgroundImage;
+            if (gi && gi.indexOf('gradient') > -1 && !n.hasAttribute('data-dm')) return 255;
+            var c = rgb(s.backgroundColor); if (c && c[3] > .5) return lum(c);
+        }
+        return 20;
+    }
+    function one(e) {
+        if (e.nodeType !== 1 || skip(e) || e.hasAttribute('data-dm')) return;
+        var s = getComputedStyle(e), c = rgb(s.backgroundColor), gi = s.backgroundImage, ch = false, i;
+        if (gi && gi.indexOf('gradient') > -1) {
+            var m = gi.match(/rgba?\([^)]*\)/), g = m && rgb(m[0]);
+            if (g && lum(g) > 200 && g[3] > .5) { save(e); e.style.setProperty('background-image', 'none', 'important'); e.style.setProperty('background-color', darkBg(g), 'important'); ch = true; }
+        } else if (c && c[3] > .4 && lum(c) > 200) { save(e); e.style.setProperty('background-color', darkBg(c), 'important'); ch = true; }
+        ['Top', 'Right', 'Bottom', 'Left'].forEach(function (sd) {
+            if (parseFloat(s['border' + sd + 'Width']) > 0) { var bc = rgb(s['border' + sd + 'Color']); if (bc && bc[3] > .3 && lum(bc) > 195) { save(e); e.style.setProperty('border-' + sd.toLowerCase() + '-color', 'rgba(148,163,184,.22)', 'important'); ch = true; } }
+        });
+        var has = false; for (i = 0; i < e.childNodes.length; i++) { if (e.childNodes[i].nodeType === 3 && e.childNodes[i].nodeValue.trim()) { has = true; break; } }
+        if (has) {
+            var tc = rgb(s.color);
+            if (tc) { var h = hsl(tc[0], tc[1], tc[2]); if (h[2] < .5 && surface(e) < 110) { var l = h[2] < .25 ? .92 : Math.min(.72, Math.max(.6, 1 - h[2] + .1)), ss = h[2] < .25 ? Math.min(h[1], .15) : h[1]; save(e); e.style.setProperty('color', 'hsl(' + Math.round(h[0]) + ',' + Math.round(ss * 100) + '%,' + Math.round(l * 100) + '%)', 'important'); ch = true; } }
+        }
+        if (ch) e.setAttribute('data-dm', '1');
+    }
+    function tree(n) { if (n.nodeType !== 1) return; one(n); var a = n.getElementsByTagName('*'); for (var i = 0; i < a.length; i++) one(a[i]); }
+    function full() { if (on && document.body) tree(document.body); }
+    function restore(e) { if (!e.hasAttribute('data-dm')) return; var o = orig.get(e); if (o == null) e.removeAttribute('style'); else e.setAttribute('style', o); orig.delete(e); e.removeAttribute('data-dm'); }
+    function later() { clearTimeout(timer); timer = setTimeout(full, 120); }
+    function watch() {
+        if (ob || !window.MutationObserver) return;
+        ob = new MutationObserver(function (list) {
+            if (!on) return;
+            ob.disconnect();
+            list.forEach(function (r) {
+                if (r.type === 'attributes') { restore(r.target); one(r.target); }
+                else r.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.id !== 'dmBtn') tree(n); else if (n.nodeType === 3 && n.parentElement) { var p = n.parentElement; restore(p); one(p); } });
+                if (r.type === 'childList' && r.target.nodeType === 1 && r.target.tagName === 'HEAD') later();
+            });
+            ob.observe(document.documentElement, OPT);
+        });
+        ob.observe(document.documentElement, OPT);
+    }
+    var OPT = { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] };
+    function apply() {
+        var d = wantDark(); if (d === on && (d || !document.querySelector('[data-dm]'))) return;
+        on = d; root.classList.toggle('dm', d);
+        var tm = document.querySelector('meta[name="theme-color"]'); if (tm) { if (!tm.dataset.o) tm.dataset.o = tm.content; tm.content = d ? '#0b1220' : tm.dataset.o; }
+        if (d) { watch(); full(); setTimeout(full, 400); setTimeout(full, 1500); }
+        else { document.querySelectorAll('[data-dm]').forEach(restore); }
+    }
+    window.themeApply = apply;
+    try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) { }
+    function picker() {
+        var host = document.querySelector('#backupModal .space-y-3'); if (!host || document.getElementById('themeSel')) return;
+        var d = document.createElement('div'); d.className = 'pt-2 border-t border-slate-200';
+        d.innerHTML = '<label class="block text-xs font-bold text-slate-600 mb-1.5" for="themeSel">Appearance</label><select id="themeSel" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl outline-none"><option value="auto">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select>';
+        var ls = document.getElementById('launchSel'), at = ls ? ls.closest('.pt-2') : null;
+        if (!at) { var rs = host.querySelector('#restoreInput'); at = rs ? rs.closest('.pt-2') : null; }
+        host.insertBefore(d, at || null);
+        var sel = document.getElementById('themeSel'); sel.value = pref();
+        sel.onchange = function () { try { localStorage.setItem(KEY, sel.value); } catch (e) { } apply(); };
+    }
+    picker();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
 </body>
 </html>
