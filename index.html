@@ -1274,7 +1274,7 @@
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Category</label>
                     <input id="lgExpCat" type="hidden"><div id="lgExpCatPk"></div>
-                    <button type="button" id="lgCatSplitBtn" onclick="lgCatSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#0d9488">Split Category</button>
+                    <button type="button" id="lgCatSplitBtn" onclick="lgCatSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#0d9488;transition:all .15s">Split Category</button>
                     <div id="lgCat2" class="space-y-2"></div>
                 </section>
             <section class="space-y-2">
@@ -1314,7 +1314,7 @@
                 <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2" id="lgSplitSec">
-                <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#0d9488">Split Transaction</button>
+                <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#4f46e5;transition:all .15s">Split Transaction</button>
                 <div id="lgSplitBox" class="hidden space-y-2">
                     <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
                     <div id="lgSplRows" class="space-y-2"></div>
@@ -2988,6 +2988,7 @@
             .lgp-row{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700;color:#0f172a;cursor:pointer;width:100%;background:#fff;text-align:left;border-left:0;border-right:0;border-top:0}
             .lgp-pills{display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 12px;background:#fff1f2;border-bottom:1px solid #f1f5f9}.lgp-pill{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid #fecdd3;background:#fff;color:#0f172a;font-size:13px;font-weight:700}.lgp-pill:active{transform:scale(.96)}.lgp-pill.sel{background:#e11d48;border-color:#e11d48;color:#fff}
             .lgp-pills.inc .lgp-pill{border-color:#a7f3d0}.lgp-pills.inc .lgp-pill.sel{background:#059669;border-color:#059669}.lgp-pills.acc .lgp-pill{border-color:#cbd5e1}.lgp-pills.acc .lgp-pill.sel{background:#0f172a;border-color:#0f172a}
+            #lgSplitBtn.spl-on,#lgCatSplitBtn.spl-on{filter:saturate(.45) brightness(.88);box-shadow:inset 0 3px 8px rgba(0,0,0,.32);transform:translateY(1px)}
             .lgp-row:active{background:#f8fafc}.lgp-row.sel{background:#f1f5f9}
             .lgp-row small{margin-left:auto;font-size:11px;font-weight:700;white-space:nowrap}
             .lgp-card{border-left:5px solid var(--c)!important;padding-left:10px}
@@ -3866,7 +3867,7 @@
         function lgCat2Bad() { return lgCat2On && !lgCat2Val(); }
         function lgCat2Render(fresh) {
             const box = document.getElementById('lgCat2'); if (!box) return;
-            const bt = document.getElementById('lgCatSplitBtn'); if (bt) { bt.style.background = lgCat2On ? '#0f766e' : '#0d9488'; bt.textContent = lgCat2On ? 'Split Category (on)' : 'Split Category'; }
+            const bt = document.getElementById('lgCatSplitBtn'); if (bt) bt.classList.toggle('spl-on', !!lgCat2On);
             if (!lgCat2On) { box.innerHTML = ''; lgSplitUpdate(); return; }
             if (fresh || !document.getElementById('lgCat2Val')) {
                 box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">Amount for the second category</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input id="lgCat2Amt" type="number" inputmode="decimal" min="0" step="0.01" style="width:100%;border:0;outline:0;padding:9px 0;font-size:14px;font-weight:700;background:transparent"></div></div><input type="hidden" id="lgCat2Val"><div id="lgCat2Pk"></div><p id="lgCat2Sum" style="font-size:12px;font-weight:800;color:#334155;padding:2px 4px"></p>';
@@ -3903,6 +3904,7 @@
         function lgSplitToggle() {
             const b = document.getElementById('lgSplitBox'); if (!b) return;
             const open = b.classList.toggle('hidden') === false;
+            const sbt = document.getElementById('lgSplitBtn'); if (sbt) sbt.classList.toggle('spl-on', open);
             if (!open) lgSplSel = [];
             lgSplitRender();
         }
@@ -3924,6 +3926,7 @@
         function lgSplitReset() {
             lgSplSel = []; lgCat2On = false; lgCat2Open = false; lgCat2Exp = null;
             const b = document.getElementById('lgSplitBox'); if (b) b.classList.add('hidden');
+            const sbt = document.getElementById('lgSplitBtn'); if (sbt) sbt.classList.remove('spl-on');
             lgSplitRender(); lgCat2Render(true);
         }
         // records the expense (your share) plus one transfer per person; returns the ledger ids
