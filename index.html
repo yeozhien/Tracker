@@ -11,7 +11,7 @@
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#059669">
@@ -306,7 +306,7 @@
             position: relative;
             overflow: hidden;
             border-radius: 1rem;
-            touch-action: pan-y;
+            touch-action: pan-y pinch-zoom;
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
@@ -357,7 +357,7 @@
 <body class="text-slate-800 antialiased selection:bg-amber-200 selection:text-slate-900">
 
     <!-- App Container -->
-    <div class="w-full max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-28">
+    <div class="w-full max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-6" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)">
         
         <!-- Top Header & Dashboard Card -->
         <header class="bg-slate-900 text-white rounded-b-3xl pt-safe pb-6 px-4 sm:px-5 shadow-lg relative overflow-hidden">
@@ -3958,7 +3958,7 @@
             .txb-head span.f{font-size:12px;opacity:.7;font-weight:600}
             .txb-sw{position:relative;overflow:hidden;background:#fff}.txb-sw+.txb-sw{border-top:2px solid #fff}.txb-grp{position:relative;margin:0;background:#fff}.txb-grp::after{content:'';position:absolute;inset:0;border:3px solid #facc15;pointer-events:none;z-index:3}.txb-grp+.txb-sw,.txb-sw+.txb-grp{border-top:2px solid #fff}
             .txb-del{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#e11d48;color:#fff;font-weight:800;font-size:13px}
-            .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s}
+            .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s}
             .txb-row.drag{transition:none}
             .txb-r-e{background:#ffe4e6}.txb-r-i{background:#d1fae5}.txb-r-t{background:#e0e7ff}
             .txb-time{font-size:12px;font-weight:800;color:#64748b;width:38px;flex:none;padding-top:2px;font-variant-numeric:tabular-nums}
