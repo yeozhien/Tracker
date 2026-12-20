@@ -242,12 +242,20 @@
                 } catch (e) { m.style.color = '#dc2626'; m.textContent = 'That is not valid copied data.'; }
             };
         }
-        document.addEventListener('DOMContentLoaded', function () {
-            var b = document.createElement('button');
-            b.textContent = '\u21C5'; b.title = 'Transfer data'; b.setAttribute('aria-label', 'Transfer data');
-            b.style.cssText = 'position:fixed;right:18px;top:calc(env(safe-area-inset-top,0px) + 1px);z-index:9998;width:18px;height:18px;border-radius:9px;border:0;background:rgba(15,23,42,.18);color:#334155;font-size:11px;line-height:18px;padding:0';
-            b.onclick = openTransfer; document.body.appendChild(b);
-        });
+        // Used by "Device Storage & Backup": everything the app keeps (accounts, transactions, trackers, categories, reminders) as one block of text, and the way back in
+        window.trPayload = function () {
+            var keys = {};
+            for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (isSynced(k)) keys[k] = ls.getItem(k); }
+            return JSON.stringify({ app: 'cashback-miles-tracker', exported: new Date().toISOString(), keys: keys });
+        };
+        window.trRestore = function (text) {
+            var d = JSON.parse(String(text).trim());
+            if (!d || !d.keys) throw new Error('not a full backup');
+            var n = 0;
+            Object.keys(d.keys).forEach(function (k) { if (isSynced(k) && typeof d.keys[k] === 'string') { ls.setItem(k, d.keys[k]); n++; } });
+            setTimeout(function () { location.reload(); }, 1200);
+            return n;
+        };
 
         function start() {
             if (!window.supabase || SB_URL.indexOf('YOUR_') === 0) { setStatus('off', 'Saved on this device only'); return; }
@@ -1720,7 +1728,7 @@
                 </button>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                Your <strong>Cashback</strong>, <strong>XL Rewards</strong>, <strong>KF UOB</strong>, <strong>HSBC</strong>, and <strong>Airline Miles</strong> data are saved automatically on this device. Export a backup below to keep a copy or transfer to another phone.
+                Everything you enter (accounts, transactions, card trackers, categories and reminders) is saved automatically on this device. Copy it all to move it between the Claude version and the website, or keep it as a backup.
             </p>
 
             <div class="space-y-3">
@@ -1735,12 +1743,13 @@
                 </button>
 
                 <div class="pt-2 border-t border-slate-200">
-                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Restore from Backup Text:</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Restore from Backup Text (replaces the data saved here):</label>
                     <textarea id="restoreInput" rows="2" placeholder="Paste your backup code here..."
                         class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:border-amber-400 outline-none mb-2"></textarea>
                     <button onclick="restoreBackupData()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition">
                         Restore Data
                     </button>
+                    <p id="restoreMsg" class="text-xs font-semibold mt-2" style="min-height:1em"></p>
                 </div>
             </div>
         </div>
@@ -9439,6 +9448,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function getBackupPayloadString() {
+            if (window.trPayload) return window.trPayload();
             return JSON.stringify({
                 version: 5,
                 exportedAt: new Date().toISOString(),
@@ -9500,10 +9510,16 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
         function restoreBackupData() {
             const raw = document.getElementById('restoreInput').value.trim();
+            const msg = document.getElementById('restoreMsg');
+            const say = (t, ok) => { if (msg) { msg.textContent = t; msg.style.color = ok ? '#059669' : '#dc2626'; } };
             if (!raw) {
-                showToast('Paste a backup code first');
+                say('Paste your backup text first.', false);
                 return;
             }
+            try {
+                const full = JSON.parse(raw);
+                if (full && full.keys && window.trRestore) { const n = window.trRestore(raw); say('Restored ' + n + ' items. Reloading\u2026', true); return; }
+            } catch (e) { }
             try {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed)) {
@@ -9566,9 +9582,9 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 document.getElementById('restoreInput').value = '';
                 closeBackupModal();
                 renderApp();
-                showToast('Data restored successfully');
+                showToast('Data restored successfully'); say('Data restored.', true);
             } catch (e) {
-                showToast('Invalid backup data format');
+                showToast('Invalid backup data format'); say('That is not valid backup text.', false);
             }
         }
 
