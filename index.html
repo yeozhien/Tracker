@@ -10262,8 +10262,24 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         out.sort(function (x, y) { return x.n - y.n; });
         return out;
     }
+    // vouchers and loyalty points expiring within a month
+    function vouchers() {
+        var out = [], o = {}; try { o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; } catch (e) { }
+        var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        ['mall', 'rest', 'loy'].forEach(function (k) {
+            (Array.isArray(o[k]) ? o[k] : []).forEach(function (x) {
+                if (!x || !x.n || !x.d) return;
+                var dt = new Date(x.d + 'T00:00:00'), n = Math.round((dt - today()) / 864e5);
+                if (isNaN(n) || n < 0 || n > 30) return;
+                out.push({ n: n, urgent: n <= 7, t: x.n + '\nExpiring ' + ('0' + dt.getDate()).slice(-2) + ' ' + M[dt.getMonth()] });
+            });
+        });
+        out.sort(function (x, y) { return x.n - y.n; });
+        return out;
+    }
     function items() {
         var o = bills().map(function (b) { return { t: b.t, ico: '\uD83D\uDCB3', urgent: b.urgent }; });
+        vouchers().forEach(function (v) { o.push({ t: v.t, ico: '\uD83C\uDF9F\uFE0F', urgent: v.urgent }); });
         load().forEach(function (r) { if (r && r.t) o.push({ t: r.t, ico: '\uD83D\uDD14' }); });
         return o;
     }
