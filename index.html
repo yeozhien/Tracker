@@ -11671,25 +11671,35 @@ var ANIM=[
             + '.lc-logo{position:absolute;left:calc(50% - 60px);top:calc(50% - 130px);width:120px;height:120px;border-radius:28px;overflow:hidden;box-shadow:0 18px 36px rgba(0,0,0,.5);transform-origin:0 0;animation:lcpop .3s .05s both,lcb .4s 1.95s ease-out}'
             + '.lc-logo img{position:absolute;inset:0;width:100%;height:100%;display:block}'
             + '.lc-logo img.g{filter:grayscale(1) brightness(.35) contrast(.9)}'
-            + '.lc-logo img.cl{clip-path:inset(100% 0 0 0);animation:lcfl 1.8s .1s cubic-bezier(.35,.1,.3,1) forwards}'
-            + '@keyframes lcfl{to{clip-path:inset(0 0 0 0)}}@keyframes lcpop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}@keyframes lcb{0%{transform:none}40%{transform:scale(1.12)}100%{transform:none}}'
+            + '.lc-logo .fw{position:absolute;inset:0;overflow:hidden;transform:translateY(100%);will-change:transform;animation:lcfw 1.8s .1s cubic-bezier(.35,.1,.3,1) forwards}'
+            + '.lc-logo img.cl{transform:translateY(-100%);will-change:transform;animation:lcfi 1.8s .1s cubic-bezier(.35,.1,.3,1) forwards}'
+            + '@keyframes lcfw{to{transform:none}}@keyframes lcfi{to{transform:none}}@keyframes lcpop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}@keyframes lcb{0%{transform:none}40%{transform:scale(1.12)}100%{transform:none}}'
             + '.lc-mm{position:absolute;left:0;right:0;top:calc(50% + 30px);text-align:center;font-size:30px;font-weight:900;letter-spacing:-.02em;color:#10b981;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;transform-origin:0 0;animation:lcin .3s .1s forwards}'
             + '@keyframes lcin{to{opacity:1}}'
             + '.lc-mm b{display:inline-block;text-align:center;font-weight:900}.lc-mm b.dg{width:.6em}.lc-mm b.ok{color:#f8fafc;width:auto}'
-            + '.lc-go .lc-logo,.lc-go .lc-logo img.cl{animation:none!important}.lc-go .lc-logo img.cl{clip-path:inset(0 0 0 0)}.lc-go .lc-mm{animation:none;opacity:1}';
+            + '.lc-go .lc-logo,.lc-go .lc-logo .fw,.lc-go .lc-logo img.cl{animation:none!important}.lc-go .lc-logo .fw,.lc-go .lc-logo img.cl{transform:none}.lc-go .lc-mm{animation:none;opacity:1}';
         document.head.appendChild(s);
     }
     function morph(e, done) {
         var id = run, t0 = performance.now() + 100, tg = 'Money Manager', PU = [0, 2, 6, 10], CT = 1050;
-        var C = function (c, ok) { return '<b class="' + (ok ? 'ok' : /\d/.test(c) ? 'dg' : '') + '">' + (c === ' ' ? '&nbsp;' : c) + '</b>'; };
+        var cells = [];
+        var put = function (arr) {
+            while (cells.length < arr.length) { var b = document.createElement('b'); b.appendChild(document.createTextNode('')); e.appendChild(b); cells.push(b); }
+            while (cells.length > arr.length) e.removeChild(cells.pop());
+            for (var j = 0; j < arr.length; j++) {
+                var c = arr[j][0], ok = arr[j][1], tx = c === ' ' ? '\u00a0' : c, cl = ok ? 'ok' : /\d/.test(c) ? 'dg' : '';
+                if (cells[j].firstChild.nodeValue !== tx) cells[j].firstChild.nodeValue = tx;
+                if (cells[j].className !== cl) cells[j].className = cl;
+            }
+        };
         var nf = function (v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
         (function f(n) {
             if (id !== run) return;
-            var el = n - t0, h = '', i;
-            if (el < CT) { var k = Math.max(0, el / CT), s = nf(1234567.89 * (1 - Math.pow(1 - k, 3))); for (i = 0; i < s.length; i++) h += C(s[i], 0); e.innerHTML = h; requestAnimationFrame(f); return; }
-            var ok = true;
-            for (i = 0; i < 13; i++) { if (el >= CT + i * 55) h += C(tg[i], 1); else { ok = false; h += C(PU.indexOf(i) >= 0 ? '$,,.'[PU.indexOf(i)] : String(Math.floor(Math.random() * 10)), 0); } }
-            e.innerHTML = h; if (!ok) requestAnimationFrame(f); else done();
+            var el = n - t0, h, i;
+            if (el < CT) { var k = Math.max(0, el / CT), s = nf(1234567.89 * (1 - Math.pow(1 - k, 3))); h = []; for (i = 0; i < s.length; i++) h.push([s[i], 0]); put(h); requestAnimationFrame(f); return; }
+            var ok = true; h = [];
+            for (i = 0; i < 13; i++) { if (el >= CT + i * 55) h.push([tg[i], 1]); else { ok = false; h.push([PU.indexOf(i) >= 0 ? '$,,.'[PU.indexOf(i)] : String(Math.floor(Math.random() * 10)), 0]); } }
+            put(h); if (!ok) requestAnimationFrame(f); else done();
         })(performance.now());
     }
     function an(el, kf, o) { try { var a = el.animate(kf, o); anims.push(a); return a; } catch (e) { return null; } }
@@ -11790,10 +11800,10 @@ var ANIM=[
         if (busy) return; busy = true; window.__launchBusy = true; css(); run++;
         v = +v; if (!(v >= 0 && v < NAMES.length)) v = 0;
         ov = document.createElement('div'); ov.className = 'lc-ov';
-        ov.innerHTML = '<div class="lc-bg"></div><div class="lc-logo"><img class="g" src="' + PIG + '" alt=""><img class="cl" src="' + PIG + '" alt=""></div><div class="lc-mm"></div>';
+        ov.innerHTML = '<div class="lc-bg"></div><div class="lc-logo"><img class="g" src="' + PIG + '" alt=""><div class="fw"><img class="cl" src="' + PIG + '" alt=""></div></div><div class="lc-mm"></div>';
         document.body.appendChild(ov);
         ov.addEventListener('pointerdown', function () { cleanup(); }); // a tap skips it
-        morph(ov.querySelector('.lc-mm'), function () { at(100, function () { try { transition(v); } catch (e) { console.error(e); cleanup(); } }); });
+        morph(ov.querySelector('.lc-mm'), function () { at(100, function () { try { if (window.themeFull) window.themeFull(); transition(v); } catch (e) { console.error(e); cleanup(); } }); });
     }
     window.launchPlay = play;
     // picker in Backup & Settings
@@ -11864,11 +11874,12 @@ var ANIM=[
     function tree(n) { if (n.nodeType !== 1) return; one(n); var a = n.getElementsByTagName('*'); for (var i = 0; i < a.length; i++) one(a[i]); }
     function full() { if (on && document.body) tree(document.body); }
     function restore(e) { if (!e.hasAttribute('data-dm')) return; var o = orig.get(e); if (o == null) e.removeAttribute('style'); else e.setAttribute('style', o); orig.delete(e); e.removeAttribute('data-dm'); }
-    function later() { clearTimeout(timer); timer = setTimeout(full, 120); }
+    function idle(fn) { if (window.__launchBusy) { setTimeout(function () { idle(fn); }, 300); } else fn(); }
+    function later() { clearTimeout(timer); timer = setTimeout(function () { idle(full); }, 120); }
     function watch() {
         if (ob || !window.MutationObserver) return;
         ob = new MutationObserver(function (list) {
-            if (!on) return;
+            if (!on || window.__launchBusy) return;
             ob.disconnect();
             list.forEach(function (r) {
                 if (r.type === 'attributes') { restore(r.target); one(r.target); }
@@ -11884,10 +11895,14 @@ var ANIM=[
         var d = wantDark(); if (d === on && (d || !document.querySelector('[data-dm]'))) return;
         on = d; root.classList.toggle('dm', d);
         var tm = document.querySelector('meta[name="theme-color"]'); if (tm) { if (!tm.dataset.o) tm.dataset.o = tm.content; tm.content = d ? '#0b1220' : tm.dataset.o; }
-        if (d) { watch(); full(); setTimeout(full, 400); setTimeout(full, 1500); }
+        if (d) { watch(); if (window.__launchBusy) setTimeout(chunked, 500); else full(); setTimeout(function () { idle(full); }, 1500); }
         else { document.querySelectorAll('[data-dm]').forEach(restore); }
     }
-    window.themeApply = apply;
+    window.themeApply = apply; var Q = null;
+    function slice(ms) { if (!Q) return; var t0 = performance.now(); while (Q.i < Q.a.length) { one(Q.a[Q.i++]); if (ms && performance.now() - t0 > ms) return; } Q = null; }
+    function chunked() { Q = { a: [].slice.call(document.body.getElementsByTagName('*')), i: 0 }; (function f() { if (!Q) return; slice(4); if (Q) requestAnimationFrame(f); })(); }
+    window.themeFull = function () { if (!on) return; if (Q) slice(0); else full(); };
+    window.themeWarm = function () { if (on && !Q) chunked(); };
     try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) { }
     function picker() {
         var host = document.querySelector('#backupModal .space-y-3'); if (!host || document.getElementById('themeSel')) return;
