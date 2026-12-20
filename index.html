@@ -3766,6 +3766,24 @@
         function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
         function lgRemove(id) { const gone = lgLoad().find(e => e.id === id); if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
+        // 5 seconds after the animation ends, a logged transaction takes you back to the Transactions page (unless you are in the middle of something)
+        let lgTxTimer = null;
+        function lgBackToTx() {
+            clearTimeout(lgTxTimer);
+            (function wait() {
+                if (document.querySelector('#payDayFx,#incFx,#expFx')) { lgTxTimer = setTimeout(wait, 300); return; }
+                lgTxTimer = setTimeout(function () {
+                    try {
+                        const busy = document.querySelector('#mccModal:not(.hidden),#accModal,#tripView,#qxPop,#addModal:not(.hidden),#backupModal:not(.hidden)');
+                        const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+                        if (busy || typing) return;
+                        const tv = document.getElementById('txView');
+                        if (activeMainTab === 'overview' && tv && !tv.classList.contains('hidden')) return;
+                        switchMainTab('overview'); setOverviewView('tx'); window.scrollTo(0, 0);
+                    } catch (e) { }
+                }, 5000);
+            })();
+        }
         function lgSaveIncome() {
             const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
             if (!src) { showToast('Select a source'); return; }
@@ -3777,6 +3795,7 @@
             actToast([['Income', actM(amt) + ' to ' + lgAccName(acc) + ' (' + src.split(' \u203A ')[0] + ')']]);
             if (src.split(' \u203A ')[0] === 'Salary') { try { payDay(Math.round(amt * 100) / 100); } catch (e) { console.error(e); } }
             else { try { incomeFx(src, amt); } catch (e) { console.error(e); } }
+            lgBackToTx();
         }
         // SimplyGo fares held as pending, then cleared by one mass deduction charged to the card (since = only entries after this time are tracked)
         const SG_CFG = [
@@ -3824,12 +3843,14 @@
                 lgAdd({ id: tid + 1, type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note, inst: 1, kfTx: tid, trk: sgc.trk });
                 renderApp();
                 closeMccModal(); showToast('SimplyGo charge of $' + a2.toFixed(2) + ' moved to ' + lgAccName(to));
+                lgBackToTx();
                 actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' confirmed'], ['Tracker', actM(a2) + ' logged as ' + (sgc.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(to)]]);
                 return;
             }
             lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note });
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
             actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]]);
+            lgBackToTx();
         }
         // Expense: only the card trackers need merchant / MCC / the card comparison
         const LG_TRACKER = { a7: 'Maybank F&F', a8: 'Maybank XL', a9: 'HSBC Revolution', a10: 'KrisFlyer UOB', a5: 'Chocolate Visa' };
@@ -3859,13 +3880,14 @@
                 if (!ctx || !(ctx.spend > 0) || !ctx.cats[card]) { showToast('Enter a merchant or MCC first'); return; }
                 const bef = accVal(acc);
                 if (!(mccLoggedSig[card] && mccLoggedSig[card].sig === ctx.sig)) logMccTransaction(card);
-                closeMccModal(); lgAnimateAcc(acc, bef); if (fxPick) { try { expenseFx(fxPick[0], fxPick[1]); } catch (e) { } } return;
+                closeMccModal(); lgAnimateAcc(acc, bef); if (fxPick) { try { expenseFx(fxPick[0], fxPick[1]); } catch (e) { } } lgBackToTx(); return;
             }
             const bef = accVal(acc), spSaved = actSplitRows(amt), nAcc = 1 + lgAccXVals().length;
             lgAddSplit(document.getElementById('lgExpNote').value.trim(), Date.now());
             closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
             actToast([['Expense', actM(amt) + ' using ' + (nAcc > 1 ? nAcc + ' accounts' : lgAccName(acc))]].concat(spSaved));
             if (fxPick) { try { expenseFx(fxPick[0], fxPick[1]); } catch (e) { } }
+            lgBackToTx();
         }
 
         // Split an expense: the full amount goes on the account / card tracker, the others' shares move to their "owe me" accounts
