@@ -4049,8 +4049,10 @@
             const mkY = getMonthKey(currentDate), yr = mkY.slice(0, 4), td = getTodayStr();
             const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
             const map = {}; let tot = 0;
+            const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n));
             src.filter(it => it.ty === ty).forEach(it => {
                 let n = String(it.raw || '').split(' \u203A ')[0].replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Uncategorised';
+                if (!live.has(n)) return; // categories that are no longer in the lists are left out
                 map[n] = (map[n] || 0) + it.amt; tot += it.amt;
             });
             const rows = Object.keys(map).map(n => ({ n: n, v: map[n] })).sort((a, b) => b.v - a.v);
