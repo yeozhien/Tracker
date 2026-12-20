@@ -1,6 +1,6 @@
 {
-  "name": "Cashback and Miles Tracker",
-  "short_name": "Cashback Tracker",
+  "name": "Money Manager",
+  "short_name": "Money Manager",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
