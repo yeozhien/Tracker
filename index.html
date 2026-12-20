@@ -3010,7 +3010,7 @@
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
-                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
+                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
@@ -3030,7 +3030,6 @@
                 });
                 html += '</div></div>';
             });
-            try { const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'); if (lv) { const t = new Date(lv.t); html += '<p style="text-align:center;font-size:11px;font-weight:600;color:#94a3b8;margin:10px 0 2px">Exchange rates updated ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ', refreshed hourly</p>'; } } catch (e) { }
             box.innerHTML = html;
         }
         function accToggleGroup(id) { const g = accLoad().groups.find(x => x.id === id); if (!g) return; g.open = g.open ? 0 : 1; accSave(); renderAccounts(); }
@@ -3122,6 +3121,11 @@
             return tryAt(0);
         }
         // the refresh button next to "Foreign Currencies": fetches the latest rates right away
+        function fxUpdLabel() {
+            try { const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'); if (!lv) return ''; const t = new Date(lv.t);
+                return '<span id="fxUpd" style="flex:none;font-size:11.5px;font-weight:700;color:#64748b;margin-right:8px;font-variant-numeric:tabular-nums">Updated ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '</span>';
+            } catch (e) { return ''; }
+        }
         function fxRefresh() {
             if (!document.getElementById('fxSpinStyle')) {
                 const st = document.createElement('style'); st.id = 'fxSpinStyle';
