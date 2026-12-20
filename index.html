@@ -4177,7 +4177,7 @@
                 + (rows.length ? rows.map((r, ri) => {
                     const sm = subs[r.n] || {}, sk = Object.keys(sm).sort((x, y) => sm[y] - sm[x]), has = sk.some(k => k);
                     const pct = (tot ? (r.v / tot * 100).toFixed(1) : '0.0');
-                    const subIco = k => { try { const f = r.n + ' \u203A ' + k; return (ty === 'i' ? lgSrcIco(f) : lgCatIco(f)) || ''; } catch (e) { return ''; } };
+                    const subIco = k => { try { const o = (ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).find(x => x.n === r.n), s = o && o.sub ? o.sub.find(x => x.n === k) : null; return (s && s.i) || ''; } catch (e) { return ''; } };
                     return '<div style="margin-top:12px"><div ' + (has ? 'data-tg="' + ri + '" role="button" style="cursor:pointer;' : 'style="') + 'display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:#0f172a"><span>' + (ico(r.n) ? ico(r.n) + ' ' : '') + accEsc(r.n) + (has ? ' <span data-ch="' + ri + '" style="display:inline-block;font-size:11px;color:#94a3b8;transition:transform .2s">\u25B6</span>' : '') + '</span><span style="font-variant-numeric:tabular-nums">' + m$(r.v) + '</span></div><div style="height:6px;border-radius:4px;background:#f1f5f9;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + col[2] + '"></div></div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px">' + pct + '%</div>'
                         + (has ? '<div data-sub="' + ri + '" style="display:none;margin:6px 0 0 14px;padding-left:10px;border-left:3px solid ' + col[0] + '">' + sk.map(k => { const sp2 = (r.v ? (sm[k] / r.v * 100).toFixed(1) : '0.0'); return '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:#334155"><span>' + (subIco(k) ? subIco(k) + ' ' : '') + accEsc(k || 'No sub-category') + '</span><span style="font-variant-numeric:tabular-nums">' + m$(sm[k]) + '</span></div><div style="height:4px;border-radius:3px;background:#f1f5f9;margin-top:4px;overflow:hidden"><div style="height:100%;width:' + sp2 + '%;background:' + col[2] + ';opacity:.6"></div></div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:1px">' + sp2 + '% of ' + accEsc(r.n) + '</div></div>'; }).join('') + '</div>' : '') + '</div>';
                 }).join('') : '<p style="text-align:center;color:#64748b;font-weight:600;margin-top:18px">No ' + (ty === 'i' ? 'income' : 'expenses') + ' this month</p>')
@@ -4197,7 +4197,11 @@
                 }
             } catch (e) { }
             w.querySelector('#txbX').onclick = () => w.remove();
-            w.querySelectorAll('[data-tg]').forEach(h => { h.onclick = () => { const i = h.getAttribute('data-tg'), box = w.querySelector('[data-sub="' + i + '"]'), ch = w.querySelector('[data-ch="' + i + '"]'); const open = box.style.display === 'none'; box.style.display = open ? 'block' : 'none'; if (ch) ch.style.transform = open ? 'rotate(90deg)' : ''; }; });
+            w.querySelectorAll('[data-tg]').forEach(h => { h.onclick = () => { const i = h.getAttribute('data-tg'), box = w.querySelector('[data-sub="' + i + '"]'), ch = w.querySelector('[data-ch="' + i + '"]'); const open = box.style.display === 'none'; box.style.display = open ? 'block' : 'none'; if (ch) ch.style.transform = open ? 'rotate(90deg)' : '';
+                if (open && box.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) [].slice.call(box.children).forEach((s, i) => {
+                    s.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 90, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+                    const sb = s.querySelector('div[style*="height:4px"] > div'); if (sb) { sb.style.transformOrigin = 'left'; sb.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 600, delay: i * 90 + 200, easing: 'ease-out', fill: 'backwards' }); }
+                }); }; });
             w.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => txbBreakdown(ty, b.getAttribute('data-sc')); });
             w.addEventListener('click', e => { if (e.target === w) w.remove(); });
         }
