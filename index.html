@@ -3465,7 +3465,8 @@
             { n: 'Investment Payouts', i: '\u{1F4B2}' },
             { n: 'Claims', i: '\u{1F4B2}' },
             { n: 'Government Payouts', i: '\u{1F4B5}' },
-            { n: 'Lottery/Mahjong Winnings', i: '\u{1F9FE}' }
+            { n: 'Lottery Winnings', i: '\u{1F39F}\uFE0F' },
+            { n: 'Mahjong Winnings', i: '\u{1F004}' }
         ];
         function lgSrcIco(src) { const p = String(src || '').split(' \u203A ')[0]; const o = INCOME_SOURCES.find(x => x.n === p); return o ? o.i : ''; }
 
@@ -3500,6 +3501,8 @@
         function catLoad() {
             const one = (arr, key, def) => { let v = null; try { v = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { } arr.splice(0, arr.length, ...(Array.isArray(v) ? v : JSON.parse(JSON.stringify(def)))); };
             one(INCOME_SOURCES, 'cat_inc_v1', CAT_DEF.inc); one(EXPENSE_CATS, 'cat_exp_v1', CAT_DEF.exp);
+            // a saved list from before the split: Lottery/Mahjong Winnings becomes two sources
+            { const k = INCOME_SOURCES.findIndex(o => o.n === 'Lottery/Mahjong Winnings'); if (k >= 0) INCOME_SOURCES.splice(k, 1, { n: 'Lottery Winnings', i: '\u{1F39F}\uFE0F' }, { n: 'Mahjong Winnings', i: '\u{1F004}' }); }
         }
         try { catLoad(); } catch (e) { }
         function lgCatIco(cat) {
@@ -3667,7 +3670,8 @@
             'Investment Payouts': ['DBS Multiplier', '*'],
             'Claims': ['DBS Multiplier', '*'],
             'Government Payouts': ['DBS Multiplier', '*'],
-            'Lottery/Mahjong Winnings': ['Cash', 'DBS Multiplier', 'Singapore Pools']
+            'Lottery Winnings': ['Cash', 'DBS Multiplier', 'Singapore Pools'],
+            'Mahjong Winnings': ['Cash', 'DBS Multiplier', 'Singapore Pools']
         };
         const INCOME_DEFAULT_ACC = { 'Salary': 'DBS Multiplier' };
         let lgIncOthers = false;
@@ -4123,7 +4127,7 @@
             const mkY = getMonthKey(currentDate), yr = mkY.slice(0, 4), td = getTodayStr();
             const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
             const map = {}; let tot = 0;
-            const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n));
+            const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n).concat(ty === 'i' ? ['Lottery/Mahjong Winnings'] : []));
             src.filter(it => it.ty === ty).forEach(it => {
                 let n = String(it.raw || '').split(' \u203A ')[0].replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Uncategorised';
                 if (!live.has(n)) return; // categories that are no longer in the lists are left out
