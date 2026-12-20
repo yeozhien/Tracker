@@ -4237,14 +4237,21 @@
             const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
             const map = {}, subs = {}; let tot = 0;
             const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n).concat(ty === 'i' ? ['Lottery/Mahjong Winnings'] : []));
+            // strip a leading emoji (a keycap such as 4\uFE0F\u20E3 included) so "4\uFE0F\u20E3 4D" and "4D" are one sub-category
+            const cl = s => String(s).replace(/^[\d#*]\uFE0F?\u20E3\s*/u, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+            const defs = (ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS);
             src.filter(it => it.ty === ty).forEach(it => {
-                let n = String(it.raw || '').split(' \u203A ')[0].replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Uncategorised';
-                if (!live.has(n)) return; // categories that are no longer in the lists are left out
-                map[n] = (map[n] || 0) + it.amt; tot += it.amt;
                 const sp = String(it.raw || '').split(' \u203A ');
-                const sn = sp.length > 1 ? sp.slice(1).join(' \u203A ').replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
+                let n = cl(sp[0]) || 'Uncategorised';
+                if (!live.has(n)) return; // categories that are no longer in the lists are left out
+                const sn = sp.length > 1 ? cl(sp.slice(1).join(' \u203A ')) : '';
+                const od = defs.find(x => x.n === n);
+                if (od && sn && !(od.sub || []).some(s => (s.n || s) === sn)) return; // sub-categories that no longer exist are left out
+                map[n] = (map[n] || 0) + it.amt; tot += it.amt;
                 (subs[n] = subs[n] || {})[sn] = ((subs[n] || {})[sn] || 0) + it.amt;
             });
+            // every current category and sub-category is listed, even at $0
+            defs.forEach(o => { if (map[o.n] == null) map[o.n] = 0; subs[o.n] = subs[o.n] || {}; (o.sub || []).forEach(s => { const sk0 = s.n || s; if (subs[o.n][sk0] == null) subs[o.n][sk0] = 0; }); });
             const rows = Object.keys(map).map(n => ({ n: n, v: map[n] })).sort((a, b) => b.v - a.v);
             const ico = n => { const o = (ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).find(x => x.n === n); return o && o.i ? o.i : ''; };
             const m$ = n => '$' + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
