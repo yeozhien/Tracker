@@ -834,7 +834,7 @@
             <div id="txView" class="hidden space-y-4">
             <div style="display:flex;justify-content:space-around;align-items:flex-start;padding:2px 0">
                 <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><button type="button" onclick="openMccModal();lgSetType('income')" aria-label="Log income" style="width:58px;height:58px;border-radius:50%;border:0;background:#059669;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.22);cursor:pointer;transition:transform .12s" onpointerdown="this.style.transform='scale(.92)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><span style="font-size:11px;font-weight:800;color:#475569">Income</span></div>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><button type="button" onclick="openMccModal();lgSetType('expense')" aria-label="Log expense" style="width:58px;height:58px;border-radius:50%;border:0;background:#e11d48;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.22);cursor:pointer;transition:transform .12s" onpointerdown="this.style.transform='scale(.92)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span style="font-size:11px;font-weight:800;color:#475569">Expense</span></div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><button type="button" onclick="if(window._qxSkip){window._qxSkip=false;return}openMccModal();lgSetType('expense')" aria-label="Log expense" oncontextmenu="return false" style="width:58px;height:58px;border-radius:50%;border:0;background:#e11d48;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.22);cursor:pointer;transition:transform .12s" onpointerdown="this.style.transform='scale(.92)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span style="font-size:11px;font-weight:800;color:#475569">Expense</span></div>
                 <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><button type="button" onclick="openMccModal();lgSetType('transfer')" aria-label="Log transfer" style="width:58px;height:58px;border-radius:50%;border:0;background:#7c3aed;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.22);cursor:pointer;transition:transform .12s" onpointerdown="this.style.transform='scale(.92)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4l4 4-4 4M21 8H8M7 20l-4-4 4-4M3 16h13"/></svg></button><span style="font-size:11px;font-weight:800;color:#475569">Transfer</span></div>
                 <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><button type="button" onclick="openAddMilesModal()" aria-label="Log miles" style="width:58px;height:58px;border-radius:50%;border:0;background:#0284c7;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.22);cursor:pointer;transition:transform .12s" onpointerdown="this.style.transform='scale(.92)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button><span style="font-size:11px;font-weight:800;color:#475569">Miles</span></div>
             </div>
@@ -9858,7 +9858,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
+        qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -10095,6 +10095,71 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     var ra = window.renderAccounts;
     if (typeof ra === 'function') window.renderAccounts = function () { var r = ra.apply(this, arguments); try { draw(); } catch (e) { } return r; };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
+<script>
+// Hold the red expense button to pick one of the 3 most recent category + account combinations
+(function () {
+    var HOLD = 500, timer = null, sx = 0, sy = 0;
+    function plain(cat) {
+        var parts = String(cat || '').split(' \u203A ').map(function (x) { return x.replace(/^[^A-Za-z0-9]+/, '').trim(); });
+        var m = EXPENSE_CATS.find(function (o) { return o.n === parts[0]; }); if (!m) return '';
+        if (parts[1]) { if (m.sub && m.sub.some(function (x) { return x.n === parts[1]; })) return m.n + ' \u203A ' + parts[1]; return m.n; }
+        return m.n;
+    }
+    function recents() {
+        var acc = accLoad().accounts, out = [], seen = {};
+        var items = txbItems().filter(function (it) { return it.ty === 'e'; }).sort(function (a, b) { return String(b.t) < String(a.t) ? -1 : String(b.t) > String(a.t) ? 1 : 0; });
+        for (var i = 0; i < items.length && out.length < 3; i++) {
+            var it = items[i], cat = plain(it.raw || it.cat); if (!cat) continue;
+            var a = it.lid != null && it.accId ? acc.find(function (x) { return x.id === it.accId; }) : acc.find(function (x) { return accMatches(x, it.acc); });
+            if (!a) continue;
+            var k = cat + '|' + a.id; if (seen[k]) continue; seen[k] = 1;
+            out.push({ cat: cat, acc: a });
+        }
+        return out;
+    }
+    window.qxClose = function () { var e = document.getElementById('qxPop'); if (e) e.remove(); document.removeEventListener('pointerdown', outside, true); };
+    function outside(ev) { var e = document.getElementById('qxPop'); if (e && !e.contains(ev.target)) { qxClose(); } }
+    window.qxUse = function (i) {
+        var r = window._qxList && window._qxList[i]; qxClose(); if (!r) return;
+        openMccModal(); lgSetType('expense');
+        var inp = document.getElementById('lgExpCat'), sel = document.getElementById('lgExpAcc'); if (!inp || !sel) return;
+        var main = r.cat.split(' \u203A ')[0], mo = EXPENSE_CATS.find(function (o) { return o.n === main; });
+        lgCatExp = mo && mo.sub ? main : null; inp.value = r.cat; lgCatOpen = false; lgCatPicker(); lgCatAccRule(r.cat);
+        var allowed = !window.lgExpFilter || window.lgExpFilter.indexOf(r.acc.id) >= 0;
+        if (allowed) { sel.value = r.acc.id; window._lgSgAuto = false; }
+        if (sel._pk) sel._pk._open = false; sel._pend = null; lgPicker(sel); lgExpApply();
+        var amt = document.getElementById('mccSpend'); if (amt) setTimeout(function () { amt.focus(); }, 150);
+    };
+    function show(btn) {
+        qxClose();
+        var list = recents(); window._qxList = list;
+        var r = btn.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 24);
+        var left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+        var d = document.createElement('div'); d.id = 'qxPop';
+        d.style.cssText = 'position:fixed;z-index:10004;width:' + w + 'px;left:' + left + 'px;bottom:' + (window.innerHeight - r.top + 10) + 'px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(15,23,42,.35);padding:8px;font-family:inherit';
+        var h = '<div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:6px 10px 4px">Recent expenses</div>';
+        if (!list.length) h += '<div style="padding:10px;font-size:13px;color:#64748b">No expenses logged yet.</div>';
+        list.forEach(function (x, i) {
+            var ic = lgCatIco(x.cat), grp = accLoad().groups.find(function (g) { return g.id === x.acc.g; });
+            h += '<button type="button" onclick="qxUse(' + i + ')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#f8fafc;border-radius:12px;padding:10px 12px;margin-top:6px;cursor:pointer;border-left:5px solid ' + (x.acc.color || (grp && grp.bg) || '#e11d48') + '">'
+                + '<span style="font-size:20px;width:26px;text-align:center">' + (ic || '') + '</span>'
+                + '<span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + accEsc(x.cat) + '</span>'
+                + '<span style="display:block;font-size:12px;font-weight:600;color:#64748b">' + accEsc(x.acc.name) + '</span></span></button>';
+        });
+        d.innerHTML = h; document.body.appendChild(d);
+        setTimeout(function () { document.addEventListener('pointerdown', outside, true); }, 0);
+    }
+    document.addEventListener('pointerdown', function (ev) {
+        var b = ev.target.closest && ev.target.closest('button[aria-label="Log expense"]'); if (!b) return;
+        window._qxSkip = false; sx = ev.clientX; sy = ev.clientY; clearTimeout(timer);
+        timer = setTimeout(function () { timer = null; window._qxSkip = true; try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } show(b); }, HOLD);
+    }, true);
+    document.addEventListener('pointermove', function (ev) { if (timer && (Math.abs(ev.clientX - sx) > 10 || Math.abs(ev.clientY - sy) > 10)) { clearTimeout(timer); timer = null; } }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { if (timer) { clearTimeout(timer); timer = null; } }, true); });
+    window.qxPop = show;
 })();
 </script>
 </body>
