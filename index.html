@@ -10149,7 +10149,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         if (r.kind === 'tr') {
             openMccModal(); lgSetType('transfer');
             var f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo'); if (!f || !t) return;
-            if (r.from) f.value = r.from.id; t.value = r.to.id;
+            t.value = r.to.id;
             [f, t].forEach(function (e) { e._pend = null; if (e._pk) e._pk._open = false; lgPicker(e); });
             var am = document.getElementById('lgTrAmt'); if (am) setTimeout(function () { am.focus(); }, 150);
             return;
@@ -10167,8 +10167,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         return '<button type="button" onclick="qxUse(' + i + ')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#f8fafc;border-radius:12px;padding:10px 12px;margin-top:6px;cursor:pointer;border-left:5px solid ' + color + '">'
             + '<span style="font-size:20px;width:26px;text-align:center">' + (ico || '') + '</span>'
             + '<span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + accEsc(l1) + '</span>'
-            + '<span style="display:block;font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + accEsc(l2) + '</span></span>'
-            + (tag ? '<span style="font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#4f46e5;background:#e0e7ff;border-radius:999px;padding:3px 8px">' + tag + '</span>' : '') + '</button>';
+            + (l2 ? '<span style="display:block;font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + accEsc(l2) + '</span>' : '') + '</span>'
+            + (tag ? '<span style="font-size:16px;line-height:1">' + tag + '</span>' : '') + '</button>';
     }
     function colorOf(a) { var g = accLoad().groups.find(function (x) { return x.id === a.g; }); return a.color || (g && g.bg) || '#64748b'; }
     function show(btn, kind) {
@@ -10190,8 +10190,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         var h = '<div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:6px 10px 4px">' + head + '</div>';
         if (!list.length) h += '<div style="padding:10px;font-size:13px;color:#64748b">Nothing to suggest yet.</div>';
         list.forEach(function (x, i) {
-            if (x.kind === 'tr') h += row(i, x.to.id === 'a20' ? '\uD83D\uDC69' : '\uD83D\uDC68', 'To ' + x.to.name, x.from ? 'From ' + x.from.name : 'Choose the account', colorOf(x.to));
-            else h += row(i, lgCatIco(x.cat), x.cat, x.acc.name, colorOf(x.acc), x.pin ? '\uD83D\uDCCC Pinned' : '');
+            if (x.kind === 'tr') h += row(i, x.to.id === 'a20' ? '\uD83D\uDC69' : '\uD83D\uDC68', 'To ' + x.to.name, '', colorOf(x.to));
+            else h += row(i, lgCatIco(x.cat), x.cat, x.acc.name, colorOf(x.acc), x.pin ? '\uD83D\uDCCC' : '');
         });
         d.innerHTML = h; document.body.appendChild(d);
         setTimeout(function () { document.addEventListener('pointerdown', outside, true); }, 0);
