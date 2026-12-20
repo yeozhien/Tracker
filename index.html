@@ -1282,12 +1282,15 @@
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Category</label>
                     <input id="lgExpCat" type="hidden">
-                    <div style="display:flex;gap:8px;align-items:flex-start"><div id="lgExpCatPk" style="flex:1;min-width:0"></div><button type="button" id="lgCatPlus" onclick="lgCatXAdd()" aria-label="Add another category" style="flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#0d9488;color:#fff;font-size:26px;font-weight:700;line-height:1">+</button></div>
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;flex:1;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff" id="lgCat1Box"><span style="font-weight:700;color:#64748b">$</span><input id="lgCat1Amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" oninput="lgSplitUpdate()" style="width:100%;border:0;outline:0;padding:10px 0;font-size:14px;font-weight:700;background:transparent"></div><button type="button" id="lgCatPlus" onclick="lgCatXAdd()" aria-label="Add another category" style="flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#0d9488;color:#fff;font-size:26px;font-weight:700;line-height:1">+</button></div><div id="lgExpCatPk"></div>
+
                     <div id="lgCat2" class="space-y-2"></div>
                 </section>
             <section class="space-y-2">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label>
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;flex:1;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff" id="lgAcc1Box"><span style="font-weight:700;color:#64748b">$</span><input id="lgAcc1Amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" readonly tabindex="-1" style="width:100%;border:0;outline:0;padding:10px 0;font-size:14px;font-weight:700;background:transparent"></div><button type="button" id="lgAccPlus" onclick="lgAccXAdd()" aria-label="Pay from another account" style="flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#475569;color:#fff;font-size:26px;font-weight:700;line-height:1">+</button></div>
                     <select id="lgExpAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select>
+                    <div id="lgAcc2" class="space-y-2"></div>
                 </section>
             <section class="space-y-2 lgx-card">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Merchant</label>
@@ -1318,8 +1321,8 @@
                 <div id="mccVoucherOther" class="hidden flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><input id="mccVoucherRate" type="number" inputmode="decimal" min="0" step="0.1" oninput="renderMccResults()" placeholder="Additional Max Miles per dollar" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
             </section>
             <section class="space-y-2">
-                <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Spending amount</label>
-                <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" min="0" step="0.01" oninput="mccSpendInput()" onblur="mccSpendFlush()" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-medium text-slate-900"></div>
+                <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Spending amount (total of the above)</label>
+                <div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="mccSpend" type="number" inputmode="decimal" readonly tabindex="-1" placeholder="0.00" class="w-full py-2.5 bg-transparent outline-none text-sm font-bold text-slate-900"></div>
             </section>
             <section class="space-y-2" id="lgSplitSec">
                 <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#4f46e5;transition:all .15s">Split Transaction</button>
@@ -3644,7 +3647,7 @@
                 if (rows.length > 1 || pendG) h += '<div class="lgp-pills acc" style="background:none;border:0;padding:10px 2px 2px">' + rows.map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>').join('') + '</div>';
             }
             w.innerHTML = h;
-            const post = () => { sel._pend = null; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); };
+            const post = () => { sel._pend = null; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); if (sel._onpick) sel._onpick(); };
             w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
                 const gid = b.getAttribute('data-g'), rows = d.accounts.filter(a => a.g === gid);
@@ -3842,10 +3845,8 @@
         function lgSaveExpense() {
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
-            if (!(amt > 0)) { showToast('Enter the spending amount'); return; }
-            if (lgCatXBad()) { document.querySelectorAll('#lgCat2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
-            const spOth = lgSplitVals().reduce((t, x) => t + x.amt, 0) + lgCatXSum();
-            if (spOth > amt + 0.004) { showToast('The split amounts add up to more than the total'); return; }
+            if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
+            if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
             const card = lgExpCard();
             if (card) {
                 const ctx = mccLogCtx;
@@ -3854,10 +3855,10 @@
                 if (!(mccLoggedSig[card] && mccLoggedSig[card].sig === ctx.sig)) logMccTransaction(card);
                 closeMccModal(); lgAnimateAcc(acc, bef); return;
             }
-            const bef = accVal(acc), spSaved = actSplitRows(amt);
-            lgAddSplit(acc, amt, document.getElementById('lgExpCat').value.trim(), document.getElementById('lgExpNote').value.trim(), Date.now());
+            const bef = accVal(acc), spSaved = actSplitRows(amt), nAcc = 1 + lgAccXVals().length;
+            lgAddSplit(document.getElementById('lgExpNote').value.trim(), Date.now());
             closeMccModal(); showToast('Expense saved: $' + amt.toFixed(2) + ' on ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
-            actToast([['Expense', actM(amt) + ' using ' + lgAccName(acc)]].concat(spSaved));
+            actToast([['Expense', actM(amt) + ' using ' + (nAcc > 1 ? nAcc + ' accounts' : lgAccName(acc))]].concat(spSaved));
         }
 
         // Split an expense: the full amount goes on the account / card tracker, the others' shares move to their "owe me" accounts
@@ -3919,34 +3920,75 @@
             lgSplitRender();
         }
         function lgSplitVals() { return [...document.querySelectorAll('#lgSplRows input[data-spl]')].map(e => ({ to: e.getAttribute('data-spl'), amt: Math.round((parseFloat(e.value) || 0) * 100) / 100 })).filter(x => x.amt > 0); }
+        const lgR2 = n => Math.round((Number(n) || 0) * 100) / 100;
+        function lgCat1() { const e = document.getElementById('lgCat1Amt'); return lgR2(e ? parseFloat(e.value) : 0); }
+        function lgCatAllSum() { return lgR2(lgCat1() + lgCatXs.reduce((t, r) => t + (parseFloat(r.amt) || 0), 0)); }
+        function lgPeopleSum() { return lgR2(lgSplitVals().reduce((t, x) => t + x.amt, 0)); }
+        // paying from more than one account: the + beside Account adds a row, the first account covers the rest
+        let lgAccXs = [];
+        function lgAccXVals() { return lgAccXs.map(r => ({ acc: r.acc, amt: lgR2(parseFloat(r.amt)) })).filter(r => r.acc && r.amt > 0); }
+        function lgAccXBad() { return lgAccXs.some(r => !r.acc || !(parseFloat(r.amt) > 0)); }
+        function lgAccXSum() { return lgR2(lgAccXVals().reduce((t, r) => t + r.amt, 0)); }
+        function lgAccRem() { return lgR2(lgNum('mccSpend') - lgAccXSum()); }
+        function lgAccXAdd() { lgAccXs.push({ acc: '', amt: '' }); lgAccXRender(); const a = document.getElementById('lgAccXAmt' + (lgAccXs.length - 1)); if (a) a.focus(); }
+        function lgAccXRender() {
+            const box = document.getElementById('lgAcc2'); if (!box) return;
+            box.innerHTML = lgAccXs.map((r, i) => '<div style="border:1px solid #cbd5e1;background:#f1f5f9;border-radius:16px;padding:10px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;flex:1;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input id="lgAccXAmt' + i + '" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" value="' + (r.amt === '' ? '' : accEsc(String(r.amt))) + '" style="width:100%;border:0;outline:0;padding:10px 0;font-size:14px;font-weight:700;background:transparent"></div><button type="button" data-armv="' + i + '" aria-label="Remove" style="flex:none;width:38px;height:38px;border:0;border-radius:12px;background:#e2e8f0;color:#334155;font-size:18px;font-weight:800">\u00d7</button></div><div id="lgAccXWrap' + i + '"><select id="lgAccXSel' + i + '"></select></div></div>').join('');
+            lgAccXs.forEach((r, i) => {
+                const a = document.getElementById('lgAccXAmt' + i); a.oninput = () => { r.amt = a.value; lgSplitUpdate(); };
+                const sel = document.getElementById('lgAccXSel' + i); lgFillSelect(sel, true); sel.value = r.acc || ''; sel._onpick = () => { r.acc = sel.value; lgSplitUpdate(); }; lgPicker(sel);
+            });
+            box.querySelectorAll('[data-armv]').forEach(b => { b.onclick = () => { lgAccXs.splice(+b.getAttribute('data-armv'), 1); lgAccXRender(); }; });
+            lgSplitUpdate();
+        }
         function lgSplitUpdate() {
             const el = document.getElementById('lgSplShare');
-            const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), share = Math.round((tot - oth) * 100) / 100;
-            const xs = lgCatXVals(), xa = lgCatXSum(), c1a = Math.round((share - xa) * 100) / 100;
-            if (el) { el.value = share.toFixed(2); el.style.color = share < 0 ? '#e11d48' : '#0f172a'; const row = document.getElementById('lgSplMineRow'); if (row) row.lastChild.style.borderColor = share < 0 ? '#e11d48' : '#99f6e4'; }
-            const rows = document.querySelectorAll('#lgCat2 > div');
-            rows.forEach((d, k) => { const r = lgCatXs[k]; const bad = r && ((!r.cat || !(parseFloat(r.amt) > 0)) && d._flag || (tot > 0 && (share < 0 || c1a < 0))); d.style.borderColor = bad ? '#e11d48' : '#fecdd3'; });
+            const cats = lgCatAllSum(), oth = lgPeopleSum(), tot = lgR2(cats + oth);
+            if (el) { el.value = cats.toFixed(2); el.style.color = '#0f172a'; const row = document.getElementById('lgSplMineRow'); if (row) row.lastChild.style.borderColor = '#99f6e4'; }
+            // the total is what the category amounts and the people's shares add up to
+            const ms = document.getElementById('mccSpend'), nv = tot > 0 ? tot.toFixed(2) : '';
+            if (ms && ms.value !== nv) { ms.value = nv; clearTimeout(mccSpendTimer); mccSpendTimer = setTimeout(() => { mccSpendTimer = null; try { renderMccResults(true); } catch (e) { } }, 300); }
+            const rem = lgR2(tot - lgAccXSum()), a1 = document.getElementById('lgAcc1Amt');
+            if (a1) a1.value = tot > 0 ? rem.toFixed(2) : '';
+            const b1 = document.getElementById('lgAcc1Box'); if (b1) b1.style.borderColor = rem < -0.004 ? '#e11d48' : '#e2e8f0';
+            const c1b = document.getElementById('lgCat1Box'); if (c1b && cats > 0) c1b.style.borderColor = '#e2e8f0';
+            document.querySelectorAll('#lgCat2 > div').forEach((d, k) => { const r = lgCatXs[k]; const bad = r && d._flag && (!r.cat || !(parseFloat(r.amt) > 0)); d.style.borderColor = bad ? '#e11d48' : '#fecdd3'; });
+            document.querySelectorAll('#lgAcc2 > div').forEach((d, k) => { const r = lgAccXs[k]; const bad = r && ((d._flag && (!r.acc || !(parseFloat(r.amt) > 0))) || rem < -0.004); d.style.borderColor = bad ? '#e11d48' : '#cbd5e1'; });
         }
         function lgSplitReset() {
-            lgSplSel = []; lgCatXs = [];
+            lgSplSel = []; lgCatXs = []; lgAccXs = [];
+            const c1 = document.getElementById('lgCat1Amt'); if (c1) c1.value = '';
             const b = document.getElementById('lgSplitBox'); if (b) b.classList.add('hidden');
             const sbt = document.getElementById('lgSplitBtn'); if (sbt) sbt.classList.remove('spl-on');
-            lgSplitRender(); lgCatXRender();
+            lgSplitRender(); lgCatXRender(); lgAccXRender();
         }
-        // records the expense (your share) plus one transfer per person; returns the ledger ids
-        function lgAddSplit(acc, total, cat, note, tMs) {
-            const sp = lgSplitVals(), xs = lgCatXVals(), oth = sp.reduce((t, x) => t + x.amt, 0) + lgCatXSum(), mine = Math.round((total - oth) * 100) / 100, ids = [];
-            let k = 0;
-            if (mine > 0 || !(sp.length || xs.length)) ids.push(lgAdd({ id: tMs + (k++), type: 'expense', date: getTodayStr(), amt: (sp.length || xs.length) ? mine : Math.round(total * 100) / 100, acc: acc, cat: cat, note: note }));
-            xs.forEach(x => ids.push(lgAdd({ id: tMs + (k++), type: 'expense', date: getTodayStr(), amt: x.amt, acc: acc, cat: x.cat, note: note })));
-            sp.forEach(x => ids.push(lgAdd({ id: tMs + (k++), type: 'transfer', date: getTodayStr(), amt: x.amt, acc: acc, to: x.to, note: ('Split ' + (note || '')).trim() })));
+        // records the expense per category, plus one transfer per person. Each piece is charged to the accounts in order: the first account covers the rest after the extra accounts. Returns the ledger ids.
+        function lgAddSplit(note, tMs) {
+            const sp = lgSplitVals(), xs = lgCatXVals(), c1 = lgCat1(), c1cat = (document.getElementById('lgExpCat') || {}).value || '', ids = [];
+            const items = [];
+            if (c1 > 0) items.push({ type: 'expense', amt: c1, cat: c1cat.trim(), note: note });
+            xs.forEach(x => items.push({ type: 'expense', amt: x.amt, cat: x.cat, note: note }));
+            sp.forEach(x => items.push({ type: 'transfer', amt: x.amt, to: x.to, note: ('Split ' + (note || '')).trim() }));
+            const total = lgR2(items.reduce((t, x) => t + x.amt, 0)), ax = lgAccXVals();
+            const accs = [{ acc: document.getElementById('lgExpAcc').value, amt: lgR2(total - lgAccXSum()) }].concat(ax).filter(a => a.amt > 0.004);
+            if (!accs.length || !items.length) return ids;
+            let ai = 0, rem = accs[0].amt, k = 0;
+            items.forEach(it => {
+                let need = it.amt;
+                while (need > 0.004 && ai < accs.length) {
+                    const take = lgR2(Math.min(need, rem));
+                    if (take > 0.004) { const e = Object.assign({ id: tMs + (k++), date: getTodayStr(), acc: accs[ai].acc }, it, { amt: take }); ids.push(lgAdd(e)); }
+                    need = lgR2(need - take); rem = lgR2(rem - take);
+                    if (rem <= 0.004) { ai++; rem = ai < accs.length ? accs[ai].amt : 0; }
+                }
+            });
             return ids;
         }
         function lgFromCard(ctx) {
             const acc = document.getElementById('lgExpAcc') ? document.getElementById('lgExpAcc').value : '';
             if (!acc || !(ctx.spend > 0)) return null;
             if (mccLedgerSig && mccLedgerSig.sig === ctx.sig) return null;
-            const ids = lgAddSplit(acc, ctx.spend, (document.getElementById('lgExpCat') ? document.getElementById('lgExpCat').value.trim() : ''), ctx.note || '', Date.now() + 7);
+            const ids = lgAddSplit(ctx.note || '', Date.now() + 7);
             mccLedgerSig = { sig: ctx.sig, id: ids[0], acc: acc };
             return ids;
         }
@@ -7592,7 +7634,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 saveMilesEntries();
                 milesMsg = ' + ' + ctx.chocMiles.toFixed(1) + ' Max Miles';
             } else {
-                const tx = { id, amount: ctx.spend, category: cat, note: ctx.note, date, postedDate: null, confirmed: false };
+                const tx = { id, amount: lgAccXVals().length ? Math.max(lgAccRem(), 0) : ctx.spend, category: cat, note: ctx.note, date, postedDate: null, confirmed: false };
                 if (cardName === 'Maybank F&F') {
                     if (ctx.isMerchant) saveMerchantForKey('ff_' + cat, ctx.note);
                     transactions.push(tx); saveTransactions();
@@ -8139,12 +8181,13 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
         const actM = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         function actSplitRows(total) {
-            const sp = lgSplitVals(), xs = lgCatXVals(); if (!sp.length && !xs.length) return [];
-            const oth = sp.reduce((t, x) => t + x.amt, 0) + lgCatXSum();
-            const c1 = (document.getElementById('lgExpCat') || {}).value || '';
-            const rows = sp.map(x => ['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]);
-            xs.forEach(x => rows.push(['Split', actM(x.amt) + ' as ' + x.cat]));
-            return rows.concat([['Split', 'Counted as your expense: ' + actM(Math.max(total - oth, 0)) + (xs.length && c1 ? ' as ' + c1 : '')]]);
+            const sp = lgSplitVals(), xs = lgCatXVals(), ax = lgAccXVals(), rows = [];
+            const c1 = lgCat1(), c1n = (document.getElementById('lgExpCat') || {}).value || '';
+            sp.forEach(x => rows.push(['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]));
+            if (xs.length) { rows.push(['Category', actM(c1) + ' as ' + (c1n || 'no category')]); xs.forEach(x => rows.push(['Category', actM(x.amt) + ' as ' + x.cat])); }
+            if (ax.length) { rows.push(['Account', actM(lgAccRem()) + ' from ' + lgAccName((document.getElementById('lgExpAcc') || {}).value)]); ax.forEach(x => rows.push(['Account', actM(x.amt) + ' from ' + lgAccName(x.acc)])); }
+            if (sp.length) rows.push(['Split', 'Counted as your expense: ' + actM(lgCatAllSum())]);
+            return rows;
         }
         // ----- Motion: count-up totals, month slide, Net Assets glow -----
         (function () {
@@ -10245,7 +10288,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         var allowed = !window.lgExpFilter || window.lgExpFilter.indexOf(r.acc.id) >= 0;
         if (allowed) { sel.value = r.acc.id; window._lgSgAuto = false; }
         if (sel._pk) sel._pk._open = false; sel._pend = null; lgPicker(sel); lgExpApply();
-        var amt = document.getElementById('mccSpend'); if (amt) setTimeout(function () { amt.focus(); }, 150);
+        var amt = document.getElementById('lgCat1Amt'); if (amt) setTimeout(function () { amt.focus(); }, 150);
     };
     function row(i, ico, l1, l2, color, tag) {
         return '<button type="button" onclick="qxUse(' + i + ')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#f8fafc;border-radius:12px;padding:10px 12px;margin-top:6px;cursor:pointer;border-left:5px solid ' + color + '">'
