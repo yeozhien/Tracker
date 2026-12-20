@@ -9854,28 +9854,24 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function css() {
         if (document.getElementById('remCss')) return;
         var st = document.createElement('style'); st.id = 'remCss';
-        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:42px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block;will-change:transform}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
+        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{box-sizing:border-box;display:flex;align-items:center;gap:8px;height:46px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block}#remTicker .rt.two{white-space:normal;-webkit-mask-image:none;mask-image:none;overflow-wrap:anywhere}#remTicker .rt.two .rs{display:block}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
         document.head.appendChild(st);
     }
     var shown = null, tw = null;
-    var dwell = 3500;
     function type(el, text) {
         clearTimeout(tw);
         var tx = el.querySelector('.rt'); if (!tx) return;
         var red = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        tx.className = 'rt' + (red ? '' : ' in');
+        tx.className = 'rt'; tx.style.fontSize = ''; tx.style.lineHeight = '';
         tx.innerHTML = '<span class="rs"></span>';
-        var sp = tx.firstChild; sp.textContent = text; dwell = 3500;
-        tw = setTimeout(function () {
-            var d = tx.clientWidth - sp.scrollWidth - 6;
-            if (d < 0) {
-                var ms = Math.max(1800, -d * 28);
-                sp.style.transition = 'transform ' + ms + 'ms ease-in-out';
-                sp.style.transform = 'translateX(' + d + 'px)';
-                dwell = 500 + 900 + ms + 1500;
-                if (timer) { clearTimeout(timer); timer = setTimeout(step, dwell); }
-            }
-        }, 900);
+        var sp = tx.firstChild; sp.textContent = text;
+        if (sp.scrollWidth > tx.clientWidth) {
+            tx.classList.add('two');
+            var fs = 11.5;
+            tx.style.lineHeight = '1.15';
+            for (; fs >= 8; fs -= 0.5) { tx.style.fontSize = fs + 'px'; if (sp.offsetHeight <= fs * 1.15 * 2 + 1) break; }
+        }
+        if (!red) tx.classList.add('in');
     }
     function draw() {
         var seg = document.getElementById('ovSeg'); if (!seg) return;
@@ -9899,7 +9895,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function step() {
         var el = document.getElementById('remTicker'), tx = el && el.querySelector('.rt'), n = items().length;
         var go = function () { idx = n ? (idx + 1) % n : 0; shown = null; draw(); sched(); };
-        if (tx && n > 1 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { tx.className = 'rt out'; setTimeout(go, 330); } else go();
+        if (tx && n > 1 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { tx.classList.remove('in'); tx.classList.add('out'); setTimeout(go, 330); } else go();
     }
     function sched() {
         clearTimeout(timer);
