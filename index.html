@@ -4068,8 +4068,26 @@
                 const lab = sel => { if (!sel) return ''; if (sel.value === '~') return sel.options[sel.selectedIndex].text; const a = accLoad().accounts.find(x => x.id === sel.value); return a ? a.name + (a.last ? ' [' + a.last + ']' : '') : ''; };
                 if (hist) {
                     const a = txHistory(), r = a[it.hi]; if (!r) { close(); return; }
+                    // imported rows are already inside the saved balances, so only the change is applied to them
+                    const eff = (ty, an, tn, am) => {
+                        const m = {}, idOf = n => { const x = accLoad().accounts.find(q => accMatches(q, n)); return x && !x.cur ? x.id : null; }, A = idOf(an), T = idOf(tn);
+                        if (ty === 'i') { if (A) m[A] = am; } else if (ty === 'e') { if (A) m[A] = -am; } else { if (A) m[A] = -am; if (T) m[T] = (m[T] || 0) + am; }
+                        return m;
+                    };
+                    const effOld = eff(it.ty, r[3], r[4], Number(r[5]) || 0);
                     r[0] = t; r[2] = cat; r[3] = lab(accSel); r[4] = it.ty === 't' ? lab(toSel) : ''; r[5] = Math.round(amt * 100) / 100;
+                    const effNew = eff(it.ty, r[3], r[4], r[5]);
                     try { localStorage.setItem('tx_history_v1', JSON.stringify(a)); } catch (e) { }
+                    try {
+                        let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
+                        let chg = false;
+                        Object.keys(Object.assign({}, effOld, effNew)).forEach(id => {
+                            const df = (effNew[id] || 0) - (effOld[id] || 0); if (Math.abs(df) < 0.004) return;
+                            const ac = accLoad().accounts.find(q => q.id === id); if (!ac) return;
+                            ov[id] = Math.round(((Number(ac.bal) || 0) + df) * 100) / 100; chg = true;
+                        });
+                        if (chg) { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); accData = null; try { renderAccounts(); } catch (x) { } }
+                    } catch (e) { }
                     renderLedger();
                 } else {
                     if (accSel.value === '~' || (toSel && toSel.value === '~')) { showToast('Choose an existing account'); return; }
