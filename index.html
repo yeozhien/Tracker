@@ -9840,8 +9840,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             var b = BJ[a.id]; if (!b || !(b[0] > 0) || typeof b[1] !== 'string' || !b[1]) return;
             var dt = new Date(b[1] + 'T00:00:00'), n = Math.round((dt - today()) / 864e5);
             if (isNaN(n) || n > 7) return;
-            var when = n < 0 ? 'overdue by ' + (-n) + (n === -1 ? ' day' : ' days') : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : 'due in ' + n + ' days';
-            out.push({ n: n, urgent: true, t: a.name + ' bill ' + accMoney(b[0]) + ' ' + when });
+            var when = n < 0 ? 'Overdue by ' + (-n) + (n === -1 ? ' day' : ' days') : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : 'Due in ' + n + ' days';
+            out.push({ n: n, urgent: true, t: a.name + ' Bill: ' + accMoney(b[0]) + '\n' + when });
         });
         out.sort(function (x, y) { return x.n - y.n; });
         return out;
@@ -9854,7 +9854,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function css() {
         if (document.getElementById('remCss')) return;
         var st = document.createElement('style'); st.id = 'remCss';
-        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{box-sizing:border-box;display:flex;align-items:center;gap:8px;height:46px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block}#remTicker .rt.two{white-space:normal;-webkit-mask-image:none;mask-image:none;overflow-wrap:anywhere}#remTicker .rt.two .rs{display:block}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
+        st.textContent = '@keyframes remIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#remTicker{box-sizing:border-box;display:flex;align-items:center;gap:8px;height:46px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:9px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}#remTicker.urg{background:#fff1f2;border-color:#fecdd3}#remTicker{perspective:600px}#remTicker .rt{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#78350f;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}#remTicker .rt.in{animation:remFlipIn .5s ease-out}#remTicker .rt.out{animation:remFlipOut .35s ease-in forwards}#remTicker .rs{display:inline-block}#remTicker .rt.two{white-space:pre-line;-webkit-mask-image:none;mask-image:none;overflow-wrap:anywhere}#remTicker .rt.two .rs{display:block}@keyframes remFlipIn{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}@keyframes remFlipOut{to{transform:rotateX(90deg);opacity:0}}#remTicker.urg .rt{color:#9f1239}#remTicker .rc{flex:none;font-size:10.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:10px;padding:1px 7px}';
         document.head.appendChild(st);
     }
     var shown = null, tw = null;
@@ -9865,7 +9865,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         tx.className = 'rt'; tx.style.fontSize = ''; tx.style.lineHeight = '';
         tx.innerHTML = '<span class="rs"></span>';
         var sp = tx.firstChild; sp.textContent = text;
-        if (sp.scrollWidth > tx.clientWidth) {
+        if (text.indexOf('\n') >= 0 || sp.scrollWidth > tx.clientWidth) {
             tx.classList.add('two');
             var fs = 11.5;
             tx.style.lineHeight = '1.15';
@@ -9907,7 +9907,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     window.remClose = function () { var w = document.getElementById('remModal'); if (w) w.remove(); work = null; };
     function rows() {
         var b = bills(), h = '';
-        if (b.length) h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:4px 0 6px">Automatic \u00b7 bills due within 7 days</div>' + b.map(function (x) { return '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:13px;font-weight:700;color:#9f1239">\uD83D\uDCB3 ' + esc(x.t) + '</div>'; }).join('');
+        if (b.length) h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:4px 0 6px">Automatic \u00b7 bills due within 7 days</div>' + b.map(function (x) { return '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:13px;font-weight:700;color:#9f1239">\uD83D\uDCB3 ' + esc(x.t).replace('\n', '<br>') + '</div>'; }).join('');
         h += '<div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;margin:10px 0 6px">My reminders</div>';
         if (!work.length) h += '<div style="font-size:12.5px;color:#94a3b8;padding:6px 2px 10px">None yet</div>';
         work.forEach(function (r, i) {
