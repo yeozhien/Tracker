@@ -1316,6 +1316,7 @@
                 <div id="lgSplitBox" class="hidden space-y-2">
                     <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
                     <div id="lgSplRows" class="space-y-2"></div>
+                    <div id="lgCat2" class="space-y-2"></div>
                     <p id="lgSplShare" class="text-xs font-extrabold text-slate-700 px-1"></p>
                 </div>
             </section>
@@ -3826,7 +3827,8 @@
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { showToast('Enter the spending amount'); return; }
-            const spOth = lgSplitVals().reduce((t, x) => t + x.amt, 0);
+            if (lgCat2Bad()) { lgSplitUpdate(); return; }
+            const spOth = lgSplitVals().reduce((t, x) => t + x.amt, 0) + (lgCat2Val() ? lgCat2Val().amt : 0);
             if (spOth > amt + 0.004) { showToast('The split amounts add up to more than the total'); return; }
             const card = lgExpCard();
             if (card) {
@@ -3850,34 +3852,80 @@
             const keep = {}; rows.querySelectorAll('input[data-spl]').forEach(e => { keep[e.getAttribute('data-spl')] = e.value; });
             const accs = lgSplitAccs();
             chips.innerHTML = accs.map(a => { const on = lgSplSel.indexOf(a.id) >= 0; return '<button type="button" data-sc="' + a.id + '" style="border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;border:1.5px solid ' + (on ? '#1e3a8a' : '#93c5fd') + ';background:' + (on ? '#1e3a8a' : '#eff6ff') + ';color:' + (on ? '#fff' : '#1e40af') + '">' + accEsc(a.name) + '</button>'; }).join('');
+            chips.insertAdjacentHTML('beforeend', '<button type="button" data-c2="1" style="border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;border:1.5px solid ' + (lgCat2On ? '#be123c' : '#fda4af') + ';background:' + (lgCat2On ? '#be123c' : '#fff1f2') + ';color:' + (lgCat2On ? '#fff' : '#be123c') + '">Another category</button>');
+            chips.querySelector('[data-c2]').onclick = () => { lgCat2On = !lgCat2On; lgCat2Open = false; lgCat2Exp = null; lgSplitRender(); lgCat2Render(true); };
             chips.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-sc'), k = lgSplSel.indexOf(id); if (k >= 0) lgSplSel.splice(k, 1); else lgSplSel.push(id); lgSplitRender(); }; });
             rows.innerHTML = lgSplSel.map(id => { const a = accs.find(x => x.id === id); if (!a) return ''; return '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">' + accEsc(a.name) + '</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input data-spl="' + id + '" type="number" inputmode="decimal" min="0" step="0.01" value="' + (keep[id] || '') + '" style="width:100%;padding:9px 0;border:0;outline:0;background:transparent;font-size:14px;font-weight:700;color:#0f172a"></div></div>'; }).join('');
             rows.querySelectorAll('input[data-spl]').forEach(e => { e.oninput = lgSplitUpdate; });
             lgSplitUpdate();
         }
+        // Part of the bill under a second category (for example half meals, half treat)
+        let lgCat2On = false, lgCat2Open = false, lgCat2Exp = null;
+        function lgCat2Val() { if (!lgCat2On) return null; const c = (document.getElementById('lgCat2Val') || {}).value || '', a = Math.round((parseFloat((document.getElementById('lgCat2Amt') || {}).value) || 0) * 100) / 100; return c && a > 0 ? { cat: c, amt: a } : null; }
+        function lgCat2Bad() { return lgCat2On && !lgCat2Val(); }
+        function lgCat2Render(fresh) {
+            const box = document.getElementById('lgCat2'); if (!box) return;
+            if (!lgCat2On) { box.innerHTML = ''; return; }
+            if (fresh || !document.getElementById('lgCat2Val')) {
+                box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">Amount for the second category</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input id="lgCat2Amt" type="number" inputmode="decimal" min="0" step="0.01" style="width:100%;border:0;outline:0;padding:9px 0;font-size:14px;font-weight:700;background:transparent"></div></div><input type="hidden" id="lgCat2Val"><div id="lgCat2Pk"></div>';
+                document.getElementById('lgCat2Amt').oninput = lgSplitUpdate;
+            }
+            lgCat2Picker();
+            lgSplitUpdate();
+        }
+        function lgCat2Picker() {
+            const w = document.getElementById('lgCat2Pk'), inp = document.getElementById('lgCat2Val'); if (!w || !inp) return;
+            accInjectStyle();
+            const v = inp.value, ic = x => '<span style="font-size:17px;width:22px;text-align:center">' + (x || '') + '</span>';
+            const par = v ? v.split(' \u203A ')[0] : '', pend = lgCat2Exp && lgCat2Exp !== par ? EXPENSE_CATS.find(o => o.n === lgCat2Exp) : null;
+            let face = '<span class="ph">Select second category</span>';
+            if (pend) face = ic(pend.i) + '<span>' + accEsc(pend.n) + ' \u203A</span>';
+            else if (v) face = ic(lgCatIco(v)) + '<span>' + accEsc(v) + '</span>';
+            let h = '<button type="button" class="lgp-btn">' + face + '<span class="car">' + (lgCat2Open ? '\u25B2' : '\u25BC') + '</span></button>';
+            if (lgCat2Open) {
+                h += '<div class="lgp-panel">' + EXPENSE_CATS.map(o => '<button type="button" class="lgp-row' + (lgCat2Exp === o.n || (!o.sub && o.n === v) ? ' sel' : '') + '" data-m="' + accEsc(o.n) + '">' + ic(o.i) + '<span>' + accEsc(o.n) + '</span>' + (o.sub ? '<small style="color:#64748b">\u203A</small>' : '') + '</button>').join('') + '</div>';
+            } else {
+                const cur = lgCat2Exp && EXPENSE_CATS.find(o => o.n === lgCat2Exp);
+                if (cur && cur.sub) h += '<div class="lgp-pills" style="background:none;border:0;padding:10px 2px 2px">' + cur.sub.map(sb => { const val = cur.n + ' \u203A ' + sb.n; return '<button type="button" class="lgp-pill' + (val === v ? ' sel' : '') + '" data-v="' + accEsc(val) + '">' + (sb.i ? '<span>' + sb.i + '</span>' : '') + accEsc(sb.n) + '</button>'; }).join('') + '</div>';
+            }
+            w.innerHTML = h;
+            w.querySelector('.lgp-btn').onclick = () => { lgCat2Open = !lgCat2Open; lgCat2Picker(); };
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
+                const n = b.getAttribute('data-m'), o = EXPENSE_CATS.find(x => x.n === n); if (!o) return;
+                lgCat2Open = false;
+                if (o.sub) { lgCat2Exp = n; if (par !== n) inp.value = ''; lgCat2Picker(); lgSplitUpdate(); return; }
+                lgCat2Exp = null; inp.value = n; lgCat2Picker(); lgSplitUpdate();
+            }; });
+            w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { inp.value = b.getAttribute('data-v'); lgCat2Picker(); lgSplitUpdate(); }; });
+        }
         function lgSplitToggle() {
             const b = document.getElementById('lgSplitBox'); if (!b) return;
             const open = b.classList.toggle('hidden') === false;
-            if (!open) lgSplSel = [];
-            lgSplitRender();
+            if (!open) { lgSplSel = []; lgCat2On = false; lgCat2Open = false; lgCat2Exp = null; }
+            lgSplitRender(); lgCat2Render(true);
         }
         function lgSplitVals() { return [...document.querySelectorAll('#lgSplRows input[data-spl]')].map(e => ({ to: e.getAttribute('data-spl'), amt: Math.round((parseFloat(e.value) || 0) * 100) / 100 })).filter(x => x.amt > 0); }
         function lgSplitUpdate() {
             const el = document.getElementById('lgSplShare'); if (!el) return;
-            const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), mine = Math.round((tot - oth) * 100) / 100;
-            el.textContent = mine < 0 ? 'The amounts add up to more than the total' : 'Counted as your expense: $' + mine.toFixed(2);
-            el.style.color = mine < 0 ? '#e11d48' : '#334155';
+            const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), c2 = lgCat2Val(), c2a = c2 ? c2.amt : 0, mine = Math.round((tot - oth - c2a) * 100) / 100;
+            const c1 = (document.getElementById('lgExpCat') || {}).value || 'first category';
+            if (mine < 0) el.textContent = 'The amounts add up to more than the total';
+            else if (lgCat2Bad()) el.textContent = 'Choose the second category and its amount';
+            else if (c2) el.textContent = 'Counted as your expense: $' + mine.toFixed(2) + ' as ' + c1 + ' and $' + c2.amt.toFixed(2) + ' as ' + c2.cat;
+            else el.textContent = 'Counted as your expense: $' + mine.toFixed(2);
+            el.style.color = (mine < 0 || lgCat2Bad()) ? '#e11d48' : '#334155';
         }
         function lgSplitReset() {
-            lgSplSel = [];
+            lgSplSel = []; lgCat2On = false; lgCat2Open = false; lgCat2Exp = null;
             const b = document.getElementById('lgSplitBox'); if (b) b.classList.add('hidden');
-            lgSplitRender();
+            lgSplitRender(); lgCat2Render(true);
         }
         // records the expense (your share) plus one transfer per person; returns the ledger ids
         function lgAddSplit(acc, total, cat, note, tMs) {
-            const sp = lgSplitVals(), oth = sp.reduce((t, x) => t + x.amt, 0), mine = Math.round((total - oth) * 100) / 100, ids = [];
+            const sp = lgSplitVals(), c2 = lgCat2Val(), oth = sp.reduce((t, x) => t + x.amt, 0) + (c2 ? c2.amt : 0), mine = Math.round((total - oth) * 100) / 100, ids = [];
             let k = 0;
-            if (mine > 0 || !sp.length) ids.push(lgAdd({ id: tMs + (k++), type: 'expense', date: getTodayStr(), amt: sp.length ? mine : Math.round(total * 100) / 100, acc: acc, cat: cat, note: note }));
+            if (mine > 0 || !(sp.length || c2)) ids.push(lgAdd({ id: tMs + (k++), type: 'expense', date: getTodayStr(), amt: (sp.length || c2) ? mine : Math.round(total * 100) / 100, acc: acc, cat: cat, note: note }));
+            if (c2) ids.push(lgAdd({ id: tMs + (k++), type: 'expense', date: getTodayStr(), amt: c2.amt, acc: acc, cat: c2.cat, note: note }));
             sp.forEach(x => ids.push(lgAdd({ id: tMs + (k++), type: 'transfer', date: getTodayStr(), amt: x.amt, acc: acc, to: x.to, note: ('Split ' + (note || '')).trim() })));
             return ids;
         }
@@ -8006,9 +8054,12 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
         const actM = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         function actSplitRows(total) {
-            const sp = lgSplitVals(); if (!sp.length) return [];
-            const oth = sp.reduce((t, x) => t + x.amt, 0);
-            return sp.map(x => ['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]).concat([['Split', 'Counted as your expense: ' + actM(Math.max(total - oth, 0))]]);
+            const sp = lgSplitVals(), c2 = lgCat2Val(); if (!sp.length && !c2) return [];
+            const oth = sp.reduce((t, x) => t + x.amt, 0) + (c2 ? c2.amt : 0);
+            const c1 = (document.getElementById('lgExpCat') || {}).value || '';
+            const rows = sp.map(x => ['Split', actM(x.amt) + ' to ' + lgAccName(x.to)]);
+            if (c2) rows.push(['Split', actM(c2.amt) + ' as ' + c2.cat]);
+            return rows.concat([['Split', 'Counted as your expense: ' + actM(Math.max(total - oth, 0)) + (c2 && c1 ? ' as ' + c1 : '')]]);
         }
         // ----- Motion: count-up totals, month slide, Net Assets glow -----
         (function () {
