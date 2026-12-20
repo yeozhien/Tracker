@@ -3510,8 +3510,25 @@
             w.querySelectorAll('.lgp-row, .lgp-pill').forEach(b => { b.onclick = () => {
                 const p = b.getAttribute('data-p');
                 if (p) { lgCatExp = lgCatExp === p ? null : p; lgCatPicker(); return; }
-                inp.value = b.getAttribute('data-v'); lgCatOpen = false; lgCatPicker();
+                inp.value = b.getAttribute('data-v'); lgCatOpen = false; lgCatPicker(); lgCatAccRule(inp.value);
             }; });
+        }
+        // Public Transport is paid with a SimplyGo account: offer only those two and pick one (the one used last, else Maybank F&F)
+        function lgCatAccRule(cat) {
+            const sel = document.getElementById('lgExpAcc'); if (!sel) return;
+            const SG = ['a13', 'a14'];
+            if (cat === 'Transport \u203A Public Transport') {
+                window.lgExpFilter = SG;
+                if (SG.indexOf(sel.value) < 0) {
+                    let last = ''; try { last = localStorage.getItem('lg_sg_last') || ''; } catch (x) { }
+                    sel.value = SG.indexOf(last) >= 0 ? last : 'a13'; window._lgSgAuto = true;
+                }
+            } else {
+                window.lgExpFilter = null;
+                if (window._lgSgAuto && SG.indexOf(sel.value) >= 0) sel.value = '';
+                window._lgSgAuto = false;
+            }
+            if (sel._pk) sel._pk._open = false; lgPicker(sel); lgExpApply();
         }
         let lgSrcOpen = false, lgSrcExp = null;
         function lgSrcPicker() {
@@ -3580,8 +3597,9 @@
             let h = '<button type="button" class="lgp-btn"' + (a0 && g0 && g0.kind === 'debt' ? ' style="border-left:5px solid ' + (a0.color || '#64748b') + '"' : '') + '>' + face + '<span class="car">' + (open ? '\u25B2' : '\u25BC') + '</span></button>';
             if (open) {
                 h += '<div class="lgp-panel">';
+                const flt = sel.id === 'lgExpAcc' ? window.lgExpFilter : null;
                 d.groups.forEach(g => {
-                    const rows = d.accounts.filter(a => a.g === g.id); if (!rows.length) return;
+                    const rows = d.accounts.filter(a => a.g === g.id && (!flt || flt.indexOf(a.id) >= 0)); if (!rows.length) return;
                     h += '<div class="lgp-gh" style="background:' + g.bg + '"><i>' + g.ico + '</i>' + accEsc(g.name) + '</div>';
                     rows.forEach(a => {
                         const f = lgPickFace(a, g), isC = g.kind === 'debt';
@@ -3592,7 +3610,7 @@
             }
             w.innerHTML = h;
             w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
-            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); }; });
+            w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); w._open = false; if (sel.id === 'lgExpAcc' && window.lgExpFilter) { window._lgSgAuto = false; try { localStorage.setItem('lg_sg_last', sel.value); } catch (x) { } } lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); }; });
         }
         function lgRefreshPickers() { lgIncAccRender(); ['lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); if (e) { if (e._pk) e._pk._open = false; lgPicker(e); } }); }
 
@@ -3684,7 +3702,7 @@
             try { catLoad(); } catch (e) { }
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker(); lgIncOthers = false; lgIncAccRender();
-            lgCatOpen = false; lgCatExp = null; lgCatPicker();
+            lgCatOpen = false; lgCatExp = null; lgCatPicker(); window.lgExpFilter = null; window._lgSgAuto = false;
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
