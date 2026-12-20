@@ -7901,20 +7901,23 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 let st = document.getElementById('actToastStyle');
                 if (!st) {
                     st = document.createElement('style'); st.id = 'actToastStyle';
-                    st.textContent = '#actToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);width:min(92vw,420px);z-index:100000;background:#0f172a;color:#fff;border-radius:18px;padding:12px 14px 15px;box-shadow:0 12px 32px rgba(15,23,42,.45);transform:translate(-50%,-150%);transition:transform .5s cubic-bezier(.2,1.15,.3,1);overflow:hidden;font-family:Inter,system-ui,sans-serif;cursor:pointer}'
+                    st.textContent = '#actToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);width:min(92vw,420px);z-index:100000;background:#0f172a;color:#fff;border-radius:18px;padding:13px 15px;box-shadow:0 12px 32px rgba(15,23,42,.45);transform:translate(-50%,-150%);transition:transform .5s cubic-bezier(.2,1.15,.3,1);overflow:hidden;font-family:Inter,system-ui,sans-serif;cursor:pointer}'
                         + '#actToast.on{transform:translate(-50%,0)}'
                         + '#actToast .ar{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.35;font-weight:600;padding:2px 0}'
                         + '#actToast .ak{flex:none;width:62px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}'
-                        + '#actToast .at{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#34d399;transform-origin:left}'
-                        + '#actToast.on .at{animation:actBar var(--d,5s) linear forwards}@keyframes actBar{to{transform:scaleX(0)}}'
-                        + '@media (prefers-reduced-motion:reduce){#actToast{transition:none}#actToast.on .at{animation:none}}';
+                        + '#actToast .at{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}'
+                        + '#actToast .at .tr{fill:none;stroke:rgba(255,255,255,.12);stroke-width:3}'
+                        + '#actToast .at .pg{fill:none;stroke:#34d399;stroke-width:3;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}'
+                        + '#actToast.on .at .pg{animation:actBar var(--d,5s) linear forwards}@keyframes actBar{to{stroke-dashoffset:100}}'
+                        + '@media (prefers-reduced-motion:reduce){#actToast{transition:none}#actToast.on .at .pg{animation:none}}';
                     document.head.appendChild(st);
                 }
                 let el = document.getElementById('actToast');
                 if (!el) { el = document.createElement('div'); el.id = 'actToast'; el.onclick = () => { el.classList.remove('on'); clearTimeout(actTimer); }; document.body.appendChild(el); }
                 const dur = 4 + rows.length; // 5 seconds for one line, plus one second for each extra line
                 el.style.setProperty('--d', dur + 's');
-                el.innerHTML = rows.map(r => '<div class="ar"><span class="ak" style="color:' + (ACT_COL[r[0]] || '#cbd5e1') + '">' + accEsc(r[0]) + '</span><span>' + accEsc(r[1]) + '</span></div>').join('') + '<i class="at"></i>';
+                el.innerHTML = rows.map(r => '<div class="ar"><span class="ak" style="color:' + (ACT_COL[r[0]] || '#cbd5e1') + '">' + accEsc(r[0]) + '</span><span>' + accEsc(r[1]) + '</span></div>').join('') + '<svg class="at"><rect class="tr" rx="16.5" ry="16.5"/><rect class="pg" rx="16.5" ry="16.5" pathLength="100"/></svg>';
+                { const w = el.offsetWidth, h = el.offsetHeight, sv = el.querySelector('.at'); sv.setAttribute('width', w); sv.setAttribute('height', h); sv.querySelectorAll('rect').forEach(r => { r.setAttribute('x', 1.5); r.setAttribute('y', 1.5); r.setAttribute('width', w - 3); r.setAttribute('height', h - 3); }); }
                 el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
                 clearTimeout(actTimer); actTimer = setTimeout(() => el.classList.remove('on'), dur * 1000 + 100);
             } catch (e) { }
