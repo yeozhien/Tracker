@@ -1318,7 +1318,7 @@
                 <div id="lgSplitBox" class="hidden space-y-2">
                     <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
                     <div id="lgSplRows" class="space-y-2"></div>
-                    <p id="lgSplShare" class="text-xs font-extrabold text-slate-700 px-1"></p>
+                    <div id="lgSplMineRow" style="display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px dashed #cbd5e1"><span style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#0f172a">My Expense</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #99f6e4;border-radius:12px;background:#f0fdfa"><span style="font-weight:700;color:#0f766e">$</span><input id="lgSplShare" type="text" readonly tabindex="-1" style="width:100%;border:0;outline:0;padding:9px 0;font-size:14px;font-weight:800;background:transparent;color:#0f172a"></div></div>
                 </div>
             </section>
             <section class="space-y-2 lgx-po"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgExpNote" type="text" autocomplete="off" placeholder="" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
@@ -3909,7 +3909,7 @@
             const el = document.getElementById('lgSplShare');
             const tot = lgNum('mccSpend'), oth = lgSplitVals().reduce((t, x) => t + x.amt, 0), share = Math.round((tot - oth) * 100) / 100;
             const xs = lgCatXVals(), xa = lgCatXSum(), c1a = Math.round((share - xa) * 100) / 100;
-            if (el) { el.textContent = share < 0 ? 'The amounts add up to more than the total' : 'Counted as your expense: $' + share.toFixed(2); el.style.color = share < 0 ? '#e11d48' : '#334155'; }
+            if (el) { el.value = share.toFixed(2); el.style.color = share < 0 ? '#e11d48' : '#0f172a'; const row = document.getElementById('lgSplMineRow'); if (row) row.lastChild.style.borderColor = share < 0 ? '#e11d48' : '#99f6e4'; }
             const rows = document.querySelectorAll('#lgCat2 > div');
             rows.forEach((d, k) => { const r = lgCatXs[k]; const bad = r && ((!r.cat || !(parseFloat(r.amt) > 0)) && d._flag || (tot > 0 && (share < 0 || c1a < 0))); d.style.borderColor = bad ? '#e11d48' : '#fecdd3'; });
         }
