@@ -3494,7 +3494,7 @@
             const v = inp.value, ic = x => x ? '<span style="font-size:17px;width:22px;text-align:center">' + x + '</span>' : '<span style="width:22px"></span>';
             const par = v ? v.split(' \u203A ')[0] : '', pend = lgCatExp && lgCatExp !== par ? EXPENSE_CATS.find(o => o.n === lgCatExp) : null;
             let face = '<span class="ph">Select category</span>';
-            if (pend) face = ic(pend.i) + '<span>' + accEsc(pend.n) + '</span><small style="margin-left:6px;color:#e11d48;font-weight:700">choose below</small>';
+            if (pend) face = ic(pend.i) + '<span>' + accEsc(pend.n) + ' \u203A</span>';
             else if (v) face = ic(lgCatIco(v)) + '<span>' + accEsc(v) + '</span>';
             let h = '<button type="button" class="lgp-btn">' + face + '<span class="car">' + (lgCatOpen ? '\u25B2' : '\u25BC') + '</span></button>';
             if (lgCatOpen) {
