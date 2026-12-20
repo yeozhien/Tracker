@@ -4068,6 +4068,35 @@
             });
             return items;
         }
+        // Transfers into Unknown Charges get a Resolve button: it sends the amount back to the original account. State lives in the synced key 'tx_resolved_v1'.
+        const RESOLVED_KEY = 'tx_resolved_v1';
+        function resLoad() { try { const o = JSON.parse(localStorage.getItem(RESOLVED_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+        function resKey(it) { return it.lid != null ? 'l' + it.lid : 'h' + it.t + '|' + it.amt; }
+        function resIsUnknown(it) {
+            if (it.ty !== 't') return false;
+            if (it.toId) return it.toId === 'a18';
+            const a = accLoad().accounts.find(x => x.id === 'a18'); return !!a && accMatches(a, it.to);
+        }
+        function resDone(it) {
+            const rid = resLoad()[resKey(it)]; if (rid == null) return false;
+            return rid === 'h' || lgLoad().some(e => e.id === rid);
+        }
+        function resolveChip(it) {
+            if (!resIsUnknown(it)) return '';
+            if (resDone(it)) return '<span class="txb-chip" style="background:#059669;color:#fff;border-radius:999px;padding:2px 9px">Resolved</span>';
+            return '<button type="button" data-resolve="' + accEsc(resKey(it)) + '" class="txb-chip" style="border:0;cursor:pointer;background:#0f172a;color:#fff;border-radius:999px;padding:3px 11px;font-family:inherit">Resolve</button>';
+        }
+        function txbResolve(key) {
+            const it = txbItems().find(x => resKey(x) === key); if (!it || !resIsUnknown(it) || resDone(it)) return;
+            const d = accLoad(); let orig = it.accId;
+            if (!orig) { const a = d.accounts.find(x => accMatches(x, it.acc)); orig = a && a.id; }
+            if (!orig || !d.accounts.some(x => x.id === orig)) { showToast('Could not find the original account'); return; }
+            const rid = Date.now();
+            lgAdd({ id: rid, type: 'transfer', date: getTodayStr(), amt: it.amt, acc: 'a18', to: orig, note: 'Resolved' });
+            const o = resLoad(); o[key] = rid; try { localStorage.setItem(RESOLVED_KEY, JSON.stringify(o)); } catch (e) { }
+            try { renderLedger(); } catch (e) { }
+            showToast('Resolved: $' + it.amt.toFixed(2) + ' returned to ' + lgAccName(orig));
+        }
         // SimplyGo fares are held as pending; a mass deduction clears them from the earliest onwards
         function sgPill(v) {
             if (v === 1) return '<span class="txb-chip" style="background:#f97316;color:#fff;border-radius:999px;padding:2px 9px">Pending</span>';
@@ -4129,7 +4158,7 @@
                     let mer = String(it.note || '').trim();
                     if (it.ty === 't') mer = /^split\b/i.test(mer) ? mer.replace(/^split\s*/i, '').trim() : '';
                     else if (mer === it.cat || mer === it.raw) mer = '';
-                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi])
+                    return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi]) + resolveChip(it)
                         + (it.ty !== 't' ? (it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') : '<span class="txb-cat">' + accs + '</span>') + '</div>'
                         + (it.ty !== 't' ? '<div class="txb-acc">' + accs + '</div>' : '') + (mer ? '<div class="txb-note">' + accEsc(mer) + '</div>' : '') + '</div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
@@ -4220,13 +4249,15 @@
             let st = null;
             box.addEventListener('contextmenu', e => { if (e.target.closest('.txb-row')) e.preventDefault(); });
             box.addEventListener('click', e => {
+                const rv = e.target.closest('[data-resolve]');
+                if (rv) { e.stopPropagation(); txbResolve(rv.getAttribute('data-resolve')); return; }
                 const d = e.target.closest('[data-del]');
                 if (d) { const sw = d.closest('.txb-sw'); txbDeleteKey(sw.getAttribute('data-k')); return; }
                 if (box._skipClick) { box._skipClick = false; return; }
                 if (txbOpenRow) txbClose(txbOpenRow);
             });
             box.addEventListener('pointerdown', e => {
-                const row = e.target.closest('.txb-row'); if (!row || e.target.closest('[data-del]')) return;
+                const row = e.target.closest('.txb-row'); if (!row || e.target.closest('[data-del]') || e.target.closest('[data-resolve]')) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 const sw = row.parentNode;
                 if (txbOpenRow && txbOpenRow !== sw) txbClose(txbOpenRow);
