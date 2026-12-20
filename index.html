@@ -3963,6 +3963,7 @@
             .txb-chip{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 6px;flex:none}
             .txb-cat{font-size:13px;font-weight:700;color:#0f172a;word-break:break-word}
             .txb-acc{font-size:11.5px;font-weight:600;color:#64748b;margin-top:2px;word-break:break-word}
+            .txb-note{font-size:11.5px;font-weight:500;font-style:italic;color:#64748b;margin-top:2px;word-break:break-word}
             .txb-amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
             .txb-amt small{display:block;font-size:10px;color:#94a3b8;font-weight:700}
             .txb-i{background:#059669;color:#fff}.txb-e{background:#e11d48;color:#fff}.txb-t{background:#4f46e5;color:#fff}
@@ -4039,8 +4040,13 @@
                 const rowsH = ord.map(it => {
                     const sign = it.ty === 'i' ? '+' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
+                    // third line: the merchant or note; transfers show one only when they come from a split
+                    let mer = String(it.note || '').trim();
+                    if (it.ty === 't') mer = /^split\b/i.test(mer) ? mer.replace(/^split\s*/i, '').trim() : '';
+                    else if (mer === it.cat || mer === it.raw) mer = '';
                     return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi])
-                        + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
+                        + (it.ty !== 't' ? (it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') : '<span class="txb-cat">' + accs + '</span>') + '</div>'
+                        + (it.ty !== 't' ? '<div class="txb-acc">' + accs + '</div>' : '') + (mer ? '<div class="txb-note">' + accEsc(mer) + '</div>' : '') + '</div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
                         + '</div></div>';
                 });
