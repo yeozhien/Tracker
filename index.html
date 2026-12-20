@@ -2973,6 +2973,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
                     accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
                     (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x)); });
+                    const idx = (arr, ord, key) => { if (!Array.isArray(ord) || !ord.length) return arr; const m = {}; ord.forEach((id, i) => m[id] = i); return arr.map((x, i) => [x, i]).sort((p, q) => (m[p[0][key]] != null ? m[p[0][key]] : 1e6 + p[1]) - (m[q[0][key]] != null ? m[q[0][key]] : 1e6 + q[1])).map(x => x[0]); };
+                    accData.accounts = idx(accData.accounts, cfg.order, 'id'); accData.groups = idx(accData.groups, cfg.gorder, 'id');
                 } catch (e) { }
                 // balances are private: kept in the synced key 'acc_bal_v1', never in the code
                 try {
@@ -8281,6 +8283,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         function mgSet(f, v) { const r = mgFind(f); if (r && r.o) r.o[r.k] = v; }
         const mgIn = 'padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-weight:600;background:#fff;color:#0f172a;min-width:0';
         const mgBtn = 'border:0;border-radius:10px;font-weight:800;cursor:pointer';
+        function mgArr(up, dn, attrs, sz) { const b = 'border:0;background:#e2e8f0;color:#334155;font-size:9px;line-height:1;font-weight:800;cursor:pointer;width:' + (sz || 26) + 'px;height:' + Math.floor((sz === 22 ? 30 : 38) / 2 - 1) + 'px;padding:0'; return '<span style="display:flex;flex-direction:column;gap:2px;flex:none"><button type="button" data-act="' + up + '" ' + attrs + ' aria-label="Move up" style="' + b + ';border-radius:8px 8px 3px 3px">\u25B2</button><button type="button" data-act="' + dn + '" ' + attrs + ' aria-label="Move down" style="' + b + ';border-radius:3px 3px 8px 8px">\u25BC</button></span>'; }
+        function mgMove(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; }
         function mgRender() {
             if (!mg) return;
             const tabs = [['acc', 'Accounts'], ['inc', 'Income'], ['exp', 'Expenses']];
@@ -8288,10 +8292,10 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             let h = '';
             if (mg.tab === 'acc') {
                 mg.groups.forEach(g => {
-                    h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px"><div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:2px 2px 8px">' + accEsc(g.name) + '</div>';
+                    h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;margin:2px 2px 8px">' + mgArr('gup', 'gdn', 'data-g="' + g.id + '"', 22) + '<div style="flex:1;font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">' + accEsc(g.name) + '</div></div>';
                     g.rows.forEach(r => {
                         const lock = MG_LOCK.indexOf(r.id) >= 0;
-                        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;' + (r.del ? 'opacity:.45' : '') + '"><input data-f="acc:' + r.id + '" value="' + accEsc(r.n) + '" placeholder="Account name" style="flex:1;' + mgIn + (r.del ? ';text-decoration:line-through' : '') + '"' + (r.del ? ' disabled' : '') + '>'
+                        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;' + (r.del ? 'opacity:.45' : '') + '">' + mgArr('aup', 'adn', 'data-id="' + r.id + '"') + '<input data-f="acc:' + r.id + '" value="' + accEsc(r.n) + '" placeholder="Account name" style="flex:1;' + mgIn + (r.del ? ';text-decoration:line-through' : '') + '"' + (r.del ? ' disabled' : '') + '>'
                             + (lock ? '<span title="Used by automatic features" style="width:38px;text-align:center;font-size:15px">\u{1F512}</span>' : '<button type="button" data-act="adel" data-id="' + r.id + '" style="' + mgBtn + ';width:38px;height:38px;background:' + (r.del ? '#e2e8f0' : '#ffe4e6') + ';color:' + (r.del ? '#0f172a' : '#be123c') + ';font-size:' + (r.del ? '11px' : '18px') + '">' + (r.del ? 'Undo' : '&times;') + '</button>') + '</div>';
                     });
                     if (g.kind !== 'fx') h += '<button type="button" data-act="aadd" data-g="' + g.id + '" style="' + mgBtn + ';width:100%;padding:9px;background:#eef2ff;color:#4338ca;font-size:12.5px">+ Add account</button>';
@@ -8300,9 +8304,9 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             } else {
                 const isExp = mg.tab === 'exp', list = mg[mg.tab], col = isExp ? '#fff1f2' : '#ecfdf5', cb = isExp ? '#be123c' : '#047857';
                 list.forEach((c, ci) => {
-                    h += '<div style="background:' + col + ';border-radius:16px;padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input data-f="' + mg.tab + ':' + ci + ':i" value="' + accEsc(c.i) + '" placeholder="\u{1F600}" style="width:48px;text-align:center;' + mgIn + '"><input data-f="' + mg.tab + ':' + ci + '" value="' + accEsc(c.n) + '" placeholder="Category name" style="flex:1;font-weight:800;' + mgIn + '"><button type="button" data-act="cdel" data-ci="' + ci + '" style="' + mgBtn + ';width:38px;height:38px;background:#fff;color:' + cb + ';font-size:18px">&times;</button></div>';
+                    h += '<div style="background:' + col + ';border-radius:16px;padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">' + mgArr('cup', 'cdn', 'data-ci="' + ci + '"') + '<input data-f="' + mg.tab + ':' + ci + ':i" value="' + accEsc(c.i) + '" placeholder="\u{1F600}" style="width:48px;text-align:center;' + mgIn + '"><input data-f="' + mg.tab + ':' + ci + '" value="' + accEsc(c.n) + '" placeholder="Category name" style="flex:1;font-weight:800;' + mgIn + '"><button type="button" data-act="cdel" data-ci="' + ci + '" style="' + mgBtn + ';width:38px;height:38px;background:#fff;color:' + cb + ';font-size:18px">&times;</button></div>';
                     c.subs.forEach((s, si) => {
-                        h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px 18px">' + (isExp ? '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + ':i" value="' + accEsc(s.i) + '" placeholder="\u{1F600}" style="width:44px;text-align:center;' + mgIn + '">' : '') + '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + '" value="' + accEsc(s.n) + '" placeholder="Sub-category" style="flex:1;' + mgIn + '"><button type="button" data-act="sdel" data-ci="' + ci + '" data-si="' + si + '" style="' + mgBtn + ';width:34px;height:34px;background:#fff;color:' + cb + ';font-size:16px">&times;</button></div>';
+                        h += '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px 18px">' + mgArr('sup', 'sdn', 'data-ci="' + ci + '" data-si="' + si + '"', 22) + (isExp ? '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + ':i" value="' + accEsc(s.i) + '" placeholder="\u{1F600}" style="width:44px;text-align:center;' + mgIn + '">' : '') + '<input data-f="' + mg.tab + ':' + ci + ':s:' + si + '" value="' + accEsc(s.n) + '" placeholder="Sub-category" style="flex:1;' + mgIn + '"><button type="button" data-act="sdel" data-ci="' + ci + '" data-si="' + si + '" style="' + mgBtn + ';width:34px;height:34px;background:#fff;color:' + cb + ';font-size:16px">&times;</button></div>';
                     });
                     h += '<button type="button" data-act="sadd" data-ci="' + ci + '" style="' + mgBtn + ';margin-left:18px;padding:7px 12px;background:#fff;color:' + cb + ';font-size:12px">+ Sub-category</button></div>';
                 });
@@ -8317,11 +8321,15 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (a === 'save') { mgSave(); return; }
             if (a === 'tab') { mg.tab = b.getAttribute('data-v'); mgRender(); document.getElementById('mgBody').scrollTop = 0; return; }
             if (a === 'adel') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) { if (r.isNew) g.rows = g.rows.filter(x => x !== r); else r.del = !r.del; } })); mgRender(); return; }
+            if (a === 'aup' || a === 'adn') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => { const i = g.rows.findIndex(r => r.id === id); if (i > -1) mgMove(g.rows, i, a === 'aup' ? -1 : 1); }); mgRender(); return; }
+            if (a === 'gup' || a === 'gdn') { const i = mg.groups.findIndex(g => g.id === b.getAttribute('data-g')); mgMove(mg.groups, i, a === 'gup' ? -1 : 1); mgRender(); return; }
             if (a === 'aadd') { const g = mg.groups.find(x => x.id === b.getAttribute('data-g')); g.rows.push({ id: 'new' + (++mg.seq), o: '', n: '', del: false, isNew: true, val: 0 }); mgRender(); const ins = document.querySelectorAll('#mgBody input'); const last = [...ins].reverse().find(x => (x.getAttribute('data-f') || '').indexOf('acc:new') === 0); if (last) last.focus(); return; }
             const list = mg[mg.tab];
             if (a === 'cadd') { list.push({ o: null, n: '', i: '', oi: '', subs: [] }); mgRender(); document.getElementById('mgBody').scrollTop = 1e6; return; }
             const ci = +b.getAttribute('data-ci');
-            if (a === 'cdel') list.splice(ci, 1);
+            if (a === 'cup' || a === 'cdn') mgMove(list, ci, a === 'cup' ? -1 : 1);
+            else if (a === 'sup' || a === 'sdn') mgMove(list[ci].subs, +b.getAttribute('data-si'), a === 'sup' ? -1 : 1);
+            else if (a === 'cdel') list.splice(ci, 1);
             else if (a === 'sadd') list[ci].subs.push({ o: null, n: '', i: '', oi: '' });
             else if (a === 'sdel') list[ci].subs.splice(+b.getAttribute('data-si'), 1);
             mgRender();
@@ -8332,16 +8340,18 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             const cfg = rd('acc_cfg_v1', '{}'), del = rd('acc_del_v1', '{}');
             cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100;
             let nRen = 0, nAdd = 0, nDel = 0;
-            const base = ACC_DEFAULT();
+            const base = ACC_DEFAULT(), order = [];
             mg.groups.forEach(g => g.rows.forEach(r => {
                 const name = String(r.n || '').trim();
-                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); nAdd++; return; }
+                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); order.push(id); nAdd++; return; }
+                if (!r.del) order.push(r.id);
                 if (r.del) { del[r.id] = r.o; cfg.added = cfg.added.filter(x => x.id !== r.id); delete cfg.names[r.id]; nDel++; return; }
                 if (!name || name === r.o) return;
                 const ad = cfg.added.find(x => x.id === r.id);
                 if (ad) ad.name = name; else { const dflt = base.accounts.find(x => x.id === r.id); if (dflt && dflt.name === name) delete cfg.names[r.id]; else cfg.names[r.id] = name; }
                 nRen++;
             }));
+            cfg.order = order; cfg.gorder = mg.groups.map(g => g.id);
             // categories: write the lists, then carry renames into past transactions
             const outList = (list, isExp) => list.filter(c => String(c.n).trim()).map(c => { const o = { n: c.n.trim() }; if (c.i && c.i.trim()) o.i = c.i.trim(); const subs = c.subs.filter(s => String(s.n).trim()); if (subs.length || (c.subs.length && false)) o.sub = subs.map(s => { if (!isExp) return s.n.trim(); const so = { n: s.n.trim() }; if (s.i && s.i.trim()) so.i = s.i.trim(); return so; }); return o; });
             const SEP = ' \u203A ';
