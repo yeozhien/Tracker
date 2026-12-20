@@ -1,5 +1,5 @@
 // Offline support: pages are network-first (so updates arrive), everything else cached for offline use.
-var CACHE = 'tracker-v3';
+var CACHE = 'tracker-v4';
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', 'icons/icon-192.png']).catch(function () {}); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
