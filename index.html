@@ -353,6 +353,37 @@
         @keyframes mccPulse { 0%, 100% { background-color: #ecfdf5; } 50% { background-color: #86efac; } }
         .mcc-pulse { animation: mccPulse 1.6s ease-in-out infinite; }
     </style>
+
+    <style id="desktopCss">
+    /* Desktop and laptop layout. Phones and tablets under 1024px are untouched. */
+    @media (min-width: 1024px) {
+        body { background: radial-gradient(1200px 500px at 50% -10%, #cbd5e1, #e2e8f0 60%, #dbe3ee); }
+        body > div.max-w-md.mx-auto { max-width: 1120px; margin-top: 20px; margin-bottom: 20px; min-height: calc(100vh - 40px); border-radius: 28px; overflow: hidden; box-shadow: 0 24px 70px rgba(15,23,42,.22); }
+        body > div.max-w-md > header { padding-left: 32px; padding-right: 32px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        #mainTabGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        body > div.max-w-md > main { padding-left: 32px; padding-right: 32px; }
+        body > div.max-w-md > main:not(#overviewMainContent) { max-width: 820px; width: 100%; margin-left: auto; margin-right: auto; }
+        #remTicker, #ovSeg { max-width: 640px; width: 100%; margin-left: auto; margin-right: auto; }
+        #overviewMainContent > * { margin-top: 0 !important; }
+        #overviewMainContent { display: flex; flex-direction: column; gap: 16px; }
+        /* Accounts: summary row, then account groups in three columns */
+        #accountsView { column-count: 3; column-gap: 18px; }
+        #accountsView .ac-sum { column-span: all; display: flex; gap: 12px; margin-bottom: 6px; }
+        #accountsView .ac-sum > div { flex: 1; margin: 0 !important; }
+        #accountsView .ac-sum > div > div { height: 100%; box-sizing: border-box; }
+        #accountsView .ac-grp { break-inside: avoid; margin-top: 0; margin-bottom: 16px; }
+        #accountsView > p { column-span: all; }
+        /* Transactions: log buttons and totals on the left, ledger on the right */
+        #txView:not(.hidden) { display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+        #txView > * { margin-top: 0 !important; }
+        #txView > div:first-child { grid-column: 1; grid-row: 1; }
+        #txView > #monthSummary { grid-column: 1; grid-row: 2; margin-top: 8px !important; }
+        #txView > #ledgerList { grid-column: 2; grid-row: 1 / span 3; }
+        /* Card trackers: two columns */
+        #overviewCardsContainer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        #overviewCardsContainer > * { margin-top: 0 !important; }
+    }
+    </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-200 selection:text-slate-900">
 
@@ -3001,7 +3032,7 @@
             const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
             const sb = (lab, v, bg, fg, bd, glow) => '<div' + (glow ? ' data-glow="1" class="cu-glow"' : '') + ' style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums" data-cu="' + v + '" data-cuk="acc:' + lab + '" data-cuf="a">' + accMoney(v) + '</div></div>';
             let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
-            let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
+            let html = '<div class="ac-sum"><div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div></div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
