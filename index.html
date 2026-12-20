@@ -3233,8 +3233,48 @@
         }
         const ACC_OWE = ['a19', 'a20', 'a21'];
         // double tap on the Family Trip account opens the trip tracker inside the app
-        const ACC_LINKS = { a36: 1 };
-        function accOpenLink(u) { openTripView(); }
+        const ACC_LINKS = { a36: 1, a2: 2 };
+        function accOpenLink(u) { if (u === 2) vchOpen(); else openTripView(); }
+        // ===== Vouchers: double tap the Vouchers account. Saved in the private synced key 'vouchers_v1' =====
+        const VCH_SECTIONS = [['mall', 'Mall Vouchers', 'Voucher', 'e.g. Takashimaya $50'], ['rest', 'Restaurant Vouchers', 'Voucher', 'e.g. Din Tai Fung $30'], ['loy', 'Restaurant Loyalty Points', 'Loyalty type', 'e.g. Paradise Dynasty points']];
+        function vchLoad() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; VCH_SECTIONS.forEach(s => { if (!Array.isArray(o[s[0]])) o[s[0]] = []; }); return o; } catch (e) { return { mall: [], rest: [], loy: [] }; } }
+        function vchSave(o) { try { localStorage.setItem('vouchers_v1', JSON.stringify(o)); } catch (e) { } }
+        function vchClose() { const e = document.getElementById('vchView'); if (e) e.remove(); }
+        function vchDays(d) { if (!d) return null; const a = new Date(d + 'T00:00:00'), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); }
+        function vchOpen() {
+            vchClose();
+            const w = document.createElement('div'); w.id = 'vchView';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.addEventListener('click', e => { if (e.target === w) vchClose(); });
+            document.body.appendChild(w); vchRender();
+        }
+        function vchRender() {
+            const w = document.getElementById('vchView'); if (!w) return;
+            const o = vchLoad(), keep = {}; w.querySelectorAll('input').forEach(i => { keep[i.id] = i.value; });
+            const inp = 'padding:10px 11px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:600;min-width:0;background:#fff;color:#0f172a';
+            const fm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            let h = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 24px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Vouchers</b><button type="button" onclick="vchClose()" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>';
+            VCH_SECTIONS.forEach(s => {
+                const k = s[0], list = o[k].map((x, i) => ({ x, i })).sort((a, b) => (a.x.d || '9999') < (b.x.d || '9999') ? -1 : 1);
+                h += '<div style="margin-top:16px"><div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:0 4px 6px">' + s[1] + '</div>';
+                if (!list.length) h += '<div style="padding:12px;border-radius:14px;background:#fff;border:1px dashed #cbd5e1;color:#94a3b8;font-size:13px;font-weight:600;text-align:center">None yet</div>';
+                list.forEach(q => {
+                    const dl = vchDays(q.x.d), bad = dl !== null && dl < 0, soon = dl !== null && dl >= 0 && dl <= 30;
+                    const tag = dl === null ? 'No expiry' : bad ? 'Expired ' + fm(q.x.d) : (dl === 0 ? 'Expires today' : fm(q.x.d) + ' \u00b7 ' + dl + 'd left');
+                    h += '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid ' + (bad ? '#fecdd3' : '#e2e8f0') + ';border-radius:14px;padding:10px 12px;margin-bottom:6px"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(q.x.n) + '</div><div style="font-size:12px;font-weight:700;color:' + (bad ? '#be123c' : soon ? '#b45309' : '#64748b') + '">' + tag + '</div></div><button type="button" aria-label="Delete" onclick="vchDel(\'' + k + '\',' + q.i + ')" style="border:0;background:#f1f5f9;color:#64748b;width:30px;height:30px;border-radius:50%;font-weight:800;flex:none">\u2715</button></div>';
+                });
+                h += '<div style="display:grid;grid-template-columns:1fr 130px auto;gap:6px;margin-top:6px"><input id="vn_' + k + '" type="text" placeholder="' + s[2] + '" aria-label="' + s[2] + '" style="' + inp + '"><input id="vd_' + k + '" type="date" aria-label="Expiry date" style="' + inp + '"><button type="button" onclick="vchAdd(\'' + k + '\')" style="border:0;border-radius:12px;background:#0f172a;color:#fff;font-weight:800;font-size:13px;padding:0 14px">Add</button></div></div>';
+            });
+            w.innerHTML = h + '</div>';
+            Object.keys(keep).forEach(id => { const e = document.getElementById(id); if (e) e.value = keep[id]; });
+        }
+        function vchAdd(k) {
+            const n = document.getElementById('vn_' + k), d = document.getElementById('vd_' + k), v = (n.value || '').trim();
+            if (!v) { showToast('Enter a name'); n.focus(); return; }
+            const o = vchLoad(); o[k].push({ n: v, d: d.value || '' }); vchSave(o);
+            n.value = ''; d.value = ''; vchRender(); showToast('Added');
+        }
+        function vchDel(k, i) { const o = vchLoad(); o[k].splice(i, 1); vchSave(o); vchRender(); }
         // ===== Family Trip tracker, opened inside the app by double tapping the Family Trip account =====
         const TV_PRE_CATS = ['Flights', 'Hotels', 'Cruise', 'Train', 'Insurance', 'Visa/Admin', 'Connectivity', 'Shopping/Prep', 'Other'];
         const TV_CATS = ['Food', 'Transport', 'Attractions', 'Shopping', 'Cruise onboard', 'Tips', 'Other'], TV_CITIES = ['Nanjing', 'Shanghai', 'Cruise', 'Seoul', 'Other'], TV_PAYERS = ['Me', 'Mum', 'Dad'];
@@ -10082,7 +10122,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
+        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
