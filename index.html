@@ -3766,12 +3766,11 @@
         function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
         function lgRemove(id) { const gone = lgLoad().find(e => e.id === id); if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
-        // 5 seconds after the animation ends, a logged transaction takes you back to the Transactions page (unless you are in the middle of something)
+        // when the notification toast ends, a logged transaction takes you back to the Transactions page (unless you are in the middle of something)
         let lgTxTimer = null;
         function lgBackToTx() {
             clearTimeout(lgTxTimer);
-            (function wait() {
-                if (document.querySelector('#payDayFx,#incFx,#expFx')) { lgTxTimer = setTimeout(wait, 300); return; }
+            lgTxTimer = setTimeout(function () {
                 lgTxTimer = setTimeout(function () {
                     try {
                         const busy = document.querySelector('#mccModal:not(.hidden),#accModal,#tripView,#qxPop,#addModal:not(.hidden),#backupModal:not(.hidden)');
@@ -3781,8 +3780,8 @@
                         if (activeMainTab === 'overview' && tv && !tv.classList.contains('hidden')) return;
                         switchMainTab('overview'); setOverviewView('tx'); window.scrollTo(0, 0);
                     } catch (e) { }
-                }, 5000);
-            })();
+                }, Math.max(0, (window._actEnd || 0) - Date.now()));
+            }, 0);
         }
         function lgSaveIncome() {
             const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
@@ -8201,6 +8200,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 let el = document.getElementById('actToast');
                 if (!el) { el = document.createElement('div'); el.id = 'actToast'; el.onclick = () => { el.classList.remove('on'); clearTimeout(actTimer); }; document.body.appendChild(el); }
                 const dur = 4 + rows.length; // 5 seconds for one line, plus one second for each extra line
+                window._actEnd = Date.now() + dur * 1000 + 100;
                 el.style.setProperty('--d', dur + 's');
                 el.innerHTML = rows.map(r => '<div class="ar"><span class="ak" style="color:' + (ACT_COL[r[0]] || '#cbd5e1') + '">' + accEsc(r[0]) + '</span><span>' + accEsc(r[1]) + '</span></div>').join('') + '<svg class="at"><path class="tr"/><path class="pg" pathLength="100"/></svg>';
                 { const w = el.offsetWidth, h = el.offsetHeight, sv = el.querySelector('.at'); sv.setAttribute('width', w); sv.setAttribute('height', h); const dd = rrPathMid(w, h, 16.5, 1.5); sv.querySelectorAll('path').forEach(r => r.setAttribute('d', dd)); }
