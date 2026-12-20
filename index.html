@@ -3872,7 +3872,7 @@
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
             if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
-            const fxPick = (function () { const kindOf = c => c === 'Gift/Treat/Donation' || String(c).indexOf('Gift/Treat/Donation \u203A ') === 0 ? 'gf' : c === 'Shopping' || String(c).indexOf('Shopping \u203A ') === 0 ? 'sh' : c === 'Others \u203A Gaming' ? 'gm' : c === 'Meals' || String(c).indexOf('Meals \u203A ') === 0 ? 'ml' : c === 'Groceries' ? 'gr' : c === 'Snacks' ? 'sn' : c === 'Transport \u203A Public Transport' ? 'pt' : c === 'Transport \u203A Taxi/PHV' ? 'tx' : c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : String(c).indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null; const rows = [[(document.getElementById('lgExpCat') || {}).value || '', lgCat1()]].concat(lgCatXVals().map(r => [r.cat, r.amt])); let first = null; const sum = {}; rows.forEach(r => { const k = kindOf(r[0]); if (!k || !(r[1] > 0)) return; if (!first) first = k; sum[k] = (sum[k] || 0) + r[1]; }); return first ? [first, sum[first]] : null; })();
+            const fxPick = (function () { const kindOf = c => c === 'Gift/Treat/Donation' || String(c).indexOf('Gift/Treat/Donation \u203A ') === 0 ? 'gf' : c === 'Shopping' || String(c).indexOf('Shopping \u203A ') === 0 ? 'sh' : c === 'Others \u203A Gaming' ? 'gm' : /^(Meals|Food)( \u203A |$)/.test(c) ? 'ml' : /^Groceries\/Snacks( \u203A |$)/.test(c) ? 'gs' : /^Groceries( \u203A |$)/.test(c) ? 'gr' : /^Snacks( \u203A |$)/.test(c) ? 'sn' : c === 'Transport \u203A Public Transport' ? 'pt' : c === 'Transport \u203A Taxi/PHV' ? 'tx' : c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : String(c).indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null; const rows = [[(document.getElementById('lgExpCat') || {}).value || '', lgCat1()]].concat(lgCatXVals().map(r => [r.cat, r.amt])); let first = null; const sum = {}; rows.forEach(r => { const k = kindOf(r[0]); if (!k || !(r[1] > 0)) return; if (!first) first = k; sum[k] = (sum[k] || 0) + r[1]; }); return first ? [first, sum[first]] : null; })();
             const card = lgExpCard();
             if (card) {
                 const ctx = mccLogCtx;
@@ -10926,7 +10926,7 @@ var ANIM=[
 
     var prev = window.expenseFx;
     window.expenseFx = function (kind, amt) {
-        var set = { ml: [0, 1, 2], gr: [3, 4, 5], sn: [6, 7, 8] }[kind];
+        var set = { ml: [0, 1, 2], gr: [3, 4, 5], sn: [6, 7, 8], gs: [3, 4, 5, 6, 7, 8] }[kind];
         if (!set) return prev ? prev(kind, amt) : false;
         try {
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -10936,7 +10936,7 @@ var ANIM=[
             var fx = document.createElement('div'); fx.className = 'fx'; fx.style.cssText = 'position:absolute;inset:0;pointer-events:none';
             root.appendChild(fx); document.body.appendChild(root);
             root.fx = fx; root.amt = Math.round(amt * 100) / 100;
-            ANIM[set[Math.floor(Math.random() * 3)]].run(root);
+            ANIM[set[Math.floor(Math.random() * set.length)]].run(root);
             setTimeout(function () { root.remove(); }, 6900);
             return true;
         } catch (e) { console.error(e); return false; }
