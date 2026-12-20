@@ -3952,7 +3952,7 @@
             .txb-tile b{font-size:21px;font-weight:800;line-height:1.1}
             .txb-head b.d{display:block;font-size:15px;font-weight:800}
             .txb-head span.f{font-size:12px;opacity:.7;font-weight:600}
-            .txb-sw{position:relative;overflow:hidden;background:#fff}.txb-sw+.txb-sw{border-top:2px solid #fff}
+            .txb-sw{position:relative;overflow:hidden;background:#fff}.txb-sw+.txb-sw{border-top:2px solid #fff}.txb-grp{margin:6px 6px;border:3px solid #facc15;border-radius:17px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(202,138,4,.15)}
             .txb-del{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#e11d48;color:#fff;font-weight:800;font-size:13px}
             .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s}
             .txb-row.drag{transition:none}
@@ -4009,6 +4009,10 @@
             // only the month and year chosen in the month navigator
             const mk = getMonthKey(currentDate), days = {};
             const allItems = txbItems(), sgPend = sgPendingKeys(allItems);
+            // entries saved together (an expense plus its split transfers or extra categories) get ids a few ms apart: mark them as one group
+            { const ls = allItems.filter(x => x.lid != null).sort((a, b) => a.lid - b.lid); let cl = [];
+              const fin = () => { if (cl.length > 1) cl.forEach(x => { x.grp = cl[0].lid; }); cl = []; };
+              ls.forEach(x => { if (cl.length && x.lid - cl[cl.length - 1].lid > 20) fin(); cl.push(x); }); fin(); }
             const monthItems = allItems.filter(it => it.t.slice(0, 7) === mk);
             let sumI = 0, sumE = 0; monthItems.forEach(it => { if (it.ty === 'i') sumI += it.amt; else if (it.ty === 'e') sumE += it.amt; });
             const sm = document.getElementById('monthSummary');
@@ -4030,14 +4034,22 @@
             box.innerHTML = keys.map(k => {
                 const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
                 const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-                const rows = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0).map(it => {
+                const sorted = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0), ord = [], done = {};
+                sorted.forEach(it => { if (it.grp == null) { ord.push(it); return; } if (done[it.grp]) return; done[it.grp] = 1; sorted.filter(x => x.grp === it.grp).forEach(x => ord.push(x)); });
+                const rowsH = ord.map(it => {
                     const sign = it.ty === 'i' ? '+' : '';
                     const accs = it.ty === 't' ? accEsc(it.acc) + ' \u2192 ' + accEsc(it.to) : accEsc(it.acc);
                     return '<div class="txb-sw" data-k="' + (it.lid ? 'l' + it.lid : 'h' + it.hi) + '"><button type="button" class="txb-del" data-del="1">Delete</button><div class="txb-row txb-r-' + it.ty + '"><span class="txb-time">' + it.t.slice(11, 16) + '</span><div class="txb-mid"><div class="txb-line"><span class="txb-chip txb-' + it.ty + '">' + names[it.ty] + '</span>' + sgPill(sgPend[it.lid != null ? 'l' + it.lid : 'h' + it.hi])
                         + (it.ty !== 't' && it.cat ? '<span class="txb-cat">' + accEsc(it.cat) + '</span>' : '') + '</div><div class="txb-acc">' + accs + '</div></div>'
                         + '<div class="txb-amt txb-a' + it.ty + '">' + sign + money(it.amt) + (it.cur ? '<small>' + accEsc(it.cur) + ' ' + it.orig.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</div>'
                         + '</div></div>';
-                }).join('');
+                });
+                let rows = '';
+                for (let q = 0; q < ord.length;) {
+                    if (ord[q].grp == null) { rows += rowsH[q++]; continue; }
+                    let e2 = q; while (e2 < ord.length && ord[e2].grp === ord[q].grp) e2++;
+                    rows += '<div class="txb-grp">' + rowsH.slice(q, e2).join('') + '</div>'; q = e2;
+                }
                 return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div><b class="d">' + wd + '</b><span class="f">' + full + '</span></div></div>' + rows + '</div>';
             }).join('');
         }
