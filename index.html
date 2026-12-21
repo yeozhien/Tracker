@@ -1339,11 +1339,16 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
                     <div id="lgCat2" class="space-y-2"></div>
                 </section>
-            <section class="space-y-2">
+            <section class="space-y-2" id="lgAccSec">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Account</label>
                     <div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><select id="lgExpAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></div><button type="button" id="lgAccPlus" onclick="lgAccXAdd()" aria-label="Pay from another account" style="flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#475569;color:#fff;font-size:26px;font-weight:700;line-height:1">+</button></div><div id="lgAcc1Row" style="display:none;margin-top:8px"><div style="display:flex;align-items:center;gap:6px;flex:1;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff" id="lgAcc1Box"><span style="font-weight:700;color:#64748b">$</span><input id="lgAcc1Amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" readonly tabindex="-1" style="width:100%;border:0;outline:0;padding:10px 0;font-size:14px;font-weight:700;background:transparent"></div></div>
                     <div id="lgAcc2" class="space-y-2"></div>
                 </section>
+            <section id="lgHeySec" class="hidden space-y-2">
+                <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Accounts</label>
+                <div style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:16px;padding:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><b style="font-size:14px;color:#0f172a">HeyMax Vouchers</b><span style="font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;background:#fff;color:#047857;border:1px solid #a7f3d0">Grab</span></div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><select id="lgHeyVAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></div><div id="lgHeyVAmtBox" style="display:flex;align-items:center;gap:6px;width:112px;flex:none;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input id="lgHeyVAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" oninput="lgHeyUpdate()" style="width:100%;border:0;outline:0;background:transparent;padding:11px 0;text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums"></div></div></div>
+                <div style="border:1px solid #fecdd3;background:#fff1f2;border-radius:16px;padding:10px"><div style="margin-bottom:8px"><b style="font-size:14px;color:#0f172a">Grab Food</b></div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><select id="lgHeyFAcc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></div><div id="lgHeyFAmtBox" style="display:flex;align-items:center;gap:6px;width:112px;flex:none;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#f1f5f9"><span style="font-weight:700;color:#64748b">$</span><input id="lgHeyFAmt" type="number" inputmode="decimal" min="0" step="0.01" readonly tabindex="-1" placeholder="0.00" style="width:100%;border:0;outline:0;background:transparent;padding:11px 0;text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums"></div></div></div>
+            </section>
             <section class="space-y-2 lgx-card">
                     <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Merchant</label>
                     <div class="flex items-stretch gap-2">
@@ -4210,13 +4215,87 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (sel._pk) sel._pk._open = false; lgPicker(sel);
             lgExpApply();
         }
+        // Grab Food paid with HeyMax vouchers: the voucher is bought on one card and the rest is topped up on another
+        let lgHey = { st: null, on: false };
+        function lgHeyReset() {
+            lgHey = { st: null, on: false };
+            const s = document.getElementById('lgHeySec'), a = document.getElementById('lgAccSec'); if (s) s.classList.add('hidden'); if (a) a.classList.remove('hidden');
+            const d = document.getElementById('lgHeyAsk'); if (d) d.remove();
+            ['lgHeyVAmt', 'lgHeyFAmt'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+            ['lgHeyVAcc', 'lgHeyFAcc'].forEach(i => { const e = document.getElementById(i); if (e) { e.value = ''; if (e._pk) e._pk._open = false; } });
+            const r = document.getElementById('mccResults'); if (r) r.style.display = '';
+        }
+        function lgHeyCheck() {
+            if (!mccSelected || mccSelected.name !== 'Grab Food') { if (lgHey.st !== null) lgHeyReset(); return; }
+            if (lgHey.st !== null) return;
+            lgHey.st = 'ask'; lgHeyAskOpen();
+        }
+        function lgHeyAskOpen() {
+            if (document.getElementById('lgHeyAsk')) return;
+            const w = document.createElement('div'); w.id = 'lgHeyAsk';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+            const bs = 'border:0;border-radius:14px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer';
+            w.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.3)"><div style="font-size:17px;font-weight:800;color:#0f172a">Grab Food</div><div style="font-size:14px;font-weight:600;color:#64748b;margin:4px 0 16px">Using HeyMax Vouchers?</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" id="lgHeyNo" style="' + bs + ';background:#e2e8f0;color:#0f172a">No</button><button type="button" id="lgHeyYes" style="' + bs + ';background:#047857;color:#fff">Yes</button></div></div>';
+            document.body.appendChild(w);
+            document.getElementById('lgHeyNo').onclick = () => lgHeyAnswer(false);
+            document.getElementById('lgHeyYes').onclick = () => lgHeyAnswer(true);
+        }
+        function lgHeyAskClose() { lgHeyAnswer(false); }
+        function lgHeyAnswer(yes) {
+            const d = document.getElementById('lgHeyAsk'); if (d) d.remove();
+            lgHey.st = yes ? 'yes' : 'no'; lgHey.on = !!yes;
+            if (yes) lgHeyShow();
+        }
+        function lgHeyShow() {
+            const s = document.getElementById('lgHeySec'), a = document.getElementById('lgAccSec'); if (!s || !a) return;
+            a.classList.add('hidden'); s.classList.remove('hidden');
+            ['lgHeyVAcc', 'lgHeyFAcc'].forEach(i => { const e = document.getElementById(i); lgFillSelect(e, true); e.value = ''; e._onpick = lgHeyUpdate; e.onchange = lgHeyUpdate; if (e._pk) e._pk._open = false; lgPicker(e); });
+            const r = document.getElementById('mccResults'); if (r) r.style.display = 'none';
+            lgHeyUpdate();
+        }
+        function lgHeyUpdate() {
+            const tot = lgNum('mccSpend'), v = lgR2(parseFloat((document.getElementById('lgHeyVAmt') || {}).value) || 0), f = document.getElementById('lgHeyFAmt'); if (!f) return;
+            f.value = tot > 0 && v > 0 ? Math.max(lgR2(tot - v), 0).toFixed(2) : '';
+            const vb = document.getElementById('lgHeyVAmtBox'); if (vb) vb.style.borderColor = v > tot + 0.004 ? '#e11d48' : '#e2e8f0';
+        }
+        // saves both legs: the voucher on its card and the Grab Food order on the other, then one ledger entry set for the whole order
+        function lgHeySave() {
+            const tot = lgNum('mccSpend'), v = lgR2(parseFloat(document.getElementById('lgHeyVAmt').value) || 0);
+            const vAcc = document.getElementById('lgHeyVAcc').value, fAcc = document.getElementById('lgHeyFAcc').value, f = lgR2(tot - v);
+            if (!(v > 0)) { const b = document.getElementById('lgHeyVAmtBox'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the voucher amount'); return false; }
+            if (v > tot + 0.004) { showToast('The voucher is more than the total'); return false; }
+            if (!vAcc) { showToast('Select the voucher account'); return false; }
+            if (f > 0.004 && !fAcc) { showToast('Select the Grab Food account'); return false; }
+            const keepSel = mccSelected, keepV = mccVoucher, keepCode = document.getElementById('mccCodeInput').value, spendEl = document.getElementById('mccSpend'), keepSpend = spendEl.value, keepAx = lgAccXs, expEl = document.getElementById('lgExpAcc'), keepAcc = expEl.value;
+            lgAccXs = []; window._lgHeyLeg = true;
+            const leg = (name, amount, accId, voucher) => {
+                const card = LG_TRACKER[accId], m = mccAll().find(x => x.name === name); if (!card || !m) return;
+                mccSelected = m; mccVoucher = voucher; mccChannel = 'online'; mccSetCodeInput(m.mcc, true);
+                spendEl.value = amount.toFixed(2); mccLoggedSig = {}; mccFrozen = null; expEl.value = accId;
+                renderMccResults(true); logMccTransaction(card);
+            };
+            try { leg('HeyMax Vouchers', v, vAcc, 'grab'); } catch (e) { console.error(e); }
+            try { if (f > 0.004) leg('Grab Food', f, fAcc, null); } catch (e) { console.error(e); }
+            window._lgHeyLeg = false;
+            mccSelected = keepSel; mccVoucher = keepV; document.getElementById('mccCodeInput').value = keepCode; spendEl.value = keepSpend; mccLoggedSig = {}; mccFrozen = null;
+            lgAccXs = f > 0.004 ? [{ acc: fAcc, amt: String(f) }] : [];
+            expEl.value = vAcc;
+            const spSaved = actSplitRows(tot);
+            lgAddSplit('Grab Food', Date.now());
+            lgAccXs = keepAx; expEl.value = keepAcc;
+            closeMccModal();
+            showToast('Expense saved: $' + tot.toFixed(2) + ' on ' + lgAccName(vAcc) + (f > 0.004 ? ' and ' + lgAccName(fAcc) : ''));
+            actToast([['HeyMax voucher', actM(v) + ' using ' + lgAccName(vAcc)]].concat(f > 0.004 ? [['Grab Food', actM(f) + ' using ' + lgAccName(fAcc)]] : []).concat(spSaved));
+            return true;
+        }
         function lgSaveExpense() {
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
             if (momSplNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
-            if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
+            if (!acc && !lgHey.on) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
             if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
             const fxPick = (function () { const kindOf = c => c === 'Gift/Treat/Donation' || String(c).indexOf('Gift/Treat/Donation \u203A ') === 0 ? 'gf' : c === 'Shopping' || String(c).indexOf('Shopping \u203A ') === 0 ? 'sh' : c === 'Others \u203A Gaming' ? 'gm' : /^(Lottery[^\u203A]*\u203A\s*)?4D$/.test(c) ? 'ld' : /^(Lottery[^\u203A]*\u203A\s*)?TOTO$/.test(c) ? 'lt' : /^(Lottery[^\u203A]*\u203A\s*)?Mahjong$/.test(c) ? 'lm' : /^(Meals|Food)( \u203A |$)/.test(c) ? 'ml' : /^Groceries\/Snacks( \u203A |$)/.test(c) ? 'gs' : /^Groceries( \u203A |$)/.test(c) ? 'gr' : /^Snacks( \u203A |$)/.test(c) ? 'sn' : c === 'Transport \u203A Public Transport' ? 'pt' : c === 'Transport \u203A Taxi/PHV' ? 'tx' : c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : String(c).indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null; const rows = [[(document.getElementById('lgExpCat') || {}).value || '', lgCat1()]].concat(lgCatXVals().map(r => [r.cat, r.amt])); let first = null; const sum = {}; rows.forEach(r => { const k = kindOf(r[0]); if (!k || !(r[1] > 0)) return; if (!first) first = k; sum[k] = (sum[k] || 0) + r[1]; }); return first ? [first, sum[first]] : null; })();
+            if (lgHey.on) { if (!lgHeySave()) return; if (fxPick) { try { expenseFx(fxPick[0], fxPick[1]); } catch (e) { } } lgBackToTx(); return; }
             const card = lgExpCard();
             if (card) {
                 const ctx = mccLogCtx;
@@ -4327,6 +4406,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const c1b = document.getElementById('lgCat1Box'); if (c1b && cats > 0) c1b.style.borderColor = '#e2e8f0';
             document.querySelectorAll('#lgCat2 > div').forEach((d, k) => { const r = lgCatXs[k]; const bad = r && d._flag && (!r.cat || !(parseFloat(r.amt) > 0)); d.style.borderColor = bad ? '#e11d48' : '#fecdd3'; });
             document.querySelectorAll('#lgAcc2 > div').forEach((d, k) => { const r = lgAccXs[k]; const bad = r && ((d._flag && (!r.acc || !(parseFloat(r.amt) > 0))) || rem < -0.004); d.style.borderColor = bad ? '#e11d48' : '#cbd5e1'; });
+            try { if (lgHey.on) lgHeyUpdate(); } catch (e) { }
         }
         function lgSplitReset() {
             lgSplSel = []; lgCatXs = []; lgAccXs = [];
@@ -4362,6 +4442,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function lgFromCard(ctx) {
             const acc = document.getElementById('lgExpAcc') ? document.getElementById('lgExpAcc').value : '';
             if (!acc || !(ctx.spend > 0)) return null;
+            if (window._lgHeyLeg) return null;
             if (mccLedgerSig && mccLedgerSig.sig === ctx.sig) return null;
             const ids = lgAddSplit(ctx.note || '', Date.now() + 7);
             mccLedgerSig = { sig: ctx.sig, id: ids[0], acc: acc };
@@ -8243,7 +8324,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (mccSpendTimer) { clearTimeout(mccSpendTimer); mccSpendTimer = null; renderMccResults(true); }
         }
         function renderMccResults(spendOnly) {
-            if (!spendOnly) mccStatsCache = null;
+            if (!spendOnly) { mccStatsCache = null; try { lgHeyCheck(); } catch (e) { } }
             renderMccCustomList();
             document.getElementById('mccSearchClear').classList.toggle('hidden', !document.getElementById('mccSearch').value);
             {
@@ -10559,7 +10640,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     };
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
-        accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
+        accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
         recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
