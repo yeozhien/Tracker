@@ -12547,11 +12547,11 @@ var ANIM=[
 (function () {
     var KEY = 'checkin_v1';
     var CARDS = [
-        { id: 'a7', k: 'cashback', n: 'Maybank F&F', arr: function () { return typeof transactions !== 'undefined' ? transactions : []; }, ok: 'confirmCashbackTransaction', del: 'deleteTransaction', edit: 'openEditModal' },
+        { id: 'a3', k: 'dbs', n: 'DBS Multiplier' },
+                { id: 'a7', k: 'cashback', n: 'Maybank F&F', arr: function () { return typeof transactions !== 'undefined' ? transactions : []; }, ok: 'confirmCashbackTransaction', del: 'deleteTransaction', edit: 'openEditModal' },
         { id: 'a8', k: 'xl', n: 'Maybank XL', arr: function () { return typeof xlTransactions !== 'undefined' ? xlTransactions : []; }, ok: 'confirmXlTransaction', del: 'deleteXlTransaction', edit: 'openEditXlModal' },
         { id: 'a9', k: 'hsbc', n: 'HSBC Revolution', arr: function () { return typeof hsbcTransactions !== 'undefined' ? hsbcTransactions : []; }, ok: 'confirmHsbcTransaction', del: 'deleteHsbcTransaction', edit: 'openEditHsbcModal' },
         { id: 'a10', k: 'kfuob', n: 'KrisFlyer UOB', arr: function () { return typeof kfUobTransactions !== 'undefined' ? kfUobTransactions : []; }, ok: 'confirmKfUobTransaction', del: 'deleteKfUobTransaction', edit: 'openEditKfUobModal' },
-        { id: 'a3', k: 'dbs', n: 'DBS Multiplier' },
         { id: 'a11', k: 'citi', n: 'Citi Cashback+' }
     ];
     function $(i) { return document.getElementById(i); }
