@@ -4127,17 +4127,19 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function momSync() {
             const sb = window._sbc, uid = window._sbUid; if (!sb || !uid || !window._sbReady || _momBusy) return;
             _momBusy = true;
+            const fail = e => { console.error('mom sync', e); try { const m = String((e && (e.message || e.code)) || e); if (m !== window._momLastErr) { window._momLastErr = m; actToast([['Mum sync failed', m.slice(0, 80)]]); } } catch (x) { } };
             const rows = momRowsFromLedger(uid), sig = JSON.stringify(rows);
             const gone = Object.keys(_momSeen).filter(id => !rows.some(r => r.id === id));
             gone.forEach(id => { delete _momSeen[id]; }); rows.forEach(r => { _momSeen[r.id] = 1; });
             const ops = [];
             if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').select('id').eq('edited', true).in('id', rows.map(r => r.id)).then(q => { const ed = new Set(((q && q.data) || []).map(x => x.id)); const up = rows.filter(r => !ed.has(r.id)); return up.length ? sb.from('mom_entries').upsert(up, { onConflict: 'id' }) : {}; }).then(r => { if (r && r.error) throw r.error; _momSig = sig; }));
             if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
-            Promise.all(ops).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
-                _momBusy = false; if (r && r.data && r.data.length) momPendAuto(r.data);
-            }).catch(e => { _momBusy = false; console.error('mom sync', e); try { const m = String((e && (e.message || e.code)) || e); if (m !== window._momLastErr) { window._momLastErr = m; actToast([['Mum sync failed', m.slice(0, 80)]]); } } catch (x) { } });
+            Promise.all(ops.map(p => Promise.resolve(p).catch(fail))).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
+                _momBusy = false; if (r && r.error) fail(r.error); else if (r && r.data && r.data.length) momPendAuto(r.data);
+            }).catch(e => { _momBusy = false; fail(e); });
         }
-        setInterval(() => { try { momSync(); } catch (e) { } }, 60000);
+        setInterval(() => { try { momSync(); } catch (e) { } }, 20000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { momSync(); } catch (e) { } } });
         // Mum's repayments are logged as soon as the app sees them: Mother -> DBS Multiplier, then a toast on top
         function momPendAuto(list) {
             const sb = window._sbc; if (!sb || !list.length) return;
