@@ -4438,12 +4438,30 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
         // ----- Board interactions: press and hold to edit, swipe left to delete -----
         let txbOpenRow = null, txbMonthItems = [];
+        function txbListClose() { const e = document.getElementById('txBrkList'); if (e) e.remove(); }
+        function txbCatList(ty, n, sn, ibc, ml) {
+            txbListClose();
+            const arr = (ibc[n] || []).filter(x => sn == null ? true : x.sn === sn).map(x => x.it);
+            arr.sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0);
+            const m$ = v => '$' + v.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const tot = arr.reduce((s, x) => s + x.amt, 0), col = ty === 'i' ? '#047857' : '#be123c';
+            const fd = d => new Date(d.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const w = document.createElement('div'); w.id = 'txBrkList';
+            w.style.cssText = 'position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="min-width:0"><b style="font-size:16px;color:#0f172a">' + accEsc(n + (sn ? ' \u203A ' + sn : '')) + '</b><div style="font-size:12px;font-weight:600;color:#64748b">' + accEsc(ml) + ' \u00b7 ' + arr.length + (arr.length === 1 ? ' transaction' : ' transactions') + '</div></div><button type="button" id="tblX" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569;flex:none">\u2715</button></div>'
+                + '<div style="margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;display:flex;justify-content:space-between;font-weight:800;color:' + col + '"><span>Total</span><span>' + m$(tot) + '</span></div>'
+                + '<div style="margin-top:10px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">'
+                + (arr.length ? arr.map((x, i) => '<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><div style="min-width:0"><div style="font-size:14px;font-weight:700;color:#0f172a;overflow-wrap:anywhere">' + accEsc(x.note || (x.ty === 'i' ? 'Income' : x.raw ? String(x.raw).split(' \u203A ').pop() : '')) + '</div><div style="font-size:11.5px;font-weight:600;color:#64748b">' + fd(x.t) + ' \u00b7 ' + accEsc(x.acc || '') + '</div></div><div style="font-size:14px;font-weight:800;color:' + col + ';white-space:nowrap;font-variant-numeric:tabular-nums">' + m$(x.amt) + '</div></div>').join('') : '<div style="padding:14px;text-align:center;color:#94a3b8;font-weight:600;font-size:13px">No transactions</div>')
+                + '</div></div>';
+            document.body.appendChild(w); w.querySelector('#tblX').onclick = () => w.remove();
+        }
         function txbBreakdown(ty, scope) {
             const old = document.getElementById('txBrk'); if (old) old.remove();
             scope = scope === 'y' ? 'y' : 'm';
             const mkY = getMonthKey(currentDate), yr = mkY.slice(0, 4), td = getTodayStr();
             const src = scope === 'y' ? txbItems().filter(it => it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) : txbMonthItems;
-            const map = {}, subs = {}; let tot = 0;
+            const map = {}, subs = {}, ibc = {}; let tot = 0;
             const live = new Set((ty === 'i' ? INCOME_SOURCES : EXPENSE_CATS).map(o => o.n).concat(ty === 'i' ? ['Lottery/Mahjong Winnings'] : []));
             // strip a leading emoji (a keycap such as 4\uFE0F\u20E3 included) so "4\uFE0F\u20E3 4D" and "4D" are one sub-category
             const cl = s => String(s).replace(/^[\d#*]\uFE0F?\u20E3\s*/u, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
@@ -4456,6 +4474,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const od = defs.find(x => x.n === n);
                 if (od && sn && !(od.sub || []).some(s => (s.n || s) === sn)) return; // sub-categories that no longer exist are left out
                 map[n] = (map[n] || 0) + it.amt; tot += it.amt;
+                (ibc[n] = ibc[n] || []).push({ it: it, sn: sn });
                 (subs[n] = subs[n] || {})[sn] = ((subs[n] || {})[sn] || 0) + it.amt;
             });
             // every current category and sub-category is listed, even at $0
@@ -4481,6 +4500,22 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 }).join('') : '<p style="text-align:center;color:#64748b;font-weight:600;margin-top:18px">No ' + (ty === 'i' ? 'income' : 'expenses') + ' this month</p>')
                 + '</div>';
             document.body.appendChild(w);
+            // double tap a category or sub-category to list its transactions
+            try {
+                const kids0 = [].slice.call(w.firstChild.children).slice(3);
+                rows.forEach((r, ri) => {
+                    const kid = kids0[ri]; if (!kid) return; const hd = kid.firstChild; if (hd && hd.setAttribute) hd.setAttribute('data-cat', r.n);
+                    const sb = kid.querySelector('[data-sub="' + ri + '"]');
+                    if (sb) { const sm2 = subs[r.n] || {}, sk2 = Object.keys(sm2).sort((x, y) => sm2[y] - sm2[x]); [].slice.call(sb.children).forEach((c, j) => { c.setAttribute('data-cat', r.n); c.setAttribute('data-sc2', sk2[j] == null ? '' : sk2[j]); }); }
+                });
+                let last = null;
+                w.addEventListener('click', e => {
+                    const h = e.target.closest('[data-cat]'); if (!h) { last = null; return; }
+                    const key = h.getAttribute('data-cat') + '|' + (h.getAttribute('data-sc2') || ''), now = Date.now();
+                    if (last && last.k === key && now - last.t < 380) { last = null; txbCatList(ty, h.getAttribute('data-cat'), h.hasAttribute('data-sc2') ? h.getAttribute('data-sc2') : null, ibc, ml); return; }
+                    last = { k: key, t: now };
+                });
+            } catch (e) { }
             // opening animation (cascade): the total ticks up, rows slide up one by one and their bars fill
             try {
                 if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
@@ -10358,7 +10393,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
