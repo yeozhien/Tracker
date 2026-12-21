@@ -4314,6 +4314,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function txbItems() {
             const items = txHistory().map((r, hi) => ({ t: r[0], ty: r[1], cat: r[2], acc: r[3], to: r[4], amt: r[5], cur: r[6] || '', orig: r[7] || 0, hi: hi, raw: r[2] || '', note: '' }));
             lgLoad().forEach(e => {
+                if (e.hide) return;
                 const ty = e.type === 'income' ? 'i' : e.type === 'expense' ? 'e' : 't';
                 let cat = '';
                 if (ty === 'i') cat = (lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src;
