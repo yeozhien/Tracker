@@ -4226,6 +4226,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const r = document.getElementById('mccResults'); if (r) r.style.display = '';
         }
         function lgHeyCheck() {
+            if (window._lgHeyLeg) return;
             if (!mccSelected || mccSelected.name !== 'Grab Food') { if (lgHey.st !== null) lgHeyReset(); return; }
             if (lgHey.st !== null) return;
             lgHey.st = 'ask'; lgHeyAskOpen();
@@ -4235,7 +4236,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const w = document.createElement('div'); w.id = 'lgHeyAsk';
             w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:20px';
             const bs = 'border:0;border-radius:14px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer';
-            w.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.3)"><div style="font-size:17px;font-weight:800;color:#0f172a">Grab Food</div><div style="font-size:14px;font-weight:600;color:#64748b;margin:4px 0 16px">Using HeyMax Vouchers?</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" id="lgHeyNo" style="' + bs + ';background:#e2e8f0;color:#0f172a">No</button><button type="button" id="lgHeyYes" style="' + bs + ';background:#047857;color:#fff">Yes</button></div></div>';
+            w.innerHTML = '<div style="background:#fff;border-radius:22px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.3)"><div style="font-size:17px;font-weight:800;color:#0f172a">Grab Food</div><div style="font-size:14px;font-weight:600;color:#64748b;margin:4px 0 16px">Using HeyMax Vouchers?</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" id="lgHeyNo" style="' + bs + ';background:#e11d48;color:#fff">No</button><button type="button" id="lgHeyYes" style="' + bs + ';background:#047857;color:#fff">Yes</button></div></div>';
             document.body.appendChild(w);
             document.getElementById('lgHeyNo').onclick = () => lgHeyAnswer(false);
             document.getElementById('lgHeyYes').onclick = () => lgHeyAnswer(true);
@@ -4286,11 +4287,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             try { if (f > 0.004) leg('Grab Food', f, fAcc, null); } catch (e) { console.error(e); }
             window._lgHeyLeg = false;
             mccSelected = keepSel; mccVoucher = keepV; document.getElementById('mccCodeInput').value = keepCode; spendEl.value = keepSpend; mccLoggedSig = {}; mccFrozen = null;
+            lgHey = { st: 'done', on: false };
             lgAccXs = f > 0.004 ? [{ acc: fAcc, amt: String(f) }] : [];
             expEl.value = vAcc;
             const spSaved = actSplitRows(tot);
             lgAddSplit('Grab Food', Date.now());
-            lgAccXs = keepAx; expEl.value = keepAcc;
+            lgAccXs = keepAx; expEl.value = keepAcc; lgHey = { st: 'done', on: false };
             closeMccModal();
             showToast('Expense saved: $' + tot.toFixed(2) + ' on ' + lgAccName(vAcc) + (f > 0.004 ? ' and ' + lgAccName(fAcc) : ''));
             actToast([['HeyMax voucher', actM(v) + ' using ' + lgAccName(vAcc)]].concat(f > 0.004 ? [['Grab Food', actM(f) + ' using ' + lgAccName(fAcc)]] : []).concat(spSaved));
