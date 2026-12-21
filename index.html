@@ -3505,7 +3505,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accTxList(id, page) {
             const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
             txbStyle();
-            const items = txbItems().filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
+            const items = txbItems().filter(it => !it.hid).filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
             items.sort((x, y) => x.t < y.t ? 1 : x.t > y.t ? -1 : 0);
             const per = 10, pages = Math.max(1, Math.ceil(items.length / per)); page = Math.max(0, Math.min(page, pages - 1));
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, sgPend = sgPendingKeys(txbItems());
@@ -4314,12 +4314,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function txbItems() {
             const items = txHistory().map((r, hi) => ({ t: r[0], ty: r[1], cat: r[2], acc: r[3], to: r[4], amt: r[5], cur: r[6] || '', orig: r[7] || 0, hi: hi, raw: r[2] || '', note: '' }));
             lgLoad().forEach(e => {
-                if (e.hide) return;
                 const ty = e.type === 'income' ? 'i' : e.type === 'expense' ? 'e' : 't';
                 let cat = '';
                 if (ty === 'i') cat = (lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src;
                 else if (ty === 'e') cat = e.cat ? (lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + e.cat : (e.note || '');
-                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || '', accId: e.acc, toId: e.to });
+                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, hid: e.hide ? 1 : 0, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || '', accId: e.acc, toId: e.to });
             });
             return items;
         }
@@ -4415,7 +4414,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 sm.innerHTML += '<div style="grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year-to-date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px" data-cu="' + ytd + '" data-cuk="led:ytd" data-cuf="s">' + m$(ytd) + '</div></div>';
             }
             txbMonthItems = monthItems;
-            monthItems.forEach(it => { (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            monthItems.forEach(it => { if (it.hid) return; (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
             const keys = Object.keys(days).sort().reverse();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
             if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p><p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
