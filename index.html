@@ -3703,6 +3703,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const one = (arr, key, def) => { let v = null; try { v = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { } arr.splice(0, arr.length, ...(Array.isArray(v) ? v : JSON.parse(JSON.stringify(def)))); };
             one(INCOME_SOURCES, 'cat_inc_v1', CAT_DEF.inc); one(EXPENSE_CATS, 'cat_exp_v1', CAT_DEF.exp);
             // a saved list from before the split: Lottery/Mahjong Winnings becomes two sources
+            { const ip = INCOME_SOURCES.find(o => o.n === 'Investment Payouts'); if (ip) { ip.sub = Array.isArray(ip.sub) ? ip.sub : []; ['Endowus', 'Chocolate Finance'].forEach(s => { if (ip.sub.indexOf(s) < 0) ip.sub.push(s); }); } }
             { const k = INCOME_SOURCES.findIndex(o => o.n === 'Lottery/Mahjong Winnings'); if (k >= 0) INCOME_SOURCES.splice(k, 1, { n: 'Lottery Winnings', i: '\u{1F39F}\uFE0F' }, { n: 'Mahjong Winnings', i: '\u{1F004}' }); }
         }
         try { catLoad(); } catch (e) { }
