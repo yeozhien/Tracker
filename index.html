@@ -4944,14 +4944,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         </div>
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                     </div>
-                    <div class="grid grid-cols-[1fr_auto] gap-2 pt-2.5 border-t border-amber-400/60">
+                    <div class="grid grid-cols-[1fr_auto] gap-2 px-3 py-2 rounded-xl" style="background:rgba(255,255,255,.92);color:#0f172a">
                         <div>
-                            <p class="text-[10px] font-semibold text-slate-700 uppercase">Monthly Miles</p>
-                            <p class="text-sm font-extrabold text-emerald-600 tabular-nums">${formatWholeNumber(kfUobStats.monthlyMilesTotal)}</p>
+                            <p class="text-[10px] font-bold uppercase" style="color:#1e293b">Monthly Miles</p>
+                            <p class="text-sm font-extrabold tabular-nums" style="color:#047857">${formatWholeNumber(kfUobStats.monthlyMilesTotal)}</p>
                         </div>
                         <div class="text-right">
-                            <p class="text-[10px] font-semibold text-slate-700 uppercase whitespace-nowrap">Monthly Accelerated Miles</p>
-                            <p class="text-sm font-extrabold text-pink-600 tabular-nums">${formatWholeNumber(kfUobStats.earnedYearlyBonusMiles)}</p>
+                            <p class="text-[10px] font-bold uppercase whitespace-nowrap" style="color:#1e293b">Monthly Accelerated Miles</p>
+                            <p class="text-sm font-extrabold tabular-nums" style="color:#be185d">${formatWholeNumber(kfUobStats.earnedYearlyBonusMiles)}</p>
                         </div>
                     </div>
                 </div>
