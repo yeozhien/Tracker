@@ -2973,6 +2973,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
                     accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
                     (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x.cur ? { amt: 0 } : {}, x)); });
+                    accData.accounts.forEach(a => { if (a.id === 'a101' && a.name !== 'Cash') { a.cur = 'US$'; if (a.amt == null) a.amt = 0; if (!(Number(a.rate) > 0)) a.rate = 1.30199; } });
                     const idx = (arr, ord, key) => { if (!Array.isArray(ord) || !ord.length) return arr; const m = {}; ord.forEach((id, i) => m[id] = i); return arr.map((x, i) => [x, i]).sort((p, q) => (m[p[0][key]] != null ? m[p[0][key]] : 1e6 + p[1]) - (m[q[0][key]] != null ? m[q[0][key]] : 1e6 + q[1])).map(x => x[0]); };
                     accData.accounts = idx(accData.accounts, cfg.order, 'id'); accData.groups = idx(accData.groups, cfg.gorder, 'id');
                 } catch (e) { }
