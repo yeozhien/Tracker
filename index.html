@@ -3327,32 +3327,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<div style="display:flex;gap:8px;margin-top:12px"><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Total returns</div><div style="font-size:17px;font-weight:800;color:#059669">' + f(tot) + '</div></div><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Rate p.a.</div><div style="font-size:17px;font-weight:800;color:#0f172a">' + (c.r * 100).toFixed(1) + '%</div></div></div>'
                 + '<div style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">';
             if (!L.length) h += '<div style="padding:14px;color:#94a3b8;font-size:13px;font-weight:600;text-align:center">No returns logged yet</div>';
-            L.forEach((x, i) => { h += '<div data-i="' + (L.length - 1 - i) + '" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
+            L.forEach((x, i) => { h += '<div style="display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
             w.innerHTML = h + '</div></div>'; document.body.appendChild(w);
-            let tm = null; const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
-            w.addEventListener('pointerdown', e => { const r = e.target.closest('[data-i]'); if (!r) return; const x0 = e.clientX, y0 = e.clientY; w._p = [x0, y0]; stop(); tm = setTimeout(() => { tm = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } chocoEdit(id, Number(r.getAttribute('data-i'))); }, 600); });
-            w.addEventListener('pointermove', e => { if (tm && w._p && (Math.abs(e.clientX - w._p[0]) > 8 || Math.abs(e.clientY - w._p[1]) > 8)) stop(); });
-            ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => w.addEventListener(n, stop));
-            w.addEventListener('contextmenu', e => e.preventDefault());
-        }
-        function chocoEditClose() { const e = document.getElementById('chocoEdit'); if (e) e.remove(); }
-        function chocoEdit(id, i) {
-            chocoEditClose(); const o = chocoLoad(), L = o.logs[id]; if (!L || !L[i]) return;
-            const c = CHOCO[id], fm = new Date(L[i][0] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-            const w = document.createElement('div'); w.id = 'chocoEdit';
-            w.style.cssText = 'position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
-            w.addEventListener('click', e => { if (e.target === w) chocoEditClose(); });
-            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + fm + '</b><button type="button" id="ceX" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>'
-                + '<label style="display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px">Return (' + (c.usd ? 'US$' : '$') + ')</label><input id="ceAmt" type="number" inputmode="decimal" step="0.01" value="' + (Number(L[i][1]) || 0) + '" style="width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:16px;background:#fff;color:#0f172a">'
-                + '<button type="button" id="ceSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
-            document.body.appendChild(w);
-            w.querySelector('#ceX').onclick = chocoEditClose;
-            w.querySelector('#ceSave').onclick = () => {
-                const v = parseFloat(w.querySelector('#ceAmt').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
-                L[i][1] = Math.round(v * 100) / 100;
-                try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { }
-                ledgerMap = null; accData = null; chocoEditClose(); chocoOpen(id); try { renderAccounts(); } catch (e) { }
-            };
         }
         // ===== Vouchers: double tap the Vouchers account. Saved in the private synced key 'vouchers_v1' =====
         const VCH_SECTIONS = [['mall', 'Mall Vouchers', 'Voucher', 'e.g. Takashimaya $50'], ['rest', 'Restaurant Vouchers', 'Voucher', 'e.g. Din Tai Fung $30'], ['loy', 'Restaurant Loyalty Points', 'Loyalty type', 'e.g. Paradise Dynasty points']];
@@ -10322,7 +10298,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
