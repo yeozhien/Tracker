@@ -155,10 +155,14 @@ function load(){
   });
 }
 function enter(){
+  sb.auth.getSession().then(function(s){
+  var me=s&&s.data&&s.data.session?s.data.session.user.id:null;
   sb.from('mom_access').select('owner_id').limit(1).then(function(r){
     owner=r.data&&r.data[0]?r.data[0].owner_id:null;
+    $('out').hidden=(me&&me===owner);
     show(true);load();
     clearInterval(timer);timer=setInterval(load,20000);
+  });
   });
 }
 function leave(){clearInterval(timer);items=[];owner=null;show(false)}
