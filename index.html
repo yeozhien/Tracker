@@ -2570,6 +2570,21 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             renderApp();
         }
 
+        // Tracker logs are grouped under a date bar per transaction date
+        function trkGroup(list, fn) {
+            if (!document.getElementById('trkDbarCss')) { const st = document.createElement('style'); st.id = 'trkDbarCss'; st.textContent = '.trk-dbar{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:8px 12px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#334155);color:#fff}.trk-dbar:first-child{margin-top:0}.trk-dbar .t{width:34px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}.trk-dbar .t small{font-size:8.5px;font-weight:800;letter-spacing:.08em;opacity:.75;line-height:1}.trk-dbar .t i{font-style:normal;font-size:15px;font-weight:800;line-height:1.1}.trk-dbar b{display:block;font-size:13.5px;font-weight:800}.trk-dbar span{font-size:11px;font-weight:600;opacity:.7}'; document.head.appendChild(st); }
+            let out = '', prev = null;
+            list.forEach(x => {
+                const iso = String(x.date || '').slice(0, 10);
+                if (iso !== prev) {
+                    prev = iso;
+                    const d = new Date(iso + 'T00:00:00');
+                    if (!isNaN(d)) out += '<div class="trk-dbar"><div class="t"><small>' + d.toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase() + '</small><i>' + d.getDate() + '</i></div><div><b>' + d.toLocaleDateString('en-GB', { weekday: 'long' }) + '</b><span>' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div></div>';
+                }
+                out += fn(x);
+            });
+            return out;
+        }
         function renderApp(fromTabSwitch) {
             const monthKey = getMonthKey(currentDate);
             const monthLabel = formatMonthDisplay(currentDate);
@@ -5499,7 +5514,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 `;
             } else {
-                txContainer.innerHTML = statusPillsHtml + sortedTxs.map(tx => {
+                txContainer.innerHTML = statusPillsHtml + trkGroup(sortedTxs, tx => {
                     const cat = CATEGORIES.find(c => c.id === tx.category) || CATEGORIES[CATEGORIES.length - 1];
                     const style = COLOR_STYLES[cat.color] || COLOR_STYLES.slate;
                     const isConfirmed = tx.confirmed !== false;
@@ -5553,7 +5568,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         </div>
                     `;
-                }).join('');
+                });
             }
             bindLogGestures();
         }
@@ -5818,7 +5833,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     bonus_foreign: 'globe',
                     base: 'layers'
                 };
-                listContainer.innerHTML = xlFilterHtml + sortedTxs.map(tx => {
+                listContainer.innerHTML = xlFilterHtml + trkGroup(sortedTxs, tx => {
                     const isBonus = tx.category && tx.category.startsWith('bonus');
                     const isConfirmed = tx.confirmed !== false;
                     const amt = Number(tx.amount) || 0;
@@ -5884,7 +5899,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         </div>
                     `;
-                }).join('');
+                });
             }
             bindLogGestures();
         }
@@ -6101,7 +6116,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 `;
             } else {
-                listContainer.innerHTML = kfFilterHtml + sortedTxs.map(tx => {
+                listContainer.innerHTML = kfFilterHtml + trkGroup(sortedTxs, tx => {
                     const cat = KFUOB_CATEGORIES.find(c => c.id === tx.category) || KFUOB_CATEGORIES[KFUOB_CATEGORIES.length - 1];
                     const style = COLOR_STYLES[cat.color] || COLOR_STYLES.slate;
                     const isConfirmed = tx.confirmed !== false;
@@ -6169,7 +6184,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         </div>
                     `;
-                }).join('');
+                });
             }
             bindLogGestures();
         }
@@ -6393,7 +6408,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     bonus_travel: 'plane',
                     base: 'layers'
                 };
-                listContainer.innerHTML = sortedTxs.map(tx => {
+                listContainer.innerHTML = trkGroup(sortedTxs, tx => {
                     const isBonus = tx.category && tx.category.startsWith('bonus');
                     const amt = Number(tx.amount) || 0;
                     const roundedDollar = symRound(amt);
@@ -6463,7 +6478,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         </div>
                     `;
-                }).join('');
+                });
             }
             bindLogGestures();
         }
@@ -6733,7 +6748,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 `;
             } else {
-                activityContainer.innerHTML = sortedEntries.map(entry => {
+                activityContainer.innerHTML = trkGroup(sortedEntries, entry => {
                     const isConversion = entry.source === 'max_conversion';
                     const isRedemption = entry.source === 'kf_redemption';
                     const src = MILES_SOURCES.find(s => s.id === entry.source) || {
@@ -6817,7 +6832,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         </div>
                     `;
-                }).join('');
+                });
             }
             bindLogGestures();
         }
