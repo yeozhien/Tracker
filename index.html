@@ -144,6 +144,7 @@
                 onSnap({ metadata: {}, docs: (res.data || []).map(function (r) {
                     return { id: r.k, data: function () { return { k: r.k, t: Number(r.t) || 0, del: !!r.del, parts: [r.v || ''] }; } };
                 }) });
+                window._sbReady = true; try { if (window.momSyncSoon) window.momSyncSoon(); } catch (e) { }
             });
         }
 
@@ -179,7 +180,7 @@
 
         function begin(session) {
             if (!session || !session.user) return;
-            uid = session.user.id;
+            uid = session.user.id; window._sbc = sb; window._sbUid = uid;
             col = { doc: function (k) { return { set: function (o) {
                 return sb.from('kv').upsert({ user_id: uid, k: k, t: o.t, del: !!o.del, v: (o.parts || []).join('') }, { onConflict: 'user_id,k' })
                     .then(function (r) { if (r.error) { lastErr = (r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.details || ''); throw r.error; } });
@@ -1319,6 +1320,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
+                <section id="lgTrMomBox" class="hidden space-y-2"></section>
                 <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
             </div>
             <style>#mccExpenseWrap.lgx-plain .lgx-card{display:none!important}#mccExpenseWrap:not(.lgx-plain) .lgx-po{display:none}#mccResults [data-sel="1"]{outline:3px solid #0f172a;outline-offset:1px}</style>
@@ -1379,6 +1381,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <div id="lgSplitBox" class="hidden space-y-2">
                     <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
                     <div id="lgSplRows" class="space-y-2"></div>
+                    <div id="lgSplMomBox" class="hidden space-y-2"></div>
                     <div id="lgSplMineRow" style="display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px dashed #cbd5e1"><span style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#0f172a">My Expense</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #99f6e4;border-radius:12px;background:#f0fdfa"><span style="font-weight:700;color:#0f766e">$</span><input id="lgSplShare" type="text" readonly tabindex="-1" style="width:100%;border:0;outline:0;padding:9px 0;font-size:14px;font-weight:800;background:transparent;color:#0f172a"></div></div>
                 </div>
             </section>
@@ -3816,7 +3819,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (!Array.isArray(ledger)) ledger = [];
             return ledger;
         }
-        function lgSave() { ledgerMap = null; try { localStorage.setItem(LEDGER_KEY, JSON.stringify(lgLoad())); } catch (e) { } }
+        function lgSave() { ledgerMap = null; try { localStorage.setItem(LEDGER_KEY, JSON.stringify(lgLoad())); } catch (e) { } try { momSyncSoon(); } catch (e) { } }
         function accDelta(id) {
             if (!ledgerMap) {
                 ledgerMap = {};
@@ -3968,8 +3971,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const TC = { income: ['#059669', '#d1fae5'], expense: ['#e11d48', '#ffe4e6'], transfer: ['#4f46e5', '#e0e7ff'] };
             [['income', 'lgTabIncome'], ['expense', 'lgTabExpense'], ['transfer', 'lgTabTransfer']].forEach(p => { const b = document.getElementById(p[1]); if (!b) return; b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition'; const c = TC[p[0]], on = p[0] === t; b.style.background = on ? c[0] : c[1]; b.style.color = on ? '#fff' : c[0]; b.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,.2)' : 'none'; });
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
+            try { momRender(); } catch (e) { }
         }
         function lgOpen() {
+            momSel = ''; momOth = '';
             try { catLoad(); } catch (e) { }
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker(); lgIncOthers = false; lgIncAccRender();
@@ -3977,6 +3982,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
+            ['lgTrFrom', 'lgTrTo'].forEach(i => { const e = document.getElementById(i); if (e) { e.onchange = momRender; e._onpick = momRender; } });
             lgFillSelect(document.getElementById('lgExpAcc'), true);
             ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); e.value = ''; e._pend = null; });
             lgRefreshPickers();
@@ -4089,7 +4095,77 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             actToast([['Hold', isHold ? '$0.10 moved from ' + lgAccName(card) + ' to Pending Refund' : '$0.10 released from Pending Refund to ' + lgAccName(card)]]);
             showToast(isHold ? '$0.10 hold moved from ' + lgAccName(card) + ' to Pending Refund' : '$0.10 released from Pending Refund to ' + lgAccName(card));
         }
+        // Mother's list: a category pill is picked whenever money goes to her (a transfer or a split)
+        const MOM_CATS = ['\u65e9\u9910', '\u5348\u9910', '\u665a\u9910', '\u7cd5\u70b9', '\u5fb7\u58eb', '4D', 'TOTO', '\u8d85\u5e02\u8d2d\u7269', '\u5176\u4ed6'];
+        let momSel = '', momOth = '';
+        function momLabel() { return momSel === '\u5176\u4ed6' ? momOth.trim() : momSel; }
+        function momTrNeeded() { const t = document.getElementById('lgTrTo'), f = document.getElementById('lgTrFrom'); return !!(t && f && t.value === 'a20' && f.value !== 'a20'); }
+        function momSplNeeded() { const b = document.getElementById('lgSplitBox'); return !!(b && !b.classList.contains('hidden') && lgSplSel.indexOf('a20') >= 0); }
+        function momRender() {
+            [['lgTrMomBox', lgType === 'transfer' && momTrNeeded()], ['lgSplMomBox', lgType === 'expense' && momSplNeeded()]].forEach(p => {
+                const b = document.getElementById(p[0]); if (!b) return;
+                b.classList.toggle('hidden', !p[1]); if (!p[1]) { b.innerHTML = ''; return; }
+                b.innerHTML = '<label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Mother</label><div class="flex flex-wrap gap-2">'
+                    + MOM_CATS.map(c => '<button type="button" data-mc="' + c + '" style="border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;border:1.5px solid #4f46e5;' + (momSel === c ? 'background:#4f46e5;color:#fff' : 'background:#fff;color:#4f46e5') + '">' + c + '</button>').join('') + '</div>'
+                    + (momSel === '\u5176\u4ed6' ? '<input data-mo="1" type="text" maxlength="20" autocomplete="off" value="' + momOth.replace(/"/g, '&quot;') + '" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900">' : '');
+                b.querySelectorAll('[data-mc]').forEach(x => { x.onclick = () => { momSel = x.getAttribute('data-mc'); momRender(); }; });
+                const oi = b.querySelector('[data-mo]'); if (oi) oi.oninput = () => { momOth = oi.value; };
+            });
+        }
+        // ===== Mother's mini app: keeps her list (Supabase table mom_entries) in step with the ledger. Website only; it needs the sign-in. =====
+        let _momT = null, _momBusy = false, _momSig = '', _momSeen = {};
+        function momSyncSoon() { clearTimeout(_momT); _momT = setTimeout(momSync, 1500); }
+        function momRowsFromLedger(uid) {
+            const rows = [];
+            lgLoad().forEach(e => {
+                if (e.type !== 'transfer' || !(e.amt > 0)) return;
+                if (e.to === 'a20' && e.acc !== 'a20' && e.ml) rows.push({ id: 'e' + e.id, owner_id: uid, date: e.date, note: e.ml, amt: e.amt, st: 'c', ts: e.id });
+                else if (e.acc === 'a20' && e.to !== 'a20' && !e.momRef && e.date >= '2026-12-21') rows.push({ id: 'l' + e.id, owner_id: uid, date: e.date, note: '\u8fd8\u6b3e', amt: e.amt, st: 'p', ts: e.id, confirmed: true });
+            });
+            return rows;
+        }
+        function momSync() {
+            const sb = window._sbc, uid = window._sbUid; if (!sb || !uid || !window._sbReady || _momBusy) return;
+            _momBusy = true;
+            const rows = momRowsFromLedger(uid), sig = JSON.stringify(rows);
+            const gone = Object.keys(_momSeen).filter(id => !rows.some(r => r.id === id));
+            gone.forEach(id => { delete _momSeen[id]; }); rows.forEach(r => { _momSeen[r.id] = 1; });
+            const ops = [];
+            if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').upsert(rows, { onConflict: 'id' }).then(r => { if (r.error) throw r.error; _momSig = sig; }));
+            if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
+            Promise.all(ops).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
+                _momBusy = false; if (r && r.data && r.data.length) momPendOpen(r.data);
+            }).catch(e => { _momBusy = false; console.error('mom sync', e); });
+        }
+        setInterval(() => { try { momSync(); } catch (e) { } }, 60000);
+        function momPendClose() { const e = document.getElementById('momPend'); if (e) e.remove(); }
+        function momPendOpen(list) {
+            if (document.getElementById('momPend') || !list.length) return;
+            const accs = accLoad().accounts.filter(a => a.g !== 'owe' && a.g !== 'trip' && a.g !== 'pend');
+            const opts = accs.map(a => '<option value="' + a.id + '"' + (a.id === 'a3' ? ' selected' : '') + '>' + accEsc(a.name) + '</option>').join('');
+            const d = document.createElement('div'); d.id = 'momPend';
+            d.style.cssText = 'position:fixed;inset:0;z-index:10006;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
+            d.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:360px;max-height:80vh;overflow:auto"><div style="font-size:17px;font-weight:800;color:#0f172a;margin-bottom:10px">Mum repaid you</div><div id="momPendRows"></div><button type="button" onclick="momPendClose()" style="width:100%;margin-top:6px;border:0;background:none;color:#64748b;font-weight:700;font-size:13px;padding:8px">Later</button></div>';
+            document.body.appendChild(d);
+            const box = d.querySelector('#momPendRows');
+            list.forEach(r => {
+                const w = document.createElement('div'); w.style.cssText = 'border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px';
+                w.innerHTML = '<div style="display:flex;justify-content:space-between;font-weight:800;color:#0f172a"><span>$' + Number(r.amt).toFixed(2) + '</span><span style="font-size:12px;color:#64748b;font-weight:600">' + r.date + '</span></div>'
+                    + '<select style="width:100%;margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px">' + opts + '</select>'
+                    + '<div style="display:flex;gap:8px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:800">Confirm</button><button type="button" data-no style="flex:1;padding:10px;border:0;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:800">Reject</button></div>';
+                const done = () => { w.remove(); if (!box.children.length) momPendClose(); };
+                w.querySelector('[data-ok]').onclick = () => {
+                    const to = w.querySelector('select').value, sb = window._sbc;
+                    lgAdd({ id: Date.now(), type: 'transfer', date: r.date, amt: Number(r.amt), acc: 'a20', to: to, note: '\u8fd8\u6b3e', momRef: r.id });
+                    if (sb) sb.from('mom_entries').update({ confirmed: true }).eq('id', r.id).then(x => { if (x.error) console.error(x.error); });
+                    showToast('Repayment of $' + Number(r.amt).toFixed(2) + ' added'); done();
+                };
+                w.querySelector('[data-no]').onclick = () => { const sb = window._sbc; if (sb) sb.from('mom_entries').delete().eq('id', r.id).then(x => { if (x.error) console.error(x.error); }); done(); };
+                box.appendChild(w);
+            });
+        }
         function lgSaveTransfer() {
+            if (momTrNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
             const from = document.getElementById('lgTrFrom').value, to = document.getElementById('lgTrTo').value, amt = lgNum('lgTrAmt');
             if (!from || !to) { showToast('Select both accounts'); return; }
             if (from === to) { showToast('Choose two different accounts'); return; }
@@ -4116,7 +4192,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' confirmed'], ['Tracker', actM(a2) + ' logged as ' + (sgc.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(to)]]);
                 return;
             }
-            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note });
+            lgAdd(Object.assign({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note }, to === 'a20' && from !== 'a20' ? { ml: momLabel() } : {}));
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
             actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]]);
             lgBackToTx();
@@ -4139,6 +4215,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function lgSaveExpense() {
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
+            if (momSplNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
             if (!acc) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
             if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
             if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
@@ -4170,7 +4247,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             chips.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-sc'), k = lgSplSel.indexOf(id); if (k >= 0) lgSplSel.splice(k, 1); else lgSplSel.push(id); lgSplitRender(); }; });
             rows.innerHTML = lgSplSel.map(id => { const a = accs.find(x => x.id === id); if (!a) return ''; return '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">' + accEsc(a.name) + '</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input data-spl="' + id + '" type="number" inputmode="decimal" min="0" step="0.01" value="' + (keep[id] || '') + '" style="width:100%;padding:9px 0;border:0;outline:0;background:transparent;font-size:14px;font-weight:700;color:#0f172a"></div></div>'; }).join('');
             rows.querySelectorAll('input[data-spl]').forEach(e => { e.oninput = lgSplitUpdate; });
-            lgSplitUpdate();
+            lgSplitUpdate(); momRender();
         }
         // Extra categories: the + button beside the category adds a row, each row takes part of your share
         let lgCatXs = [];
@@ -4269,7 +4346,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const cl = []; if (c1 > 0) cl.push({ amt: c1, cat: c1cat.trim() }); xs.forEach(x => cl.push({ amt: x.amt, cat: x.cat }));
             const ctot = lgR2(cl.reduce((s, x) => s + x.amt, 0)), mine = lgR2(ctot - lgPeopleSum());
             if (mine > 0.004 && ctot > 0) { let left = mine; cl.forEach((x, i) => { const a = i === cl.length - 1 ? left : lgR2(mine * x.amt / ctot); left = lgR2(left - a); if (a > 0.004) items.push({ type: 'expense', amt: a, cat: x.cat, note: note }); }); }
-            sp.forEach(x => items.push({ type: 'transfer', amt: x.amt, to: x.to, note: ('Split ' + (note || '')).trim() }));
+            sp.forEach(x => items.push(Object.assign({ type: 'transfer', amt: x.amt, to: x.to, note: ('Split ' + (note || '')).trim() }, x.to === 'a20' ? { ml: momLabel() } : {})));
             const total = lgR2(items.reduce((t, x) => t + x.amt, 0)), ax = lgAccXVals();
             const accs = [{ acc: document.getElementById('lgExpAcc').value, amt: lgR2(total - lgAccXSum()) }].concat(ax).filter(a => a.amt > 0.004);
             if (!accs.length || !items.length) return ids;
@@ -10465,7 +10542,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', momPend: 'momPendClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -10786,6 +10863,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             var f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo'); if (!f || !t) return;
             t.value = r.to.id;
             [f, t].forEach(function (e) { e._pend = null; if (e._pk) e._pk._open = false; lgPicker(e); });
+            try { momRender(); } catch (e) { }
             var am = document.getElementById('lgTrAmt'); if (am) setTimeout(function () { am.focus(); }, 150);
             return;
         }
