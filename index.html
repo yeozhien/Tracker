@@ -4425,13 +4425,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             });
             return items;
         }
-        let txbPickTy = null;
-        function txbPick(ty) { txbPickTy = txbPickTy === ty ? null : ty; renderLedger(); }
+        let txbPickTy = null, txbPickDay = null;
+        function txbPick(ty, day) { if (txbPickTy === ty && txbPickDay === day) { txbPickTy = null; txbPickDay = null; } else { txbPickTy = ty; txbPickDay = day; } renderLedger(); }
         function txbSumHtml(list, pick) {
             let inc = 0, exp = 0;
             list.forEach(it => { if (it.hid) return; if (it.ty === 'i') inc += Math.abs(+it.amt || 0); else if (it.ty === 'e') exp += Math.abs(+it.amt || 0); });
             const m = n => '$' + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            return (inc || exp) ? '<div class="txb-dsums">' + (inc ? (pick ? '<button type="button" class="txb-dsum i' + (txbPickTy === 'i' ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'i\')">' : '<span class="txb-dsum i">') + '<small>INCOME</small>' + m(inc) + (pick ? '</button>' : '</span>') : '') + (exp ? (pick ? '<button type="button" class="txb-dsum e' + (txbPickTy === 'e' ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'e\')">' : '<span class="txb-dsum e">') + '<small>EXPENSE</small>' + m(exp) + (pick ? '</button>' : '</span>') : '') + '</div>' : '';
+            return (inc || exp) ? '<div class="txb-dsums">' + (inc ? (pick ? '<button type="button" class="txb-dsum i' + (txbPickTy === 'i' && txbPickDay === pick ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'i\',\'' + pick + '\')">' : '<span class="txb-dsum i">') + '<small>INCOME</small>' + m(inc) + (pick ? '</button>' : '</span>') : '') + (exp ? (pick ? '<button type="button" class="txb-dsum e' + (txbPickTy === 'e' && txbPickDay === pick ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'e\',\'' + pick + '\')">' : '<span class="txb-dsum e">') + '<small>EXPENSE</small>' + m(exp) + (pick ? '</button>' : '</span>') : '') + '</div>' : '';
         }
         function txbRowHtml(it, sgPend) {
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -4526,10 +4526,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }
             txbMonthItems = monthItems;
             const dayAll = {};
-            monthItems.forEach(it => { if (it.hid) return; (dayAll[it.t.slice(0, 10)] = dayAll[it.t.slice(0, 10)] || []).push(it); if (txbPickTy && it.ty !== txbPickTy) return; (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            monthItems.forEach(it => { if (it.hid) return; (dayAll[it.t.slice(0, 10)] = dayAll[it.t.slice(0, 10)] || []).push(it); if (txbPickTy && it.t.slice(0, 10) === txbPickDay && it.ty !== txbPickTy) return; (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
             const keys = Object.keys(days).sort().reverse();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
-            if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p>' + (txbPickTy ? '<button type="button" onclick="txbPick(txbPickTy)" style="margin-top:10px;border:0;border-radius:999px;padding:7px 16px;font-weight:800;font-size:12.5px;background:#0f172a;color:#fff">Show all</button>' : '') + '<p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
+            if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p>' + '' + '<p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
             const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             box.innerHTML = keys.map(k => {
                 const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -4543,7 +4543,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     let e2 = q; while (e2 < ord.length && ord[e2].grp === ord[q].grp) e2++;
                     rows += '<div class="txb-grp">' + rowsH.slice(q, e2).join('') + '</div>'; q = e2;
                 }
-                return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div class="dt"><b class="d">' + wd + '</b><span class="f">' + full + '</span></div>' + txbSumHtml(dayAll[k], true) + '</div>' + rows + '</div>';
+                return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div class="dt"><b class="d">' + wd + '</b><span class="f">' + full + '</span></div>' + txbSumHtml(dayAll[k], k) + '</div>' + rows + '</div>';
             }).join('');
         }
 
