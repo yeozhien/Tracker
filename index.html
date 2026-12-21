@@ -4134,35 +4134,23 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').upsert(rows, { onConflict: 'id' }).then(r => { if (r.error) throw r.error; _momSig = sig; }));
             if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
             Promise.all(ops).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
-                _momBusy = false; if (r && r.data && r.data.length) momPendOpen(r.data);
+                _momBusy = false; if (r && r.data && r.data.length) momPendAuto(r.data);
             }).catch(e => { _momBusy = false; console.error('mom sync', e); });
         }
         setInterval(() => { try { momSync(); } catch (e) { } }, 60000);
-        function momPendClose() { const e = document.getElementById('momPend'); if (e) e.remove(); }
-        function momPendOpen(list) {
-            if (document.getElementById('momPend') || !list.length) return;
-            const accs = accLoad().accounts.filter(a => a.g !== 'owe' && a.g !== 'trip' && a.g !== 'pend');
-            const opts = accs.map(a => '<option value="' + a.id + '"' + (a.id === 'a3' ? ' selected' : '') + '>' + accEsc(a.name) + '</option>').join('');
-            const d = document.createElement('div'); d.id = 'momPend';
-            d.style.cssText = 'position:fixed;inset:0;z-index:10006;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
-            d.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:360px;max-height:80vh;overflow:auto"><div style="font-size:17px;font-weight:800;color:#0f172a;margin-bottom:10px">Mum repaid you</div><div id="momPendRows"></div><button type="button" onclick="momPendClose()" style="width:100%;margin-top:6px;border:0;background:none;color:#64748b;font-weight:700;font-size:13px;padding:8px">Later</button></div>';
-            document.body.appendChild(d);
-            const box = d.querySelector('#momPendRows');
-            list.forEach(r => {
-                const w = document.createElement('div'); w.style.cssText = 'border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px';
-                w.innerHTML = '<div style="display:flex;justify-content:space-between;font-weight:800;color:#0f172a"><span>$' + Number(r.amt).toFixed(2) + '</span><span style="font-size:12px;color:#64748b;font-weight:600">' + r.date + '</span></div>'
-                    + '<select style="width:100%;margin:10px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px">' + opts + '</select>'
-                    + '<div style="display:flex;gap:8px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:800">Confirm</button><button type="button" data-no style="flex:1;padding:10px;border:0;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:800">Reject</button></div>';
-                const done = () => { w.remove(); if (!box.children.length) momPendClose(); };
-                w.querySelector('[data-ok]').onclick = () => {
-                    const to = w.querySelector('select').value, sb = window._sbc;
-                    lgAdd({ id: Date.now(), type: 'transfer', date: r.date, amt: Number(r.amt), acc: 'a20', to: to, note: '\u8fd8\u6b3e', momRef: r.id });
-                    if (sb) sb.from('mom_entries').update({ confirmed: true }).eq('id', r.id).then(x => { if (x.error) console.error(x.error); });
-                    showToast('Repayment of $' + Number(r.amt).toFixed(2) + ' added'); done();
-                };
-                w.querySelector('[data-no]').onclick = () => { const sb = window._sbc; if (sb) sb.from('mom_entries').delete().eq('id', r.id).then(x => { if (x.error) console.error(x.error); }); done(); };
-                box.appendChild(w);
-            });
+        // Mum's repayments are logged as soon as the app sees them: Mother -> DBS Multiplier, then a toast on top
+        function momPendAuto(list) {
+            const sb = window._sbc; if (!sb || !list.length) return;
+            const got = [];
+            Promise.all(list.map(r => sb.from('mom_entries').update({ confirmed: true }).eq('id', r.id).eq('confirmed', false).select('id').then(x => {
+                if (x.error || !x.data || x.data.length !== 1) return;
+                lgAdd({ id: Date.now() + got.length, type: 'transfer', date: r.date, amt: Number(r.amt), acc: 'a20', to: 'a3', note: '\u8fd8\u6b3e', momRef: r.id });
+                got.push(Number(r.amt));
+            }))).then(() => {
+                if (!got.length) return;
+                const tot = Math.round(got.reduce((s, x) => s + x, 0) * 100) / 100;
+                try { actToast([['Mum repaid', '$' + tot.toFixed(2) + ' into ' + lgAccName('a3')]]); } catch (e) { }
+            }).catch(e => console.error('mom repay', e));
         }
         function lgSaveTransfer() {
             if (momTrNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
@@ -10542,7 +10530,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', momPend: 'momPendClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
