@@ -44,6 +44,9 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .total .bub{position:absolute;right:calc(100% - 2px);top:16px;background:#fff;border:2px solid var(--c);color:var(--c);font-weight:800;border-radius:16px;padding:7px 11px;font-size:16px;white-space:nowrap;z-index:2}
 .total .bub::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--c);border-top:0;border-left:0;right:-8px;top:50%;margin-top:-6px;transform:rotate(-45deg)}
 .total .n.mid{color:var(--wait)}
+@keyframes lshake{0%,100%{transform:translateX(0) rotate(0)}10%{transform:translateX(-3px) rotate(-3deg)}20%{transform:translateX(3px) rotate(3deg)}30%{transform:translateX(-3px) rotate(-3deg)}40%{transform:translateX(3px) rotate(3deg)}50%{transform:translateX(-2px) rotate(-2deg)}60%{transform:translateX(2px) rotate(2deg)}70%,100%{transform:translateX(0) rotate(0)}}
+.total .lamb.shake img{transform-origin:50% 100%;animation:lshake 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.total .lamb.shake img{animation:none}}
 .total .l{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .total .n{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--owe)}
 .total .n.clear{color:var(--ok)}
@@ -145,6 +148,7 @@ function render(){
   $('tot').textContent=money(sum);
   var st=sum<1?0:sum<100?1:2, L=LAMBS[st];
   $('tot').className='n'+(st===0?' clear':st===1?' mid':'');
+  $('lambimg').parentNode.className='lamb'+(st===2?' shake':'');
   $('lambimg').src=L[0]; $('lambub').textContent=L[1];
   $('totc').style.setProperty('--c',L[2]);
   var h='',last='',order=[];
