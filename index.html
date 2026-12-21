@@ -1711,6 +1711,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             </div>
 
             <form id="milesForm" onsubmit="handleAddMiles(event)" class="space-y-4">
+                <div id="milesConvKindWrap" class="hidden grid grid-cols-1 gap-1.5">
+                    <button type="button" id="milesConvKindChoco" onclick="setMilesConvKind('choco')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">1. Chocolate Finance returns to Max Miles</button>
+                    <button type="button" id="milesConvKindKf" onclick="setMilesConvKind('kf')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">2. Existing conversion</button>
+                </div>
                 <div>
                     <label id="milesAmountLabel" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Miles Amount</label>
                     <div class="flex items-stretch gap-2">
@@ -1735,6 +1739,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             <p id="milesConvertedResultPreview" class="text-sm font-extrabold text-teal-700 tabular-nums">+0 KF</p>
                             <button type="button" onclick="fillAllAvailableMaxMiles()" class="text-[10px] font-bold underline text-teal-800 hover:text-teal-950">Convert All</button>
                         </div>
+                    </div>
+                </div>
+
+                <div id="milesChocoBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-2.5 -mt-2 flex items-center justify-between text-xs">
+                    <div>
+                        <p id="milesChocoMonth" class="font-bold text-amber-900">Returns</p>
+                        <p id="milesChocoAvail" class="text-[11px] text-amber-800 mt-0.5">Available: $0.00</p>
+                    </div>
+                    <div class="text-right">
+                        <p id="milesChocoResult" class="text-sm font-extrabold text-amber-800 tabular-nums">+0 Max Miles</p>
+                        <button type="button" onclick="fillAllChocoReturns()" class="text-[10px] font-bold underline text-amber-900">Convert All</button>
                     </div>
                 </div>
 
@@ -6641,6 +6656,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
         function setMilesModalMode(mode) {
             milesModalMode = mode;
+            { const w = document.getElementById('milesConvKindWrap'); if (w) w.classList.toggle('hidden', mode !== 'convert'); const cb = document.getElementById('milesChocoBox'); if (cb && mode !== 'convert') cb.classList.add('hidden'); const ai = document.getElementById('milesAmount'); if (ai) ai.min = '0.1'; }
             { const rs = document.getElementById('milesRedeemSection'); if (rs) rs.classList.toggle('hidden', mode !== 'redeem'); }
             updateRedeemValue();
             const earnBtn = document.getElementById('milesModeBtnEarn');
@@ -6678,6 +6694,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 convBox.classList.remove('hidden');
                 noteInput.placeholder = '';
                 updateMilesConversionPreview();
+                applyMilesConvKind();
             } else if (mode === 'redeem') {
                 amountLabel.textContent = 'KrisFlyer Miles to Redeem';
                 unitBadge.textContent = 'KrisFlyer';
@@ -6717,7 +6734,44 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<p class="text-[10px] text-slate-400">Effective cashback = miles earned per $1 \u00d7 cents per mile.</p>';
             box.classList.remove('hidden');
         }
+        // ===== Chocolate Finance returns -> Max Miles (62.5 Max Miles per $1, previous month's returns only) =====
+        const CHOCO_MAX_PER_USD = 62.5;
+        let milesConvKind = 'choco';
+        function chocoPrevMonth() { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() - 1); return d; }
+        function chocoConvAvail() {
+            try { chocoCatchUp(); } catch (e) { }
+            const d = chocoPrevMonth(), mk = getMonthKey(d);
+            let earned = 0;
+            lgLoad().forEach(e => { if (e.type === 'income' && e.src === 'Investment Payouts \u203A Chocolate Finance' && String(e.date || '').slice(0, 7) === mk) earned += Number(e.amt) || 0; });
+            let used = 0; milesEntries.forEach(e => { if (e.chocoConv === mk) used += Number(e.dollars) || 0; });
+            earned = Math.round(earned * 100) / 100; used = Math.round(used * 100) / 100;
+            return { mk, label: d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }), earned, used, left: Math.max(0, Math.round((earned - used) * 100) / 100) };
+        }
+        function setMilesConvKind(k) { milesConvKind = k; const a = document.getElementById('milesAmount'); if (a) a.value = ''; applyMilesConvKind(); }
+        function applyMilesConvKind() {
+            const ch = milesConvKind === 'choco';
+            const on = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition bg-teal-600 text-white shadow-xs';
+            const off = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition bg-slate-100 text-slate-600';
+            const b1 = document.getElementById('milesConvKindChoco'), b2 = document.getElementById('milesConvKindKf');
+            if (b1) b1.className = ch ? on : off; if (b2) b2.className = ch ? off : on;
+            const cb = document.getElementById('milesChocoBox'), kb = document.getElementById('milesConversionPreviewBox');
+            if (cb) cb.classList.toggle('hidden', !ch); if (kb) kb.classList.toggle('hidden', ch);
+            const lab = document.getElementById('milesAmountLabel'), badge = document.getElementById('milesUnitBadge'), ai = document.getElementById('milesAmount');
+            if (lab) lab.textContent = ch ? 'Returns to Convert' : 'Max Miles to Convert';
+            if (badge) badge.textContent = ch ? 'SGD' : 'Max Miles';
+            if (ai) ai.min = ch ? '0.01' : '0.1';
+            if (ch) updateChocoConvPreview(); else updateMilesConversionPreview();
+        }
+        function updateChocoConvPreview() {
+            const a = chocoConvAvail(), v = parseFloat(document.getElementById('milesAmount').value) || 0;
+            const m = document.getElementById('milesChocoMonth'), av = document.getElementById('milesChocoAvail'), rs = document.getElementById('milesChocoResult');
+            if (m) m.textContent = a.label + ' returns: $' + a.earned.toFixed(2);
+            if (av) av.textContent = 'Available: $' + a.left.toFixed(2);
+            if (rs) rs.textContent = '+' + formatMaxMilesNumber(v * CHOCO_MAX_PER_USD) + ' Max Miles';
+        }
+        function fillAllChocoReturns() { const a = chocoConvAvail(), el = document.getElementById('milesAmount'); if (el) { el.value = a.left > 0 ? a.left.toFixed(2) : ''; updateChocoConvPreview(); } }
         function updateMilesConversionPreview() {
+            if (milesModalMode === 'convert' && milesConvKind === 'choco') { updateChocoConvPreview(); return; }
             const monthKey = getMonthKey(currentDate);
             const m = calculateMilesMetrics(monthKey);
             const availMax = m.cumulativeMaxOnly;
@@ -9692,7 +9746,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             document.getElementById('milesFlightCost').value = '';
             document.getElementById('milesNote').value = '';
             document.getElementById('milesDate').value = getDefaultDateForCurrentMonth();
-            selectedMilesSource = 'kf_flights';
+            selectedMilesSource = 'kf_flights'; milesConvKind = 'choco';
             setMilesModalMode('earn');
 
             renderModalMilesSourceList();
@@ -9790,6 +9844,19 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
             if (isNaN(amount) || amount === 0 || !date) return;
 
+            if (milesModalMode === 'convert' && milesConvKind === 'choco') {
+                const a = chocoConvAvail();
+                if (!(a.left > 0)) { showToast('No ' + a.label + ' returns available to convert'); return; }
+                if (amount > a.left + 0.0001) { showToast('Only $' + a.left.toFixed(2) + ' of ' + a.label + ' returns left'); return; }
+                const dollars = Math.round(amount * 100) / 100, mm = dollars * CHOCO_MAX_PER_USD, id = Date.now();
+                milesEntries.push({ id, source: 'max_chocolate', amount: mm, note: note || ('Chocolate Finance ' + a.label + ' returns'), date, postedDate: date, confirmed: true, chocoConv: a.mk, dollars });
+                saveMilesEntries();
+                lgAdd({ id: id + 1, type: 'expense', date, acc: 'a5', amt: dollars, cat: 'Others', note: 'Max Miles conversion', t: new Date().toISOString().slice(0, 19) });
+                closeAddMilesModal();
+                renderApp();
+                showToast('Converted $' + dollars.toFixed(2) + ' \u2192 +' + formatMaxMilesNumber(mm) + ' Max Miles');
+                return;
+            }
             if (milesModalMode === 'convert') {
                 const monthKey = getMonthKey(currentDate);
                 const m = calculateMilesMetrics(monthKey);
