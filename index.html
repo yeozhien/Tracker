@@ -1309,6 +1309,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <button type="button" id="lgTabExpense" onclick="lgSetType('expense')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Expense</button>
                 <button type="button" id="lgTabTransfer" onclick="lgSetType('transfer')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transfer</button>
             </div>
+            <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1" for="lgDate">Date</label><input id="lgDate" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 outline-none focus:border-blue-500"></section>
             <div id="lgIncome" class="hidden space-y-4">
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Source</label><input id="lgIncSrc" type="hidden"><div id="lgIncSrcPk"></div></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgIncAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
@@ -3132,7 +3133,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
                     else if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
-                    else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
+                    else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + (isCard && v > 0.004 ? '+' : '') + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const bq = BJ[a.id];
                     if (isCard && bq && (bq[0] > 0 || bq[1])) {
                         const dd = typeof bq[1] === 'string' && bq[1] ? new Date(bq[1] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
@@ -3285,13 +3286,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
             let bj = {}, ov = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
             const bq = bj[id]; if (!bq || !(bq[0] > 0)) return;
-            const v = accValue(a), owed = Math.max(-v, 0), pay = Math.min(bq[0], owed);
+            const pay = bq[0];
             if (!(pay > 0)) return;
             bj[id] = [0, ''];
             try { localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); } catch (e) { }
             lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: Math.round(pay * 100) / 100, acc: 'a3', to: id, note: 'Pay Bill' });
             accData = null; renderAccounts(); showToast('Paid $' + bq[0].toFixed(2) + ' on ' + a.name);
-            actToast([['Pay Bill', actM(pay) + ' paid on ' + a.name + ' from ' + lgAccName('a3')], ['Card', 'Credit Used is now ' + actM(Math.max(-accValue(a), 0))]]);
+            actToast([['Pay Bill', actM(pay) + ' paid on ' + a.name + ' from ' + lgAccName('a3')], ['Card', accValue(a) > 0.004 ? 'Balance is now +' + actM(accValue(a)) : 'Credit Used is now ' + actM(Math.max(-accValue(a), 0))]]);
         }
 
         // ----- Accounts: tap = transactions of that account (10 per page); press and hold 1 second = edit -----
@@ -3995,7 +3996,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
             try { momRender(); } catch (e) { }
         }
+        function lgDateVal() { const v = (document.getElementById('lgDate') || {}).value; return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : getTodayStr(); }
         function lgOpen() {
+            try { document.getElementById('lgDate').value = getTodayStr(); } catch (e) { }
             momSel = ''; momOth = '';
             try { catLoad(); } catch (e) { }
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
@@ -4061,7 +4064,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (!(amt > 0)) { showToast('Enter an amount'); return; }
             if (!acc) { showToast('Select an account'); return; }
             const bef = accVal(acc);
-            lgAdd({ id: Date.now(), type: 'income', date: getTodayStr(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
+            lgAdd({ id: Date.now(), type: 'income', date: lgDateVal(), amt: Math.round(amt * 100) / 100, acc: acc, src: src, note: document.getElementById('lgIncNote').value.trim() });
             closeMccModal(); showToast('Income saved: $' + amt.toFixed(2) + ' to ' + lgAccName(acc)); lgAnimateAcc(acc, bef);
             actToast([['Income', actM(amt) + ' to ' + lgAccName(acc) + ' (' + src.split(' \u203A ')[0] + ')']]);
             if (src.split(' \u203A ')[0] === 'Salary') { try { payDay(Math.round(amt * 100) / 100); } catch (e) { console.error(e); } }
@@ -4232,7 +4235,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' confirmed'], ['Tracker', actM(a2) + ' logged as ' + (sgc.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(to)]]);
                 return;
             }
-            lgAdd(Object.assign({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: a2, acc: from, to: to, note: note }, to === 'a20' && from !== 'a20' ? { ml: momLabel() } : {}));
+            lgAdd(Object.assign({ id: Date.now(), type: 'transfer', date: lgDateVal(), amt: a2, acc: from, to: to, note: note }, to === 'a20' && from !== 'a20' ? { ml: momLabel() } : {}));
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
             actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]]);
             lgBackToTx();
@@ -4481,7 +4484,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 let need = it.amt;
                 while (need > 0.004 && ai < accs.length) {
                     const take = lgR2(Math.min(need, rem));
-                    if (take > 0.004) { const e = Object.assign({ id: tMs + (k++), date: getTodayStr(), acc: accs[ai].acc }, it, { amt: take }); ids.push(lgAdd(e)); }
+                    if (take > 0.004) { const e = Object.assign({ id: tMs + (k++), date: lgDateVal(), acc: accs[ai].acc }, it, { amt: take }); ids.push(lgAdd(e)); }
                     need = lgR2(need - take); rem = lgR2(rem - take);
                     if (rem <= 0.004) { ai++; rem = ai < accs.length ? accs[ai].amt : 0; }
                 }
@@ -8344,7 +8347,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { }
                 mccSelected = ent;
             }
-            const date = getTodayStr();
+            const date = lgDateVal();
             const id = Date.now();
             const rec = { sig: ctx.sig };
             mccFrozen = { sig: ctx.sig, cards: ctx.cardsSnap };
@@ -12573,7 +12576,7 @@ var ANIM=[
     function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
     function done(s) { return CARDS.every(function (c) { return s.ok[c.id]; }); }
     function due() { return now().getHours() >= 6 && !done(load()); }
-    function acct(id) { try { var d = accLoad(), a = d.accounts.filter(function (x) { return x.id === id; })[0]; if (!a) return null; var g = d.groups.filter(function (x) { return x.id === a.g; })[0]; var v = accValue(a); return { name: a.name, color: a.color || '#64748b', v: (g && g.kind === 'debt') ? Math.abs(v) : v, last: a.last || '' }; } catch (e) { return null; } }
+    function acct(id) { try { var d = accLoad(), a = d.accounts.filter(function (x) { return x.id === id; })[0]; if (!a) return null; var g = d.groups.filter(function (x) { return x.id === a.g; })[0]; var v = accValue(a); return { name: a.name, color: a.color || '#64748b', v: (g && g.kind === 'debt') ? Math.abs(v) : v, plus: !!(g && g.kind === 'debt' && v > 0.004), last: a.last || '' }; } catch (e) { return null; } }
     function money(n) { try { return accMoney(n); } catch (e) { return '$' + Number(n).toFixed(2); } }
     function pend(c) { return c.arr ? c.arr().filter(function (t) { return t.confirmed === false; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || b.id - a.id; }) : []; }
     function pretty(s) { return String(s || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
@@ -12619,7 +12622,7 @@ var ANIM=[
             return '<div ' + (c.arr ? 'data-card="' + c.id + '" ' : '') + 'class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs ' + (c.arr ? 'cursor-pointer active:scale-[0.99] transition' : '') + '">'
                 + '<span class="w-1.5 self-stretch rounded-full shrink-0" style="background:' + a.color + '"></span>'
                 + '<span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 truncate">' + esc(a.name) + '</span>'
-                + '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + money(a.v) + '</span>'
+                + '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + (a.plus ? '+' : '') + money(a.v) + '</span>'
                 + (c.arr ? '<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ' + (p ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-500') + '">' + (p ? p + ' pending' : 'No pending') + '</span>' : '')
                 + '</span>'
                 + (c.arr ? '<i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>' : '')
