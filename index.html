@@ -3309,7 +3309,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 let last = L[L.length - 1][0]; if (last >= yi) return;
                 let b = CHOCO[id].usd ? (Number(a.amt) || 0) + (Number(a.rate) ? accDelta(id) / Number(a.rate) : 0) : accValue(a);
                 const r = chocoRate(id), cur = new Date(last + 'T00:00:00'); cur.setDate(cur.getDate() + 1);
-                while (chocoIso(cur) <= yi) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); b += x; cur.setDate(cur.getDate() + 1); ch = true; }
+                while (chocoIso(cur) <= yi) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x, 0, Math.round(b * 100) / 100]); b += x; cur.setDate(cur.getDate() + 1); ch = true; }
             });
             if (ch) { try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { } ledgerMap = null; accData = null; }
         }
@@ -3327,7 +3327,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<div style="display:flex;gap:8px;margin-top:12px"><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Total returns</div><div style="font-size:17px;font-weight:800;color:#059669">' + f(tot) + '</div></div><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Rate p.a.</div><div style="font-size:17px;font-weight:800;color:#0f172a">' + (c.r * 100).toFixed(1) + '%</div></div></div>'
                 + '<div style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">';
             if (!L.length) h += '<div style="padding:14px;color:#94a3b8;font-size:13px;font-weight:600;text-align:center">No returns logged yet</div>';
-            L.forEach((x, i) => { h += '<div data-i="' + (L.length - 1 - i) + '" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
+            L.forEach((x, i) => { h += '<div data-i="' + (L.length - 1 - i) + '" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + (x[3] != null ? '<small style="display:block;font-size:11px;font-weight:600;color:#94a3b8">on ' + f(Number(x[3])) + '</small>' : '') + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
             w.innerHTML = h + '</div></div>'; document.body.appendChild(w);
             let tm = null; const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
             w.addEventListener('pointerdown', e => { const r = e.target.closest('[data-i]'); if (!r) return; const x0 = e.clientX, y0 = e.clientY; w._p = [x0, y0]; stop(); tm = setTimeout(() => { tm = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } chocoEdit(id, Number(r.getAttribute('data-i'))); }, 600); });
