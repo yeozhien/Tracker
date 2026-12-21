@@ -4249,9 +4249,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function lgHeyShow() {
             const s = document.getElementById('lgHeySec'), a = document.getElementById('lgAccSec'); if (!s || !a) return;
             a.classList.add('hidden'); s.classList.remove('hidden');
-            ['lgHeyVAcc', 'lgHeyFAcc'].forEach(i => { const e = document.getElementById(i); lgFillSelect(e, true); e.value = ''; e._onpick = lgHeyUpdate; e.onchange = lgHeyUpdate; if (e._pk) e._pk._open = false; lgPicker(e); });
+            ['lgHeyVAcc', 'lgHeyFAcc'].forEach(i => { const e = document.getElementById(i); e.innerHTML = '<option value=""></option>' + LG_HEY_CARDS.map(id => '<option value="' + id + '">' + accEsc(lgAccName(id)) + '</option>').join(''); e.value = ''; e.style.display = 'none'; lgHeyPills(i); });
             const r = document.getElementById('mccResults'); if (r) r.style.display = 'none';
             lgHeyUpdate();
+        }
+        const LG_HEY_CARDS = ['a7', 'a8', 'a9', 'a10'];
+        function lgHeyPills(id) {
+            const sel = document.getElementById(id); if (!sel) return;
+            let w = sel._hp; if (!w) { w = document.createElement('div'); sel.parentNode.insertBefore(w, sel.nextSibling); sel._hp = w; }
+            w.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+            w.innerHTML = LG_HEY_CARDS.map(c => { const on = sel.value === c; return '<button type="button" data-c="' + c + '" style="border-radius:12px;padding:9px 6px;font:inherit;font-size:12px;font-weight:800;line-height:1.2;border:1.5px solid ' + (on ? '#0f172a' : '#cbd5e1') + ';background:' + (on ? '#0f172a' : '#fff') + ';color:' + (on ? '#fff' : '#0f172a') + '">' + accEsc(lgAccName(c)) + '</button>'; }).join('');
+            w.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { sel.value = sel.value === b.getAttribute('data-c') ? '' : b.getAttribute('data-c'); lgHeyPills(id); lgHeyUpdate(); }; });
         }
         function lgHeyUpdate() {
             const tot = lgNum('mccSpend'), v = lgR2(parseFloat((document.getElementById('lgHeyVAmt') || {}).value) || 0), f = document.getElementById('lgHeyFAmt'); if (!f) return;
