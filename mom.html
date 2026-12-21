@@ -80,8 +80,9 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .err{margin:0;color:var(--owe);font-size:13px;font-weight:700}
 .wrap{padding-bottom:90px}
 select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg)}
-.ow .row,.ow .total{cursor:pointer}
-.addb{border:1.5px dashed var(--line);background:transparent;color:var(--muted);border-radius:14px;padding:12px;font-weight:800;width:100%}
+.row.own{grid-template-columns:1fr auto auto}
+.xb{border:0;background:var(--line);color:var(--muted);border-radius:999px;min-width:32px;height:32px;padding:0 10px;font-size:15px;font-weight:800;line-height:1}
+.xb.ask{background:var(--owe);color:#fff;font-size:13px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -107,32 +108,9 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
       <span class="s" id="tots"></span>
     </div>
     <div class="card"><div class="list" id="list"></div></div>
-    <button class="addb" id="addB" type="button" hidden>＋ 添加记录</button>
     <button class="link" id="out" type="button">退出登录</button>
   </section>
 
-  <div id="edBg" class="sheetbg" hidden>
-    <form id="ed" class="sheet stack">
-      <h2 id="edT">编辑</h2>
-      <div><label for="edDate">日期</label><input id="edDate" type="date" required></div>
-      <div><label for="edNote">项目</label><input id="edNote" type="text" required></div>
-      <div><label for="edAmt">金额</label><input id="edAmt" type="number" inputmode="decimal" step="0.01" min="0.01" required></div>
-      <div><label for="edSt">类型</label><select id="edSt"><option value="c">欠款</option><option value="p">还款</option><option value="old">已收到（不计入总额）</option></select></div>
-      <p id="edErr" class="err" hidden></p>
-      <button class="primary" type="submit">保存</button>
-      <button class="link" id="edDel" type="button">删除</button>
-      <button class="link" id="edCancel" type="button">取消</button>
-    </form>
-  </div>
-  <div id="totBg" class="sheetbg" hidden>
-    <form id="totF" class="sheet stack">
-      <h2>修改总额</h2>
-      <div><label for="totAmt">待还金额</label><input id="totAmt" type="number" inputmode="decimal" step="0.01" min="0" required></div>
-      <p id="totErr" class="err" hidden></p>
-      <button class="primary" type="submit">保存</button>
-      <button class="link" id="totCancel" type="button">取消</button>
-    </form>
-  </div>
   <button type="button" id="fab" class="fab" aria-label="还款" hidden><span>还</span></button>
   <div id="sheetBg" class="sheetbg" hidden>
     <form id="sheet" class="sheet stack">
@@ -165,8 +143,10 @@ function render(){
   sorted.forEach(function(x){
     var minus=x.st!=='c';
     if(x.date!==last){h+='<div class="dh">'+fdate(x.date)+'</div>';last=x.date}
-    h+='<div class="row" data-id="'+String(x.id).replace(/[^\w.-]/g,'')+'"><div class="t"></div>'
-     +'<div class="a '+(minus?'recv':'unpaid')+'">'+(minus?'\u2212':'')+money(x.amt)+'</div></div>';
+    var rid=String(x.id).replace(/[^\w.-]/g,'');
+    h+='<div class="row'+(isOwner?' own':'')+'"><div class="t"></div>'
+     +'<div class="a '+(minus?'recv':'unpaid')+'">'+(minus?'\u2212':'')+money(x.amt)+'</div>'
+     +(isOwner?'<button type="button" class="xb" data-id="'+rid+'" aria-label="删除">✕</button>':'')+'</div>';
   });
   $('list').innerHTML=h;
   var ts=$('list').querySelectorAll('.t');sorted.forEach(function(x,i){ts[i].textContent=emo(x.note)+'  '+x.note});
@@ -174,9 +154,9 @@ function render(){
 function show(app){$('login').hidden=app;$('app').hidden=!app;$('fab').hidden=!app||isOwner;if(!app)$('sheetBg').hidden=true;if(app)render()}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function load(){
-  sb.from('mom_entries').select('id,date,note,amt,st,ts').then(function(r){
+  sb.from('mom_entries').select('*').then(function(r){
     if(r.error||!r.data)return;
-    items=r.data.map(function(x){return {id:x.id,date:x.date,note:x.note,amt:Number(x.amt)||0,st:x.st,ts:Number(x.ts)||0}});
+    items=r.data.filter(function(x){return !x.hidden}).map(function(x){return {id:x.id,date:x.date,note:x.note,amt:Number(x.amt)||0,st:x.st,ts:Number(x.ts)||0}});
     render();
   });
 }
@@ -187,15 +167,13 @@ function enter(){
     owner=r.data&&r.data[0]?r.data[0].owner_id:null;
     isOwner=!!me&&(!owner||owner===me);
     if(isOwner)owner=me;
-    document.body.classList.toggle('ow',isOwner);
-    $('addB').hidden=!isOwner;$('fab').dataset.own=isOwner?'1':'';
     $('out').hidden=isOwner;
     show(true);load();
     clearInterval(timer);timer=setInterval(load,20000);
   });
   });
 }
-function leave(){clearInterval(timer);items=[];owner=null;isOwner=false;document.body.classList.remove('ow');show(false)}
+function leave(){clearInterval(timer);items=[];owner=null;isOwner=false;show(false)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&owner)load()});
 $('loginForm').onsubmit=function(e){
   e.preventDefault();var er=$('loginErr');er.hidden=true;
@@ -221,61 +199,21 @@ $('sheet').onsubmit=function(e){
     $('sheetBg').hidden=true;load();
   });
 };
-function saveRow(obj,id,cb){
-  var q=id?sb.from('mom_entries').update(obj).eq('id',id):sb.from('mom_entries').insert(obj);
-  q.then(function(r){
-    if(r.error&&/edited/.test(r.error.message||'')){var o=Object.assign({},obj);delete o.edited;(id?sb.from('mom_entries').update(o).eq('id',id):sb.from('mom_entries').insert(o)).then(cb);return}
+function delRow(id,cb){
+  sb.from('mom_entries').update({hidden:true}).eq('id',id).then(function(r){
+    if(r.error&&/hidden/.test(r.error.message||'')){sb.from('mom_entries').delete().eq('id',id).then(cb);return}
     cb(r);
   });
 }
-function openEd(id){
-  if(!isOwner)return;
-  var x=id?items.filter(function(i){return i.id===id})[0]:null;
-  editId=x?x.id:null;
-  $('edT').textContent=x?'编辑记录':'添加记录';
-  $('edDate').value=x?x.date:today();$('edNote').value=x?x.note:'';$('edAmt').value=x?x.amt:'';$('edSt').value=x?x.st:'c';
-  $('edDel').hidden=!x;$('edDel').textContent='删除';$('edErr').hidden=true;$('edBg').hidden=false;
-}
-$('list').onclick=function(e){var r=e.target.closest('.row');if(r&&isOwner)openEd(r.dataset.id)};
-$('addB').onclick=function(){openEd(null)};
-$('edCancel').onclick=function(){$('edBg').hidden=true};
-$('edBg').onclick=function(e){if(e.target===$('edBg'))$('edBg').hidden=true};
-$('edDel').onclick=function(){
-  if($('edDel').textContent==='删除'){$('edDel').textContent='再点一次确认删除';return}
-  sb.from('mom_entries').delete().eq('id',editId).then(function(r){
-    if(r.error){$('edErr').textContent='删除失败';$('edErr').hidden=false;return}
-    $('edBg').hidden=true;load();
-  });
-};
-$('ed').onsubmit=function(e){
-  e.preventDefault();
-  var v=Math.round(parseFloat($('edAmt').value)*100)/100,er=$('edErr');
-  if(!(v>0)){er.textContent='请输入金额';er.hidden=false;return}
-  var old=editId?items.filter(function(i){return i.id===editId})[0]:null,ts=old?old.ts:Date.now();
-  var obj={date:$('edDate').value,note:$('edNote').value.trim(),amt:v,st:$('edSt').value,edited:true};
-  if(!editId){obj.id='m'+ts;obj.owner_id=owner;obj.ts=ts;obj.confirmed=true}
-  saveRow(obj,editId,function(r){
-    if(r.error){er.textContent='保存失败';er.hidden=false;return}
-    $('edBg').hidden=true;load();
-  });
-};
-document.querySelector('.total').onclick=function(){
-  if(!isOwner)return;
-  $('totAmt').value=owed().toFixed(2);$('totErr').hidden=true;$('totBg').hidden=false;
-};
-$('totCancel').onclick=function(){$('totBg').hidden=true};
-$('totBg').onclick=function(e){if(e.target===$('totBg'))$('totBg').hidden=true};
-$('totF').onsubmit=function(e){
-  e.preventDefault();
-  var v=Math.round(parseFloat($('totAmt').value)*100)/100,er=$('totErr');
-  if(!(v>=0)){er.textContent='请输入金额';er.hidden=false;return}
-  var d=Math.round((v-owed())*100)/100;
-  if(d===0){$('totBg').hidden=true;return}
-  var ts=Date.now();
-  saveRow({id:'m'+ts,owner_id:owner,date:today(),note:'调整',amt:Math.abs(d),st:d>0?'c':'p',ts:ts,confirmed:true,edited:true},null,function(r){
-    if(r.error){er.textContent='保存失败';er.hidden=false;return}
-    $('totBg').hidden=true;load();
-  });
+$('list').onclick=function(e){
+  var b=e.target.closest('.xb');if(!b||!isOwner)return;
+  if(!b.classList.contains('ask')){
+    document.querySelectorAll('.xb.ask').forEach(function(o){o.classList.remove('ask');o.textContent='✕'});
+    b.classList.add('ask');b.textContent='删除?';
+    setTimeout(function(){if(b.isConnected){b.classList.remove('ask');b.textContent='✕'}},3000);
+    return;
+  }
+  delRow(b.dataset.id,function(r){if(!r.error)load()});
 };
 var SB_URL='https://emavwpfstxueporrhbct.supabase.co', SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVtYXZ3cGZzdHh1ZXBvcnJoYmN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NjczMDUsImV4cCI6MjExMzI0MzMwNX0.rol4zZJrOwMClTWXk9Y7uIiJYTsoplr9MbwQgzQN3Mw';
 if(window.supabase){

@@ -4113,7 +4113,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             });
         }
         // ===== Mother's mini app: keeps her list (Supabase table mom_entries) in step with the ledger. Website only; it needs the sign-in. =====
-        let _momT = null, _momBusy = false, _momSig = '', _momSeen = {};
+        let _momT = null, _momBusy = false, _momSig = '', _momChk = null;
         function momSyncSoon() { clearTimeout(_momT); _momT = setTimeout(momSync, 1500); }
         function momRowsFromLedger(uid) {
             const rows = [];
@@ -4132,11 +4132,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             _momBusy = true;
             const fail = e => { console.error('mom sync', e); try { const m = String((e && (e.message || e.code)) || e); if (m !== window._momLastErr) { window._momLastErr = m; actToast([['Mum sync failed', m.slice(0, 80)]]); } } catch (x) { } };
             const rows = momRowsFromLedger(uid), sig = JSON.stringify(rows);
-            const gone = Object.keys(_momSeen).filter(id => !rows.some(r => r.id === id));
-            gone.forEach(id => { delete _momSeen[id]; }); rows.forEach(r => { _momSeen[r.id] = 1; });
             const ops = [];
-            if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').select('id').eq('edited', true).in('id', rows.map(r => r.id)).then(q => { const ed = new Set(((q && q.data) || []).map(x => x.id)); const up = rows.filter(r => !ed.has(r.id)); return up.length ? sb.from('mom_entries').upsert(up, { onConflict: 'id' }) : {}; }).then(r => { if (r && r.error) throw r.error; _momSig = sig; }));
-            if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
+            if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').select('id').eq('hidden', true).in('id', rows.map(r => r.id)).then(q => { const ed = new Set(((q && q.data) || []).map(x => x.id)); const up = rows.filter(r => !ed.has(r.id)); return up.length ? sb.from('mom_entries').upsert(up, { onConflict: 'id' }) : {}; }).then(r => { if (r && r.error) throw r.error; _momSig = sig; }));
+            if (sig !== _momChk) ops.push(sb.from('mom_entries').select('id,ts').then(q => {
+                if (q.error) throw q.error;
+                const keep = new Set(rows.map(r => r.id));
+                const stale = (q.data || []).filter(x => { const m = /^[el](\d+)$/.exec(x.id); return m && Number(x.ts) === Number(m[1]) && !keep.has(x.id); }).map(x => x.id);
+                return stale.length ? sb.from('mom_entries').delete().in('id', stale) : {};
+            }).then(r => { if (r && r.error) throw r.error; _momChk = sig; }));
             Promise.all(ops.map(p => Promise.resolve(p).catch(fail))).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
                 _momBusy = false; if (r && r.error) fail(r.error); else if (r && r.data && r.data.length) momPendAuto(r.data);
             }).catch(e => { _momBusy = false; fail(e); });
