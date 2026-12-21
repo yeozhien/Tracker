@@ -4539,7 +4539,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const rowsH = ord.map(it => txbRowHtml(it, sgPend));
                 let rows = '';
                 for (let q = 0; q < ord.length;) {
-                    if (ord[q].grp == null) { rows += rowsH[q++]; continue; }
+                    if (ord[q].grp == null || (txbPickTy && txbPickDay === k)) { rows += rowsH[q++]; continue; }
                     let e2 = q; while (e2 < ord.length && ord[e2].grp === ord[q].grp) e2++;
                     rows += '<div class="txb-grp">' + rowsH.slice(q, e2).join('') + '</div>'; q = e2;
                 }
