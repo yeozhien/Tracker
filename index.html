@@ -12675,5 +12675,29 @@ var ANIM=[
     };
 })();
 </script>
+<script>
+// Miles log toast: after the miles form saves, show what was logged, converted or redeemed
+(function () {
+    var o1 = window.openAddMilesModal, o2 = window.closeAddMilesModal;
+    if (typeof o1 !== 'function' || typeof o2 !== 'function') return;
+    window.openAddMilesModal = function () { try { window._mlN = milesEntries.length; } catch (e) { } return o1.apply(this, arguments); };
+    window.closeAddMilesModal = function () {
+        var r = o2.apply(this, arguments);
+        try {
+            var n0 = window._mlN; window._mlN = null;
+            if (n0 != null && milesEntries.length > n0) {
+                var rows = milesEntries.slice(n0).map(function (e) {
+                    var lb = ''; try { lb = MILES_SOURCES.find(function (m) { return m.id === e.source; }).label; } catch (er) { }
+                    if (e.source === 'max_conversion') return ['Miles', e.note || 'Converted miles'];
+                    if (e.source === 'kf_redemption') return ['Miles', 'Redeemed ' + formatMilesNumber(e.amount) + ' KrisFlyer miles' + (e.flightCost ? ' for a $' + Number(e.flightCost).toFixed(2) + ' flight' : '')];
+                    return ['Miles', '+' + formatMilesNumber(e.amount) + (lb ? ' ' + lb : '') + ' miles' + (e.confirmed ? ' (confirmed)' : ' (pending)')];
+                });
+                if (rows.length) actToast(rows.slice(0, 4));
+            }
+        } catch (er) { console.error(er); }
+        return r;
+    };
+})();
+</script>
 </body>
 </html>
