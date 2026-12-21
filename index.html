@@ -3506,7 +3506,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accTxList(id, page) {
             const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
             txbStyle();
-            const items = txbItems().filter(it => !it.hid).filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
+            const items = txbItems().filter(it => !it.hid && !it.chd).filter(it => it.lid != null ? (it.accId === id || it.toId === id) : (accMatches(a, it.acc) || (it.ty === 't' && accMatches(a, it.to))));
             items.sort((x, y) => x.t < y.t ? 1 : x.t > y.t ? -1 : 0);
             const per = 10, pages = Math.max(1, Math.ceil(items.length / per)); page = Math.max(0, Math.min(page, pages - 1));
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, sgPend = sgPendingKeys(txbItems());
@@ -4320,7 +4320,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 let cat = '';
                 if (ty === 'i') cat = (lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src;
                 else if (ty === 'e') cat = e.cat ? (lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + e.cat : (e.note || '');
-                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, hid: e.hide ? 1 : 0, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || '', accId: e.acc, toId: e.to });
+                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: e.chd ? '' : lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, hid: e.hide ? 1 : 0, chd: e.chd ? 1 : 0, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || '', accId: e.acc, toId: e.to });
             });
             return items;
         }
