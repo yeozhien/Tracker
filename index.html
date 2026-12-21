@@ -2968,11 +2968,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accLoad() {
             if (!accData) {
                 accData = ACC_DEFAULT();
+                try { localStorage.removeItem('choco_v1'); } catch (e) { }
                 // accounts you renamed or added (synced key acc_cfg_v1)
                 try {
                     const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
                     accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
-                    (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x)); });
+                    (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x.cur ? { amt: 0 } : {}, x)); });
                     const idx = (arr, ord, key) => { if (!Array.isArray(ord) || !ord.length) return arr; const m = {}; ord.forEach((id, i) => m[id] = i); return arr.map((x, i) => [x, i]).sort((p, q) => (m[p[0][key]] != null ? m[p[0][key]] : 1e6 + p[1]) - (m[q[0][key]] != null ? m[q[0][key]] : 1e6 + q[1])).map(x => x[0]); };
                     accData.accounts = idx(accData.accounts, cfg.order, 'id'); accData.groups = idx(accData.groups, cfg.gorder, 'id');
                 } catch (e) { }
@@ -2987,6 +2988,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
                     if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0) a.rate = lv.r[a.id]; });
                 } catch (e) { }
+                { const u = accData.accounts.find(a => a.id === 'a33'), c = accData.accounts.find(a => a.id === 'a101'); if (u && c && c.cur && Number(u.rate) > 0) c.rate = Number(u.rate); }
             }
             return accData;
         }
@@ -3087,7 +3089,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
+                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const bq = BJ[a.id];
@@ -3715,10 +3717,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const a = Number(e.amt) || 0;
                     if (e.type === 'income') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) + a;
                     else if (e.type === 'expense') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a;
-                    else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
+                    else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; if (e.usd > 0) ledgerMap['$' + e.to] = (ledgerMap['$' + e.to] || 0) + Number(e.usd); else ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
                 });
             }
-            return ledgerMap[id] || 0;
+            let r = ledgerMap[id] || 0;
+            if (ledgerMap['$' + id]) { const ac = accLoad().accounts.find(x => x.id === id); r += ledgerMap['$' + id] * (ac ? Number(ac.rate) || 0 : 0); }
+            return r;
         }
         function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); if (a) return a.name; try { const del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}'); if (del[id]) return del[id]; } catch (e) { } return '(deleted account)'; }
 
