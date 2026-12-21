@@ -4014,7 +4014,29 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             lgSetType('expense');
         }
         function lgAdd(e) { lgLoad().push(e); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } return e.id; }
-        function lgRemove(id) { const gone = lgLoad().find(e => e.id === id); if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
+        const XLNK = { 'Maybank F&F': 'ff', 'Maybank XL': 'xl', 'HSBC Revolution': 'hsbc', 'KrisFlyer UOB': 'kf' };
+        function xlnkArr(k) { return k === 'ff' ? transactions : k === 'xl' ? xlTransactions : k === 'hsbc' ? hsbcTransactions : kfUobTransactions; }
+        function xlnkPut(k, a) { if (k === 'ff') { transactions = a; saveTransactions(); } else if (k === 'xl') { xlTransactions = a; saveXlTransactions(); } else if (k === 'hsbc') { hsbcTransactions = a; saveHsbcTransactions(); } else { kfUobTransactions = a; saveKfUobTransactions(); } }
+        // ties the ledger entry to its card tracker entry, so deleting either one deletes both
+        function xlnkSet(cardName, txId, lids) {
+            const k = XLNK[cardName]; if (!k || txId == null || !lids || !lids.length) return;
+            const t = xlnkArr(k).find(x => x.id === txId); if (!t) return;
+            t.lg = lids.slice(); xlnkPut(k, xlnkArr(k));
+            const e = lgLoad().find(x => x.id === lids[0]); if (e) { e.cardTx = { k: k, id: txId }; lgSave(); }
+        }
+        function xlnkFromLedger(gone) {
+            const c = gone && gone.cardTx; if (!c) return;
+            const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id); if (!t) return;
+            const sib = (t.lg || []).filter(x => x !== gone.id);
+            xlnkPut(c.k, arr.filter(x => x.id !== c.id));
+            sib.forEach(x => lgRemove(x, true));
+            try { renderApp(); } catch (e) { }
+        }
+        function xlnkFromCard(k, id) {
+            const t = xlnkArr(k).find(x => x.id === id); if (!t || !t.lg || !t.lg.length) return;
+            t.lg.forEach(x => lgRemove(x, true));
+        }
+        function lgRemove(id, skipCard) { const gone = lgLoad().find(e => e.id === id); if (gone && !skipCard) { try { xlnkFromLedger(gone); } catch (x) { console.error(x); } } if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
         // when the notification toast ends, a logged transaction takes you back to the Transactions page (unless you are in the middle of something)
         let lgTxTimer = null;
@@ -4475,6 +4497,44 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             mccLedgerSig = { sig: ctx.sig, id: ids[0], acc: acc };
             return ids;
         }
+        // links older logs that were saved before the two lists were tied together: same date, account, amount and note, one to one
+        function xlnkBackfill() {
+            try {
+                const accK = { a7: 'ff', a8: 'xl', a9: 'hsbc', a10: 'kf' }, used = {}; let n = 0;
+                lgLoad().forEach(e => { if (e.cardTx) used[e.cardTx.k + ':' + e.cardTx.id] = 1; });
+                lgLoad().forEach(e => {
+                    if (e.cardTx || e.type !== 'expense' || !accK[e.acc] || e.inst) return;
+                    const k = accK[e.acc], m = xlnkArr(k).filter(t => !used[k + ':' + t.id] && !t.lg && t.date === e.date && Math.abs((+t.amount) - (+e.amt)) < 0.005 && String(t.note || '') === String(e.note || ''));
+                    if (m.length !== 1) return;
+                    const twins = lgLoad().filter(x => x !== e && !x.cardTx && x.type === 'expense' && x.acc === e.acc && x.date === e.date && Math.abs(x.amt - e.amt) < 0.005 && String(x.note || '') === String(e.note || ''));
+                    if (twins.length) return;
+                    m[0].lg = [e.id]; e.cardTx = { k: k, id: m[0].id }; used[k + ':' + m[0].id] = 1; n++;
+                });
+                if (n) { ['ff', 'xl', 'hsbc', 'kf'].forEach(k => xlnkPut(k, xlnkArr(k))); lgSave(); }
+            } catch (e) { console.error(e); }
+        }
+        // edits: a changed amount or note on one side is copied to the other (single, unsplit logs only)
+        function xlnkSyncAll() {
+            const L = lgLoad(); let ch = 0;
+            ['ff', 'xl', 'hsbc', 'kf'].forEach(k => xlnkArr(k).forEach(t => {
+                if (!t.lg || t.lg.length !== 1) return;
+                const e = L.find(x => x.id === t.lg[0]); if (!e || e.type !== 'expense') return;
+                const a = Math.round(Number(t.amount) * 100) / 100;
+                if (a > 0 && Math.abs(e.amt - a) > 0.004) { e.amt = a; ch = 1; }
+                if (String(e.note || '') !== String(t.note || '')) { e.note = t.note || ''; ch = 1; }
+            }));
+            if (ch) { lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
+        }
+        function xlnkEditLedger(e) {
+            const c = e && e.cardTx; if (!c) return;
+            const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id);
+            if (t && t.lg && t.lg.length === 1) { t.amount = e.amt; t.note = e.note; xlnkPut(c.k, arr); }
+        }
+        ['saveTransactions', 'saveXlTransactions', 'saveHsbcTransactions', 'saveKfUobTransactions'].forEach(n => {
+            const o = window[n]; if (typeof o !== 'function') return;
+            window[n] = function () { const r = o.apply(this, arguments); try { xlnkSyncAll(); } catch (x) { console.error(x); } return r; };
+        });
+        window.addEventListener('load', function () { setTimeout(xlnkBackfill, 1500); setTimeout(xlnkBackfill, 7000); });
         function lgDelete(id) { if (confirm('Delete this entry? The account balance goes back.')) lgRemove(id); }
         // ----- Transaction board: grouped by day. History is imported from Money Manager (1 Dec 2026 onward); entries saved in this app are merged in. -----
         // History imported from Money Manager lives in the synced key 'tx_history_v1' (private to the account), never in the code.
@@ -4924,7 +4984,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     if (accSel.value === '~' || (toSel && toSel.value === '~')) { showToast('Choose an existing account'); return; }
                     const e = lgLoad().find(x => x.id === it.lid); if (!e) { close(); return; }
                     e.t = t; e.amt = Math.round(amt * 100) / 100; e.acc = accSel.value;
-                    if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } e.note = g('txeNote').trim();
+                    if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } e.note = g('txeNote').trim(); try { xlnkEditLedger(e); } catch (x) { console.error(x); }
                     if (it.ty === 'i') e.src = cat; else if (it.ty === 'e') e.cat = cat; else e.to = toSel.value;
                     lgSave(); try { renderAccounts(); } catch (x) { } renderLedger();
                 }
@@ -8314,7 +8374,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 saveMilesEntries();
                 milesMsg += ' + ' + ctx.voucherMiles.toFixed(1) + ' Max Miles (voucher)';
             }
-            try { const lids = lgFromCard(ctx); if (lids && lids.length) { rec.ledgerId = lids[0]; rec.ledgerIds = lids; } } catch (e) { console.error(e); }
+            try { const lids = lgFromCard(ctx); if (lids && lids.length) { rec.ledgerId = lids[0]; rec.ledgerIds = lids; xlnkSet(cardName, rec.txId, lids); } } catch (e) { console.error(e); }
             mccLoggedSig[cardName] = rec;
             renderApp();
             renderMccResults();
@@ -9465,6 +9525,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteTransaction(id) {
+            try { xlnkFromCard('ff', id); } catch (e) { console.error(e); }
             transactions = transactions.filter(t => t.id !== id);
             saveTransactions();
             renderApp();
@@ -9633,6 +9694,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteXlTransaction(id) {
+            try { xlnkFromCard('xl', id); } catch (e) { console.error(e); }
             xlTransactions = xlTransactions.filter(t => t.id !== id);
             saveXlTransactions();
             renderApp();
@@ -9804,6 +9866,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteKfUobTransaction(id) {
+            try { xlnkFromCard('kf', id); } catch (e) { console.error(e); }
             kfUobTransactions = kfUobTransactions.filter(t => t.id !== id);
             saveKfUobTransactions();
             renderApp();
@@ -9933,6 +9996,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteHsbcTransaction(id) {
+            try { xlnkFromCard('hsbc', id); } catch (e) { console.error(e); }
             hsbcTransactions = hsbcTransactions.filter(t => t.id !== id);
             saveHsbcTransactions();
             renderApp();
@@ -12487,6 +12551,7 @@ var ANIM=[
         { id: 'a8', k: 'xl', n: 'Maybank XL', arr: function () { return typeof xlTransactions !== 'undefined' ? xlTransactions : []; }, ok: 'confirmXlTransaction', del: 'deleteXlTransaction', edit: 'openEditXlModal' },
         { id: 'a9', k: 'hsbc', n: 'HSBC Revolution', arr: function () { return typeof hsbcTransactions !== 'undefined' ? hsbcTransactions : []; }, ok: 'confirmHsbcTransaction', del: 'deleteHsbcTransaction', edit: 'openEditHsbcModal' },
         { id: 'a10', k: 'kfuob', n: 'KrisFlyer UOB', arr: function () { return typeof kfUobTransactions !== 'undefined' ? kfUobTransactions : []; }, ok: 'confirmKfUobTransaction', del: 'deleteKfUobTransaction', edit: 'openEditKfUobModal' },
+        { id: 'a3', k: 'dbs', n: 'DBS Multiplier' },
         { id: 'a11', k: 'citi', n: 'Citi Cashback+' }
     ];
     function $(i) { return document.getElementById(i); }
