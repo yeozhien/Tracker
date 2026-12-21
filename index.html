@@ -2988,7 +2988,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
                     if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0) a.rate = lv.r[a.id]; });
                 } catch (e) { }
-                { const u = accData.accounts.find(a => a.id === 'a33'), c = accData.accounts.find(a => a.id === 'a101'); if (u && c && c.cur && Number(u.rate) > 0) c.rate = Number(u.rate); }
             }
             return accData;
         }
