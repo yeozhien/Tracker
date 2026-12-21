@@ -8240,6 +8240,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
         let mccLogCtx = null, mccLoggedSig = {}, mccFrozen = null;
         function undoMccLog(cardName, rec) {
+            let undoWhat = 'Log for ' + cardName; try { const arr = cardName === 'Maybank F&F' ? transactions : cardName === 'Maybank XL' ? xlTransactions : cardName === 'HSBC Revolution' ? hsbcTransactions : cardName === 'KrisFlyer UOB' ? kfUobTransactions : []; const t0 = rec.txId != null ? arr.find(t => t.id === rec.txId) : null; if (t0) undoWhat = cardName + ' $' + (Number(t0.amount) || 0).toFixed(2) + (t0.note ? ' \u00b7 ' + t0.note : (t0.category ? ' \u00b7 ' + t0.category : '')); } catch (e) { }
             if (rec.txId != null) {
                 if (cardName === 'Maybank F&F') { transactions = transactions.filter(t => t.id !== rec.txId); saveTransactions(); }
                 else if (cardName === 'Maybank XL') { xlTransactions = xlTransactions.filter(t => t.id !== rec.txId); saveXlTransactions(); }
@@ -8254,6 +8255,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             renderApp();
             renderMccResults();
             showToast('Log undone for ' + cardName);
+            try { actToast([['Undid', undoWhat]]); } catch (e) { }
         }
         function logMccTransaction(cardName) {
             const ctx = mccLogCtx;
@@ -10591,10 +10593,38 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             const b = document.getElementById('undoBtn');
             if (b) b.disabled = undoStack.length === 0;
         }
+        // describes what an undo step reverts (items added, removed or edited since the step was saved) for the toast
+        function undoDescribe(step) {
+            const rows = [], m = n => '$' + (Math.abs(Number(n)) || 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const LAB = {}; try { LAB[STORAGE_KEY] = 'Maybank F&F'; LAB[XL_STORAGE_KEY] = 'Maybank XL'; LAB[KFUOB_STORAGE_KEY] = 'KrisFlyer UOB'; LAB[HSBC_STORAGE_KEY] = 'HSBC Revolution'; LAB[MILES_STORAGE_KEY] = 'Miles'; } catch (e) { }
+            const nm = id => { try { return lgAccName(id); } catch (e) { return id; } };
+            const one = (k, e) => {
+                if (!e || typeof e !== 'object') return String(e);
+                if (k === LEDGER_KEY) {
+                    if (e.type === 'transfer') return 'Transfer ' + m(e.amt) + ' ' + nm(e.acc) + ' \u2192 ' + nm(e.to) + (e.note ? ' \u00b7 ' + e.note : '');
+                    if (e.type === 'income') return 'Income ' + m(e.amt) + (e.src ? ' \u00b7 ' + e.src : '') + ' \u2192 ' + nm(e.acc);
+                    return 'Expense ' + m(e.amt) + (e.cat ? ' \u00b7 ' + e.cat : '') + (e.note ? ' \u00b7 ' + e.note : '') + ' (' + nm(e.acc) + ')';
+                }
+                if (k === MILES_STORAGE_KEY) return 'Miles ' + (e.amount != null ? e.amount : '') + ' \u00b7 ' + (e.source || '') + (e.note ? ' \u00b7 ' + e.note : '');
+                const lab = LAB[k] || 'Entry';
+                return lab + ' ' + m(e.amount != null ? e.amount : e.amt) + (e.note ? ' \u00b7 ' + e.note : (e.category ? ' \u00b7 ' + e.category : ''));
+            };
+            Object.keys(step).forEach(k => {
+                let o, c; try { o = step[k] == null ? [] : JSON.parse(step[k]); c = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return; }
+                if (!Array.isArray(o) || !Array.isArray(c)) return;
+                const key = e => (e && typeof e === 'object' && e.id != null) ? 'i' + e.id : 'j' + JSON.stringify(e);
+                const om = {}, cm = {}; o.forEach(e => om[key(e)] = e); c.forEach(e => cm[key(e)] = e);
+                c.forEach(e => { const q = key(e); if (!(q in om)) rows.push(['Removed', one(k, e)]); else if (JSON.stringify(om[q]) !== JSON.stringify(e)) rows.push(['Reverted', 'Edit to ' + one(k, e)]); });
+                o.forEach(e => { if (!(key(e) in cm)) rows.push(['Restored', one(k, e)]); });
+            });
+            if (rows.length > 4) { const n = rows.length - 3; rows.length = 3; rows.push(['', '+' + n + ' more']); }
+            return rows;
+        }
         function undoLastAction() {
             const step = undoStack.pop();
             updateUndoBtn();
             if (!step) return;
+            let undoRows = []; try { undoRows = undoDescribe(step); } catch (e) { }
             undoRestoring = true;
             try {
                 Object.keys(step).forEach(k => {
@@ -10618,6 +10648,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             try { renderAccounts(); renderLedger(); } catch (e) { }
             if (typeof lucide !== 'undefined') lucide.createIcons();
             showToast('Undid last action');
+            try { actToast(undoRows.length ? undoRows : [['Undid', 'Last action']]); } catch (e) { }
         }
 
         // ==========================================
@@ -12568,6 +12599,67 @@ var ANIM=[
     setInterval(banner, 60000);
     function boot() { banner(); setTimeout(banner, 1500); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<style>#accountsView .ac-row.tf-z{transform:scale(1.05);position:relative;z-index:5;background:#fffbeb;box-shadow:0 10px 30px rgba(15,23,42,.28);border-radius:14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s,background .45s}#accountsView .ac-row.tf-z.tf-in{background:#ecfdf5}#accountsView .ac-row.tf-z.tf-out{background:#fff1f2}.tf-tag{flex:none;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;color:#fff;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}.tf-stream{position:absolute;right:4px;width:4px;border-radius:2px;background:linear-gradient(#e11d48,#059669);z-index:8;pointer-events:none}.tf-pill{position:absolute;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:13px;padding:5px 13px;border-radius:999px;background:#0f172a;color:#fff;z-index:9;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.35)}html.dm #accountsView .ac-row.tf-z.tf-in{background:#0d2e25}html.dm #accountsView .ac-row.tf-z.tf-out{background:#3b1420}html.dm .tf-pill{background:#e8edf5;color:#0f172a}</style>
+<script>
+(function () {
+    var queue = [], pend = [], timer = null, playing = false;
+    var SKIP = { '10 cents hold': 1, 'Hold released': 1 };
+    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    function acct(id) { try { return accLoad().accounts.find(function (a) { return a.id === id; }) || null; } catch (e) { return null; } }
+    function rowOf(id) { return document.querySelector('#accountsView [data-aid="' + id + '"]') || (['a5', 'a101', 'a102', 'a103'].indexOf(id) >= 0 ? document.querySelector('#accountsView [data-chp]') : null); }
+    function isCardAcc(a) { try { var g = accLoad().groups.find(function (x) { return x.id === a.g; }); return !!g && g.kind === 'debt'; } catch (e) { return false; } }
+    function scroller(el) { var sc = el.parentElement; while (sc && sc !== document.body && sc !== document.documentElement) { var oy = getComputedStyle(sc).overflowY; if ((oy === 'auto' || oy === 'scroll') && sc.scrollHeight > sc.clientHeight + 2) return sc; sc = sc.parentElement; } return null; }
+    function tag(row, txt, bg) { var s = document.createElement('span'); s.className = 'tf-tag'; s.style.background = bg; s.textContent = txt; var v = row.querySelector('.ac-v'); if (v) row.insertBefore(s, v); else row.appendChild(s); return s; }
+    async function play(t) {
+        var f = acct(t.acc), to = acct(t.to); if (!f || !to) return;
+        var fNew = accValue(f), tNew = accValue(to), fOld = fNew + t.amt, tOld = tNew - t.amt;
+        switchMainTab('overview'); setOverviewView('acc'); renderAccounts();
+        var view = document.getElementById('accountsView'), rf = rowOf(t.acc), rt = rowOf(t.to); if (!view || !rf || !rt || rf === rt) return;
+        var mk = function (row, a) { var cur = a.cur && a.id !== 'a101', box = cur ? row.querySelector('.ac-v small') : row.querySelector('.ac-v'), card = isCardAcc(a); return { box: box, lab: cur ? '\u2248 ' : '', fmt: function (v) { return accMoney(card ? Math.abs(v) : v); } }; };
+        var F = mk(rf, f), T = mk(rt, to), amt = '$' + t.amt.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (F.box) F.box.textContent = F.lab + F.fmt(fOld); if (T.box) T.box.textContent = T.lab + T.fmt(tOld);
+        var count = function (X, a, b, ms) { if (!X.box) return; var t0 = performance.now(); (function s(n) { var k = Math.min(1, (n - t0) / ms), e = 1 - Math.pow(1 - k, 3); X.box.textContent = X.lab + X.fmt(a + (b - a) * e); if (k < 1) requestAnimationFrame(s); })(t0); };
+        await new Promise(function (r) { accScrollTo(rf, r); }); await wait(250);
+        rf.classList.add('tf-z', 'tf-out'); var tg1 = tag(rf, '\u2212' + amt, '#e11d48'); count(F, fOld, fNew, 900); await wait(700);
+        if (getComputedStyle(view).position === 'static') view.style.position = 'relative';
+        var vr = view.getBoundingClientRect(), a1 = rf.getBoundingClientRect(), a2 = rt.getBoundingClientRect();
+        var y1 = a1.top - vr.top + a1.height / 2, y2 = a2.top - vr.top + a2.height / 2, down = y2 >= y1;
+        var st = document.createElement('div'); st.className = 'tf-stream'; st.style.top = Math.min(y1, y2) + 'px'; st.style.height = Math.abs(y2 - y1) + 'px'; st.style.transformOrigin = down ? 'top' : 'bottom'; if (!down) st.style.background = 'linear-gradient(#059669,#e11d48)';
+        var pl = document.createElement('div'); pl.className = 'tf-pill'; pl.textContent = amt; pl.style.top = y1 + 'px';
+        view.appendChild(st); view.appendChild(pl);
+        var dur = Math.max(900, Math.min(2200, Math.abs(y2 - y1) * 2.2)), sc = scroller(view);
+        st.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+        var t0 = performance.now();
+        await new Promise(function (res) { (function s(n) { var k = Math.min(1, (n - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pl.style.top = (y1 + (y2 - y1) * e) + 'px';
+            var r = pl.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .18; else window.scrollBy(0, dy * .18); }
+            if (k < 1) requestAnimationFrame(s); else res(); })(t0); });
+        rf.classList.remove('tf-z', 'tf-out'); tg1.remove();
+        rt.classList.add('tf-z', 'tf-in'); var tg2 = tag(rt, '+' + amt, '#059669'); count(T, tOld, tNew, 900);
+        st.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); pl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+        await wait(1500); rt.classList.remove('tf-z', 'tf-in'); tg2.remove(); st.remove(); pl.remove();
+        if (F.box) F.box.textContent = F.lab + F.fmt(fNew); if (T.box) T.box.textContent = T.lab + T.fmt(tNew);
+    }
+    async function drain() { if (playing) return; playing = true; try { while (queue.length) { var t = queue.shift(); try { await play(t); } catch (e) { console.error(e); } } } finally { playing = false; } }
+    function flush() { timer = null; var m = {}; pend.forEach(function (t) { var k = t.acc + '>' + t.to; if (m[k]) m[k].amt = Math.round((m[k].amt + t.amt) * 100) / 100; else m[k] = { acc: t.acc, to: t.to, amt: t.amt }; }); pend = []; Object.keys(m).slice(0, 3).forEach(function (k) { queue.push(m[k]); }); drain(); }
+    // stay on the Accounts tab until the animation has ended, then 3 more seconds, before the app jumps back to Transactions
+    var ob = window.lgBackToTx;
+    if (typeof ob === 'function') window.lgBackToTx = function () {
+        if (!(timer || playing || queue.length)) return ob.apply(this, arguments);
+        var args = arguments;
+        (function chk() { if (timer || playing || queue.length) { setTimeout(chk, 200); return; } setTimeout(function () { ob.apply(null, args); }, 3000); })();
+    };
+    var orig = window.lgAdd;
+    if (typeof orig === 'function') window.lgAdd = function (e) {
+        var r = orig.apply(this, arguments);
+        try {
+            if (e && e.type === 'transfer' && !e.momRef && !SKIP[e.note] && e.acc && e.to && e.acc !== e.to && Number(e.amt) > 0 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && !window._tfOff) {
+                pend.push({ acc: e.acc, to: e.to, amt: Number(e.amt) }); if (!timer) timer = setTimeout(flush, 150);
+            }
+        } catch (x) { }
+        return r;
+    };
 })();
 </script>
 </body>
