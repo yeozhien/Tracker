@@ -4501,7 +4501,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .txb-dsum.i.on{background:#34d399;color:#064e3b}
             .txb-dsum.e.on{background:#fda4af;color:#881337}
             .txb-dsum.on small{opacity:.8}
-            .txb-sw{position:relative;overflow:hidden;background:#fff}.txb-sw+.txb-sw{border-top:2px solid #fff}.txb-grp{position:relative;margin:0;background:#fff}.txb-grp::after{content:'';position:absolute;inset:0;border:3px solid #facc15;pointer-events:none;z-index:3}.txb-grp+.txb-sw,.txb-sw+.txb-grp{border-top:2px solid #fff}
+            .txb-sw{position:relative;overflow:hidden;background:#fff}.txb-sw+.txb-sw{border-top:2px solid #fff}.txb-grp{position:relative;margin:0;background:#fff}.txb-grp::after{content:'';position:absolute;inset:0;border:3px solid #facc15;pointer-events:none;z-index:3}.txb-chn{height:0;position:relative;z-index:4}.txb-chn svg{position:absolute;left:50%;top:-11px;margin-left:-11px;width:22px;height:22px;padding:3px;box-sizing:border-box;border-radius:50%;background:#facc15;stroke:#713f12;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 0 2px #fff}.txb-chn+.txb-sw{border-top:2px dashed #facc15!important}html.dm .txb-chn svg{box-shadow:0 0 0 2px #0b1220}
             .txb-del{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#e11d48;color:#fff;font-weight:800;font-size:13px}
             .txb-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;position:relative;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s}
             .txb-row.drag{transition:none}
@@ -4648,7 +4648,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 for (let q = 0; q < ord.length;) {
                     if (ord[q].grp == null || (txbPickTy && txbPickDay === k)) { rows += rowsH[q++]; continue; }
                     let e2 = q; while (e2 < ord.length && ord[e2].grp === ord[q].grp) e2++;
-                    rows += '<div class="txb-grp">' + rowsH.slice(q, e2).join('') + '</div>'; q = e2;
+                    rows += rowsH.slice(q, e2).join('<div class="txb-chn"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div>'); q = e2;
                 }
                 return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div class="dt"><b class="d">' + wd + '</b><span class="f">' + full + '</span></div>' + txbSumHtml(dayAll[k], k) + '</div>' + rows + '</div>';
             }).join('');
