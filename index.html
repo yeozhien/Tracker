@@ -3118,6 +3118,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
                     + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
                 const CHI = ['a5', 'a101', 'a102', 'a103'], chM = g.id === 'cur' ? rows.filter(a => CHI.indexOf(a.id) >= 0) : [];
+                if (!window._chInit) { window._chInit = 1; try { localStorage.setItem('choco_open', '0'); } catch (e) { } }
                 let chOpen = false, chDone = false, chN = 0; try { chOpen = localStorage.getItem('choco_open') === '1'; } catch (e) { }
                 rows.forEach(a => {
                     const chSub = chM.length > 1 && CHI.indexOf(a.id) >= 0;
