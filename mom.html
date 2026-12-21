@@ -185,7 +185,7 @@ function enter(){
   me=s&&s.data&&s.data.session?s.data.session.user.id:null;
   sb.from('mom_access').select('owner_id').limit(1).then(function(r){
     owner=r.data&&r.data[0]?r.data[0].owner_id:null;
-    isOwner=!!me&&!owner;
+    isOwner=!!me&&(!owner||owner===me);
     if(isOwner)owner=me;
     document.body.classList.toggle('ow',isOwner);
     $('addB').hidden=!isOwner;$('fab').dataset.own=isOwner?'1':'';
