@@ -4131,7 +4131,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const gone = Object.keys(_momSeen).filter(id => !rows.some(r => r.id === id));
             gone.forEach(id => { delete _momSeen[id]; }); rows.forEach(r => { _momSeen[r.id] = 1; });
             const ops = [];
-            if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').upsert(rows, { onConflict: 'id' }).then(r => { if (r.error) throw r.error; _momSig = sig; }));
+            if (sig !== _momSig && rows.length) ops.push(sb.from('mom_entries').select('id').eq('edited', true).in('id', rows.map(r => r.id)).then(q => { const ed = new Set(((q && q.data) || []).map(x => x.id)); const up = rows.filter(r => !ed.has(r.id)); return up.length ? sb.from('mom_entries').upsert(up, { onConflict: 'id' }) : {}; }).then(r => { if (r && r.error) throw r.error; _momSig = sig; }));
             if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
             Promise.all(ops).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
                 _momBusy = false; if (r && r.data && r.data.length) momPendAuto(r.data);
