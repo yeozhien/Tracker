@@ -2919,7 +2919,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         const ACC_DEFAULT = () => ({ v: 1, seq: 100, groups: [
             { id: 'cash', name: 'Cash and Vouchers', ico: '\u{1F4B5}', bg: '#dcfce7', open: 1, kind: 'cash' },
             { id: 'cur', name: 'Current Accounts', ico: '\u{1F3E6}', bg: '#dbeafe', open: 1, kind: 'cur' },
-            { id: 'choco', name: 'Chocolate Finance', ico: '\u{1F36B}', bg: '#fde8d4', open: 1, kind: 'cur' },
             { id: 'cc', name: 'Credit Cards', ico: '\u{1F4B3}', bg: '#fee2e2', open: 1, kind: 'debt' },
             { id: 'pend', name: 'Pending Transactions', ico: '\u23F3', bg: '#fef3c7', open: 0, kind: 'pend' },
             { id: 'owe', name: 'Others Owe', ico: '\u{1F91D}', bg: '#ede9fe', open: 0, kind: 'owe' },
@@ -2932,7 +2931,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'a2', g: 'cash', name: 'Vouchers', bal: 0 },
             { id: 'a3', g: 'cur', name: 'DBS Multiplier', bal: 0, color: '#ef4444' },
             { id: 'a4', g: 'cur', name: 'Maybank Savings', bal: 0, color: '#f59e0b' },
-            { id: 'a5', g: 'choco', name: 'Chocolate Finance', bal: 0, color: '#78350f' },
+            { id: 'a5', g: 'cur', name: 'Chocolate Finance', bal: 0, color: '#78350f' },
             { id: 'a6', g: 'cur', name: 'YouTrip', bal: 0, color: '#2563eb' },
             { id: 'a7', g: 'cc', name: 'Maybank Family & Friends', last: '0002', bal: 0, color: '#d97706', neg: 1 },
             { id: 'a8', g: 'cc', name: 'Maybank XL Rewards Card', last: '7017', bal: 0, color: '#a21caf', neg: 1 },
@@ -2973,7 +2972,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 try {
                     const cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {};
                     accData.accounts.forEach(a => { const n = cfg.names && cfg.names[a.id]; if (n) { a._orig = a.name; a.name = n; } });
-                    (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x.cur ? { amt: 0 } : {}, x)); });
+                    (cfg.added || []).forEach(x => { if (!accData.accounts.find(a => a.id === x.id)) accData.accounts.push(Object.assign({ bal: 0 }, x)); });
                     const idx = (arr, ord, key) => { if (!Array.isArray(ord) || !ord.length) return arr; const m = {}; ord.forEach((id, i) => m[id] = i); return arr.map((x, i) => [x, i]).sort((p, q) => (m[p[0][key]] != null ? m[p[0][key]] : 1e6 + p[1]) - (m[q[0][key]] != null ? m[q[0][key]] : 1e6 + q[1])).map(x => x[0]); };
                     accData.accounts = idx(accData.accounts, cfg.order, 'id'); accData.groups = idx(accData.groups, cfg.gorder, 'id');
                 } catch (e) { }
@@ -2988,8 +2987,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const lv = JSON.parse(localStorage.getItem('fx_live') || 'null'), ov2 = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}');
                     if (lv && lv.r) accData.accounts.forEach(a => { if (a.cur && lv.r[a.id] > 0) a.rate = lv.r[a.id]; });
                 } catch (e) { }
-                accData.accounts.forEach(a => { if (CHOCO[a.id] && !a.color) a.color = '#78350f'; });
-                { const u = accData.accounts.find(a => a.id === 'a33'), c = accData.accounts.find(a => a.id === 'a101'); if (u && c && c.cur && Number(u.rate) > 0) c.rate = Number(u.rate); }
             }
             return accData;
         }
@@ -3065,25 +3062,24 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function renderAccounts() {
             const box = document.getElementById('accountsView'); if (!box) return;
-            try { chocoCatchUp(); } catch (e) { }
             accInjectStyle(); accInit();
             const d = accLoad();
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
             const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
             const sumG = ids => ids.reduce((t, id) => t + accGroupSum(id), 0);
-            const assets = sumG(['cash', 'cur', 'choco', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
+            const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
             const sb = (lab, v, bg, fg, bd, glow) => '<div' + (glow ? ' data-glow="1" class="cu-glow"' : '') + ' style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums" data-cu="' + v + '" data-cuk="acc:' + lab + '" data-cuf="a">' + accMoney(v) + '</div></div>';
             let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
             let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
-                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.id === 'choco' ? '<div class="ac-v" style="font-weight:800">' + accMoney(accGroupSum('choco')) + '</div>' : '') + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
+                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
                 rows.forEach(a => {
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + (CHOCO[a.id] ? 'USD' : accEsc(a.name)) + ' = $' + Number(a.rate).toPrecision(5); }
+                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const bq = BJ[a.id];
@@ -3248,7 +3244,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
 
         // ----- Accounts: tap = transactions of that account (10 per page); press and hold 1 second = edit -----
-        const ACC_ALIAS = { a5: ['chocolate finance'], a7: ['maybank family and friends'], a12: ['citibank cashback+ instalment'], a13: ['simplygo fares (maybank f&f cc)'], a14: ['simplygo fares (krisflyer uob cc)'], a6: ['youtrip (usd)'], a30: ['cash (myr)'], a31: ['cash (hkd)'], a32: ['cash (jpy)'], a33: ['cash (usd)'], a34: ['cash (krw)'], a35: ['cash (rmb)'] };
+        const ACC_ALIAS = { a7: ['maybank family and friends'], a12: ['citibank cashback+ instalment'], a13: ['simplygo fares (maybank f&f cc)'], a14: ['simplygo fares (krisflyer uob cc)'], a6: ['youtrip (usd)'], a30: ['cash (myr)'], a31: ['cash (hkd)'], a32: ['cash (jpy)'], a33: ['cash (usd)'], a34: ['cash (krw)'], a35: ['cash (rmb)'] };
         function accNorm(t) { return String(t || '').replace(/[\u2122\uFE0F]/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim().toLowerCase(); }
         function accMatches(a, label) {
             const n = accNorm(label); if (!n) return false;
@@ -3281,7 +3277,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const rid = row.getAttribute('data-aid');
                 // Others Owe: double tap opens a transfer from that account; a single tap waits a moment, then lists its transactions
                 if (ACC_OWE.indexOf(rid) >= 0 || ACC_LINKS[rid]) {
-                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; if (ACC_LINKS[rid]) accOpenLink(ACC_LINKS[rid], rid); else accOweTransfer(rid); return; }
+                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; if (ACC_LINKS[rid]) accOpenLink(ACC_LINKS[rid]); else accOweTransfer(rid); return; }
                     if (box._dt) clearTimeout(box._dt.timer);
                     box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; accTxList(rid, 0); }, 320) };
                     return;
@@ -3291,45 +3287,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         const ACC_OWE = ['a19', 'a20', 'a21'];
         // double tap on the Family Trip account opens the trip tracker inside the app
-        const ACC_LINKS = { a36: 1, a2: 2, a5: 3, a101: 3, a102: 3, a103: 3 };
-        function accOpenLink(u, id) { if (u === 3) chocoOpen(id); else if (u === 2) vchOpen(); else openTripView(); }
-
-        // ===== Chocolate Finance daily returns (private synced key 'choco_v1'; double tap an account to view) =====
-        const CHOCO = { a5: { r: 0.022 }, a101: { r: 0.042, usd: 1 }, a102: { r: 0.022 }, a103: { r: 0.022 } };
-        function chocoRate(id) { return Math.pow(1 + CHOCO[id].r, 1 / 365.25) - 1; }
-        function chocoLoad() { try { const o = JSON.parse(localStorage.getItem('choco_v1') || '{}') || {}; if (!o.logs) o.logs = {}; return o; } catch (e) { return { logs: {} }; } }
-        function chocoIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-        // logs any days up to yesterday that are not logged yet, compounding on the balance
-        function chocoCatchUp() {
-            const o = chocoLoad(), d = accLoad(), yest = new Date(); yest.setHours(0, 0, 0, 0); yest.setDate(yest.getDate() - 1);
-            const yi = chocoIso(yest); let ch = false;
-            Object.keys(CHOCO).forEach(id => {
-                const L = o.logs[id]; if (!L || !L.length) return;
-                const a = d.accounts.find(x => x.id === id); if (!a) return;
-                let last = L[L.length - 1][0]; if (last >= yi) return;
-                let b = CHOCO[id].usd ? (Number(a.amt) || 0) + (Number(a.rate) ? accDelta(id) / Number(a.rate) : 0) : accValue(a);
-                const r = chocoRate(id), cur = new Date(last + 'T00:00:00'); cur.setDate(cur.getDate() + 1);
-                while (chocoIso(cur) <= yi) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); b += x; cur.setDate(cur.getDate() + 1); ch = true; }
-            });
-            if (ch) { try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { } ledgerMap = null; accData = null; }
-        }
-        function chocoClose() { const e = document.getElementById('chocoView'); if (e) e.remove(); }
-        function chocoOpen(id) {
-            chocoClose(); const a = accLoad().accounts.find(x => x.id === id), c = CHOCO[id]; if (!a || !c) return;
-            const L = (chocoLoad().logs[id] || []).slice().reverse(), sym = c.usd ? 'US$' : '$';
-            const f = n => sym + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const tot = L.reduce((t, x) => t + (Number(x[1]) || 0), 0);
-            const fm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-            const w = document.createElement('div'); w.id = 'chocoView';
-            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
-            w.addEventListener('click', e => { if (e.target === w) chocoClose(); });
-            let h = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 24px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">' + accEsc(a.name) + '</b><button type="button" onclick="chocoClose()" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>'
-                + '<div style="display:flex;gap:8px;margin-top:12px"><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Total returns</div><div style="font-size:17px;font-weight:800;color:#059669">' + f(tot) + '</div></div><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Rate p.a.</div><div style="font-size:17px;font-weight:800;color:#0f172a">' + (c.r * 100).toFixed(1) + '%</div></div></div>'
-                + '<div style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">';
-            if (!L.length) h += '<div style="padding:14px;color:#94a3b8;font-size:13px;font-weight:600;text-align:center">No returns logged yet</div>';
-            L.forEach((x, i) => { h += '<div style="display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
-            w.innerHTML = h + '</div></div>'; document.body.appendChild(w);
-        }
+        const ACC_LINKS = { a36: 1, a2: 2 };
+        function accOpenLink(u) { if (u === 2) vchOpen(); else openTripView(); }
         // ===== Vouchers: double tap the Vouchers account. Saved in the private synced key 'vouchers_v1' =====
         const VCH_SECTIONS = [['mall', 'Mall Vouchers', 'Voucher', 'e.g. Takashimaya $50'], ['rest', 'Restaurant Vouchers', 'Voucher', 'e.g. Din Tai Fung $30'], ['loy', 'Restaurant Loyalty Points', 'Loyalty type', 'e.g. Paradise Dynasty points']];
         function vchLoad() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; VCH_SECTIONS.forEach(s => { if (!Array.isArray(o[s[0]])) o[s[0]] = []; }); return o; } catch (e) { return { mall: [], rest: [], loy: [] }; } }
@@ -3747,15 +3706,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const a = Number(e.amt) || 0;
                     if (e.type === 'income') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) + a;
                     else if (e.type === 'expense') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a;
-                    else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; if (e.usd > 0) ledgerMap['$' + e.to] = (ledgerMap['$' + e.to] || 0) + Number(e.usd); else ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
+                    else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
                 });
             }
-            let r = ledgerMap[id] || 0;
-            if (CHOCO[id]) {
-                let s = 0; try { const L = chocoLoad().logs; if (L && L[id]) L[id].forEach(x => { if (!x[2]) s += Number(x[1]) || 0; }); } catch (e) { }
-                if (CHOCO[id].usd) { const ac = accLoad().accounts.find(x => x.id === id); r += ((ledgerMap['$' + id] || 0) + s) * (ac ? Number(ac.rate) || 0 : 0); } else r += s;
-            }
-            return r;
+            return ledgerMap[id] || 0;
         }
         function lgAccName(id) { const a = accLoad().accounts.find(x => x.id === id); if (a) return a.name; try { const del = JSON.parse(localStorage.getItem('acc_del_v1') || '{}'); if (del[id]) return del[id]; } catch (e) { } return '(deleted account)'; }
 
@@ -3821,7 +3775,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         };
         const INCOME_DEFAULT_ACC = { 'Salary': 'DBS Multiplier' };
         let lgIncOthers = false;
-        function lgAccByName(n) { return accLoad().accounts.find(a => a.name === n) || accLoad().accounts.find(a => a._orig === n); }
+        function lgAccByName(n) { return accLoad().accounts.find(a => a.name === n); }
         function lgIncOnSource() {
             const sel = document.getElementById('lgIncAcc'), parent = String(document.getElementById('lgIncSrc').value || '').split(' \u203A ')[0];
             lgIncOthers = false; sel.value = '';
@@ -10298,7 +10252,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', vchView: 'vchClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
