@@ -3311,7 +3311,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // logs each finished day's return (up to yesterday), compounding on the balance
         function chocoCatchUp() {
             const o = chocoLoad(), d = accLoad(), yest = new Date(); yest.setHours(0, 0, 0, 0); yest.setDate(yest.getDate() - 1);
-            const yi = chocoIso(yest); let ch = false;
+            const yi = chocoIso(yest); let ch = false; const days = {};
             Object.keys(CHOCO).forEach(id => {
                 const a = d.accounts.find(x => x.id === id); if (!a) return;
                 const L = o.logs[id] || (o.logs[id] = []);
@@ -3322,11 +3322,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 while (chocoIso(cur) <= yi) {
                     // the balance at the end of that day: today's balance minus anything moved after it
                     const b = b0 + add - chocoFlowAfter(id, chocoIso(cur), a);
-                    if (b > 0) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); add += x; ch = true; }
+                    if (b > 0) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); add += x; ch = true; days[chocoIso(cur)] = (days[chocoIso(cur)] || 0) + x * (CHOCO[id].usd ? (Number(a.rate) || 1) : 1); }
                     cur.setDate(cur.getDate() + 1);
                 }
             });
-            if (ch) { try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { } ledgerMap = null; accData = null; }
+            if (ch) {
+                try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { }
+                // one income log per day: the sum of all four accounts (the balances already include the returns, so it does not move them again)
+                const led = lgLoad(); let n = 0;
+                Object.keys(days).sort().forEach(iso => { const amt = Math.round(days[iso] * 100) / 100; if (!(amt > 0) || led.some(e => e.chd === iso)) return; led.push({ id: Date.now() + (n++), type: 'income', date: iso, amt: amt, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: iso, t: iso + 'T23:59:59' }); });
+                lgSave(); ledgerMap = null; accData = null;
+            }
         }
         function chocoFlowAfter(id, iso, a) {
             let s = 0; const usd = CHOCO[id].usd, rt = Number(a.rate) || 1;
@@ -3376,6 +3382,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const v = parseFloat(w.querySelector('#ceAmt').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
                 L[i][1] = Math.round(v * 100) / 100;
                 try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { }
+                try { const iso = L[i][0], led = lgLoad(), en = led.find(q => q.chd === iso); if (en) { let s = 0; Object.keys(CHOCO).forEach(k => { const ac = accLoad().accounts.find(z => z.id === k), m = (o.logs[k] || []).find(z => z[0] === iso); if (m && ac) s += (Number(m[1]) || 0) * (CHOCO[k].usd ? (Number(ac.rate) || 1) : 1); }); en.amt = Math.round(s * 100) / 100; lgSave(); } } catch (e) { }
                 ledgerMap = null; accData = null; chocoEditClose(); chocoOpen(id); try { renderAccounts(); } catch (e) { }
             };
         }
@@ -3652,7 +3659,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { n: 'Allowance', i: '\u{1F9E7}' },
             { n: 'Salary', i: '\u{1F4B0}' },
             { n: 'Cashback/Interest', i: '\u{1F3E6}', sub: ['Cashback', 'Interest'] },
-            { n: 'Investment Payouts', i: '\u{1F4B2}' },
+            { n: 'Investment Payouts', i: '\u{1F4B2}', sub: ['Endowus', 'Chocolate Finance'] },
             { n: 'Claims', i: '\u{1F4B2}' },
             { n: 'Government Payouts', i: '\u{1F4B5}' },
             { n: 'Lottery Winnings', i: '\u{1F39F}\uFE0F' },
@@ -3794,6 +3801,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 ledgerMap = {};
                 lgLoad().forEach(e => {
                     const a = Number(e.amt) || 0;
+                    if (e.nobal) return;
                     if (e.type === 'income') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) + a;
                     else if (e.type === 'expense') ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - a;
                     else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; ledgerMap[e.acc] = (ledgerMap[e.acc] || 0) - sg * a; if (e.usd > 0) ledgerMap['$' + e.to] = (ledgerMap['$' + e.to] || 0) + Number(e.usd); else ledgerMap[e.to] = (ledgerMap[e.to] || 0) + sg * a; }
@@ -3860,7 +3868,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             'Allowance': ['Cash', 'DBS Multiplier', '*'],
             'Salary': ['DBS Multiplier'],
             'Cashback/Interest': ['DBS Multiplier', 'Chocolate Finance', 'Maybank Family & Friends', '*'],
-            'Investment Payouts': ['DBS Multiplier', '*'],
+            'Investment Payouts': ['DBS Multiplier', 'Chocolate Finance', '*'],
             'Claims': ['DBS Multiplier', '*'],
             'Government Payouts': ['DBS Multiplier', '*'],
             'Lottery Winnings': ['Cash', 'DBS Multiplier', 'Singapore Pools'],
