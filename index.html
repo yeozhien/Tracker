@@ -6930,6 +6930,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let earned = 0;
             lgLoad().forEach(e => { if (e.type === 'income' && e.src === 'Investment Payouts \u203A Chocolate Finance' && String(e.date || '').slice(0, 7) === mk) earned += Number(e.amt) || 0; });
             let used = 0; milesEntries.forEach(e => { if (e.chocoConv === mk) used += Number(e.dollars) || 0; });
+            try { const ov = JSON.parse(localStorage.getItem('choco_ovr_v1') || '{}'); if (ov && ov[mk] != null && isFinite(Number(ov[mk]))) earned = Number(ov[mk]); } catch (e) { }
             earned = Math.round(earned * 100) / 100; used = Math.round(used * 100) / 100;
             return { mk, label: d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }), earned, used, left: Math.max(0, Math.round((earned - used) * 100) / 100) };
         }
