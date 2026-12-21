@@ -1712,8 +1712,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
             <form id="milesForm" onsubmit="handleAddMiles(event)" class="space-y-4">
                 <div id="milesConvKindWrap" class="hidden grid grid-cols-1 gap-1.5">
-                    <button type="button" id="milesConvKindChoco" onclick="setMilesConvKind('choco')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">1. Chocolate Finance returns to Max Miles</button>
-                    <button type="button" id="milesConvKindKf" onclick="setMilesConvKind('kf')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">2. Existing conversion</button>
+                    <button type="button" id="milesConvKindChoco" onclick="setMilesConvKind('choco')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">Chocolate Finance returns --&gt; Max Miles</button>
+                    <button type="button" id="milesConvKindKf" onclick="setMilesConvKind('kf')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition">Max Miles --&gt; KrisFlyer Miles</button>
                 </div>
                 <div>
                     <label id="milesAmountLabel" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Miles Amount</label>
@@ -6750,10 +6750,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function setMilesConvKind(k) { milesConvKind = k; const a = document.getElementById('milesAmount'); if (a) a.value = ''; applyMilesConvKind(); }
         function applyMilesConvKind() {
             const ch = milesConvKind === 'choco';
-            const on = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition bg-teal-600 text-white shadow-xs';
-            const off = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition bg-slate-100 text-slate-600';
+            const base = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold text-left transition ';
+            const off = base + 'bg-slate-100 text-slate-600';
             const b1 = document.getElementById('milesConvKindChoco'), b2 = document.getElementById('milesConvKindKf');
-            if (b1) b1.className = ch ? on : off; if (b2) b2.className = ch ? off : on;
+            if (b1) b1.className = ch ? base + 'bg-amber-600 text-white shadow-xs' : off; if (b2) b2.className = ch ? off : base + 'bg-teal-600 text-white shadow-xs';
+            const sb = document.getElementById('milesSubmitBtn');
+            if (sb) sb.className = 'shrink-0 ' + (ch ? 'bg-amber-600 hover:bg-amber-700' : 'bg-teal-600 hover:bg-teal-700') + ' active:scale-[0.98] text-white font-extrabold px-4 rounded-2xl shadow-md transition text-sm flex items-center justify-center';
+            const ub = document.getElementById('milesUnitBadge');
+            if (ub) ub.className = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-extrabold px-2 py-0.5 rounded-lg pointer-events-none ' + (ch ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800');
             const cb = document.getElementById('milesChocoBox'), kb = document.getElementById('milesConversionPreviewBox');
             if (cb) cb.classList.toggle('hidden', !ch); if (kb) kb.classList.toggle('hidden', ch);
             const lab = document.getElementById('milesAmountLabel'), badge = document.getElementById('milesUnitBadge'), ai = document.getElementById('milesAmount');
