@@ -3317,12 +3317,26 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const L = o.logs[id] || (o.logs[id] = []);
                 const cur = L.length ? new Date(L[L.length - 1][0] + 'T00:00:00') : new Date(CHOCO_START + 'T00:00:00'); if (L.length) cur.setDate(cur.getDate() + 1);
                 if (chocoIso(cur) > yi) return;
-                let b = CHOCO[id].usd ? (Number(a.amt) || 0) + (Number(a.rate) ? accDelta(id) / Number(a.rate) : 0) : accValue(a);
-                if (!(b > 0)) return;
-                const r = chocoRate(id);
-                while (chocoIso(cur) <= yi) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); b += x; cur.setDate(cur.getDate() + 1); ch = true; }
+                const b0 = CHOCO[id].usd ? (Number(a.amt) || 0) + (Number(a.rate) ? accDelta(id) / Number(a.rate) : 0) : accValue(a);
+                const r = chocoRate(id); let add = 0;
+                while (chocoIso(cur) <= yi) {
+                    // the balance at the end of that day: today's balance minus anything moved after it
+                    const b = b0 + add - chocoFlowAfter(id, chocoIso(cur), a);
+                    if (b > 0) { const x = Math.round(b * r * 100) / 100; L.push([chocoIso(cur), x]); add += x; ch = true; }
+                    cur.setDate(cur.getDate() + 1);
+                }
             });
             if (ch) { try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { } ledgerMap = null; accData = null; }
+        }
+        function chocoFlowAfter(id, iso, a) {
+            let s = 0; const usd = CHOCO[id].usd, rt = Number(a.rate) || 1;
+            lgLoad().forEach(e => {
+                if (!(e.date > iso)) return; const m = Number(e.amt) || 0;
+                if (e.type === 'income' && e.acc === id) s += usd ? m / rt : m;
+                else if (e.type === 'expense' && e.acc === id) s -= usd ? m / rt : m;
+                else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; if (e.acc === id) s -= sg * (usd ? m / rt : m); if (e.to === id) s += sg * (usd ? (e.usd > 0 ? Number(e.usd) : m / rt) : m); }
+            });
+            return s;
         }
         function chocoClose() { const e = document.getElementById('chocoView'); if (e) e.remove(); }
         function chocoOpen(id) {
