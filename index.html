@@ -4135,7 +4135,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (gone.length) ops.push(sb.from('mom_entries').delete().in('id', gone).then(r => { if (r.error) throw r.error; }));
             Promise.all(ops).then(() => sb.from('mom_entries').select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
                 _momBusy = false; if (r && r.data && r.data.length) momPendAuto(r.data);
-            }).catch(e => { _momBusy = false; console.error('mom sync', e); });
+            }).catch(e => { _momBusy = false; console.error('mom sync', e); try { const m = String((e && (e.message || e.code)) || e); if (m !== window._momLastErr) { window._momLastErr = m; actToast([['Mum sync failed', m.slice(0, 80)]]); } } catch (x) { } });
         }
         setInterval(() => { try { momSync(); } catch (e) { } }, 60000);
         // Mum's repayments are logged as soon as the app sees them: Mother -> DBS Multiplier, then a toast on top
