@@ -4126,6 +4126,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function momSync() {
             const sb = window._sbc, uid = window._sbUid; if (!sb || !uid || !window._sbReady || _momBusy) return;
+            if (!window._momCh && sb.channel) { try { window._momCh = sb.channel('mom-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mom_entries' }, p => { if (p && p.new && p.new.st === 'p' && p.new.confirmed === false) { const go = n => { if (_momBusy && n < 5) setTimeout(() => go(n + 1), 800); else try { momSync(); } catch (e) { } }; go(0); } }).subscribe(); } catch (e) { console.error('mom live', e); } }
             _momBusy = true;
             const fail = e => { console.error('mom sync', e); try { const m = String((e && (e.message || e.code)) || e); if (m !== window._momLastErr) { window._momLastErr = m; actToast([['Mum sync failed', m.slice(0, 80)]]); } } catch (x) { } };
             const rows = momRowsFromLedger(uid), sig = JSON.stringify(rows);
