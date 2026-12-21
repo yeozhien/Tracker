@@ -12601,7 +12601,7 @@ var ANIM=[
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
-<style>#accountsView .ac-row.tf-z{transform:scale(1.05);position:relative;z-index:5;background:#fffbeb;box-shadow:0 10px 30px rgba(15,23,42,.28);border-radius:14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s,background .45s}#accountsView .ac-row.tf-z.tf-in{background:#ecfdf5}#accountsView .ac-row.tf-z.tf-out{background:#fff1f2}.tf-tag{flex:none;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;color:#fff;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}.tf-stream{position:absolute;right:4px;width:4px;border-radius:2px;background:linear-gradient(#e11d48,#059669);z-index:8;pointer-events:none}.tf-pill{position:absolute;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:13px;padding:5px 13px;border-radius:999px;background:#0f172a;color:#fff;z-index:9;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.35)}html.dm #accountsView .ac-row.tf-z.tf-in{background:#0d2e25}html.dm #accountsView .ac-row.tf-z.tf-out{background:#3b1420}html.dm .tf-pill{background:#e8edf5;color:#0f172a}</style>
+<style>#accountsView .ac-row.tf-z{transform:scale(1.05);position:relative;z-index:5;background:#fffbeb;box-shadow:0 10px 30px rgba(15,23,42,.28);border-radius:14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),box-shadow .45s,background .45s}#accountsView .ac-row.tf-z.tf-in{background:#ecfdf5}#accountsView .ac-row.tf-z.tf-out{background:#fff1f2}.tf-tag{flex:none;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;color:#fff;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}.tf-bill{position:absolute;width:30px;height:16px;border-radius:3px;background:linear-gradient(135deg,#86efac,#22c55e);border:1.5px solid #15803d;z-index:9;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#14532d;box-shadow:0 2px 5px rgba(0,0,0,.25)}.tf-stream{position:absolute;right:4px;width:4px;border-radius:2px;background:linear-gradient(#e11d48,#059669);z-index:8;pointer-events:none}.tf-pill{position:absolute;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:13px;padding:5px 13px;border-radius:999px;background:#0f172a;color:#fff;z-index:9;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.35)}html.dm #accountsView .ac-row.tf-z.tf-in{background:#0d2e25}html.dm #accountsView .ac-row.tf-z.tf-out{background:#3b1420}html.dm .tf-pill{background:#e8edf5;color:#0f172a}</style>
 <script>
 (function () {
     var queue = [], pend = [], timer = null, playing = false;
@@ -12626,19 +12626,32 @@ var ANIM=[
         if (getComputedStyle(view).position === 'static') view.style.position = 'relative';
         var vr = view.getBoundingClientRect(), a1 = rf.getBoundingClientRect(), a2 = rt.getBoundingClientRect();
         var y1 = a1.top - vr.top + a1.height / 2, y2 = a2.top - vr.top + a2.height / 2, down = y2 >= y1;
-        var st = document.createElement('div'); st.className = 'tf-stream'; st.style.top = Math.min(y1, y2) + 'px'; st.style.height = Math.abs(y2 - y1) + 'px'; st.style.transformOrigin = down ? 'top' : 'bottom'; if (!down) st.style.background = 'linear-gradient(#059669,#e11d48)';
-        var pl = document.createElement('div'); pl.className = 'tf-pill'; pl.textContent = amt; pl.style.top = y1 + 'px';
-        view.appendChild(st); view.appendChild(pl);
-        var dur = Math.max(900, Math.min(2200, Math.abs(y2 - y1) * 2.2)), sc = scroller(view);
-        st.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
-        var t0 = performance.now();
-        await new Promise(function (res) { (function s(n) { var k = Math.min(1, (n - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pl.style.top = (y1 + (y2 - y1) * e) + 'px';
-            var r = pl.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .18; else window.scrollBy(0, dy * .18); }
-            if (k < 1) requestAnimationFrame(s); else res(); })(t0); });
-        rf.classList.remove('tf-z', 'tf-out'); tg1.remove();
-        rt.classList.add('tf-z', 'tf-in'); var tg2 = tag(rt, '+' + amt, '#059669'); count(T, tOld, tNew, 900);
-        st.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); pl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
-        await wait(1500); rt.classList.remove('tf-z', 'tf-in'); tg2.remove(); st.remove(); pl.remove();
+        var N = 8, STEP = 230, D = Math.max(950, Math.min(2000, Math.abs(y2 - y1) * 1.6)), sc = scroller(view), vw = view.clientWidth, lead = null, tg2 = null, landed = 0, alive = true;
+        var chase = function () { if (!alive) return; if (lead) { var r = lead.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .15; else window.scrollBy(0, dy * .15); } } requestAnimationFrame(chase); };
+        requestAnimationFrame(chase);
+        var bill = function (i) {
+            return (async function () {
+                await wait(i * STEP);
+                var b = document.createElement('div'); b.className = 'tf-bill'; b.textContent = '$'; view.appendChild(b); b.style.opacity = 1; lead = b;
+                var bx = vw - 78 - (i % 3) * 32, top0 = y1 - 12, lift = down ? y1 - 52 : y1 + 40, end = y2 - 12, t0 = performance.now(), rot = (Math.random() - .5) * 50;
+                await new Promise(function (res) {
+                    (function s(n) {
+                        var k = Math.min(1, (n - t0) / D), y;
+                        if (down) { if (k < .3) y = top0 + (lift - 12 - top0) * (k / .3); else { var q = (k - .3) / .7; y = (lift - 12) + (end - (lift - 12)) * q * q; } }
+                        else { var e = 1 - Math.pow(1 - k, 2); y = top0 + (end - top0) * e; }
+                        b.style.left = bx + 'px'; b.style.top = y + 'px'; b.style.transform = 'rotate(' + (k * rot) + 'deg)';
+                        if (k < 1) requestAnimationFrame(s); else res();
+                    })(t0);
+                });
+                b.remove(); if (lead === b) lead = null;
+                if (!landed) { rf.classList.remove('tf-z', 'tf-out'); tg1.remove(); rt.classList.add('tf-z', 'tf-in'); tg2 = tag(rt, '+' + amt, '#059669'); }
+                rt.animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1.075)' }, { transform: 'scale(1.05)' }], { duration: 170 });
+                count(T, tOld + (tNew - tOld) * landed / N, tOld + (tNew - tOld) * (landed + 1) / N, 190); landed++;
+            })();
+        };
+        await Promise.all(Array.from({ length: N }, function (_, i) { return bill(i); }));
+        alive = false;
+        await wait(1500); rt.classList.remove('tf-z', 'tf-in'); if (tg2) tg2.remove();
         if (F.box) F.box.textContent = F.lab + F.fmt(fNew); if (T.box) T.box.textContent = T.lab + T.fmt(tNew);
     }
     async function drain() { if (playing) return; playing = true; try { while (queue.length) { var t = queue.shift(); try { await play(t); } catch (e) { console.error(e); } } } finally { playing = false; } }
