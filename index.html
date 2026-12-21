@@ -12277,7 +12277,8 @@ var ANIM=[
     var ROWS = [
         ['database-backup', 'Device storage and backup', 'Copy, download or restore your data', 'openBackupModal()'],
         ['pencil', 'Edit accounts and categories', 'Rename, add, remove and reorder', 'openEditManager()'],
-        ['palette', 'Interface settings', 'Appearance and start animation', 'openInterfaceSettings()']
+        ['palette', 'Interface settings', 'Appearance and start animation', 'openInterfaceSettings()'],
+        ['log-out', 'Sign out of sync', 'Switch to a different account', 'window._sbc&&window._sbc.auth.signOut().then(function(){location.reload()})']
     ];
     window.openSettings = function () {
         if (el('setMenu')) return;
