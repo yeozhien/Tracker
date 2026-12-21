@@ -3306,9 +3306,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.target.closest('[data-chp]')) { try { const on = localStorage.getItem('choco_open') !== '1'; localStorage.setItem('choco_open', on ? '1' : ''); window._chAnim = on; } catch (x) { } renderAccounts(); window._chAnim = false; return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
-                // Others Owe: double tap opens a transfer from that account; a single tap waits a moment, then lists its transactions
-                if (ACC_OWE.indexOf(rid) >= 0 || ACC_LINKS[rid]) {
-                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; if (ACC_LINKS[rid]) accOpenLink(ACC_LINKS[rid], rid); else accOweTransfer(rid); return; }
+                // Others Owe: no double tap (a tap lists transactions), except Mother, whose double tap opens her page
+                if (ACC_OWE.indexOf(rid) >= 0 && rid !== 'a20') { accTxList(rid, 0); return; }
+                if (rid === 'a20' || ACC_LINKS[rid]) {
+                    if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; if (rid === 'a20') { const u = 'https://yeozhien.github.io/Tracker/mom.html'; try { if (!window.open(u, '_blank')) location.href = u; } catch (x) { location.href = u; } } else accOpenLink(ACC_LINKS[rid], rid); return; }
                     if (box._dt) clearTimeout(box._dt.timer);
                     box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; accTxList(rid, 0); }, 320) };
                     return;
