@@ -4500,14 +4500,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // links older logs that were saved before the two lists were tied together: same date, account, amount and note, one to one
         function xlnkBackfill() {
             try {
-                const accK = { a7: 'ff', a8: 'xl', a9: 'hsbc', a10: 'kf' }, used = {}; let n = 0;
+                const accK = { a7: 'ff', a8: 'xl', a9: 'hsbc', a10: 'kf' }, used = {}, nrm = v => String(v || '').trim().toLowerCase(); let n = 0;
                 lgLoad().forEach(e => { if (e.cardTx) used[e.cardTx.k + ':' + e.cardTx.id] = 1; });
+                const d10 = e => String(e.t || e.date || '').slice(0, 10);
                 lgLoad().forEach(e => {
-                    if (e.cardTx || e.type !== 'expense' || !accK[e.acc] || e.inst) return;
-                    const k = accK[e.acc], m = xlnkArr(k).filter(t => !used[k + ':' + t.id] && !t.lg && t.date === e.date && Math.abs((+t.amount) - (+e.amt)) < 0.005 && String(t.note || '') === String(e.note || ''));
+                    if (e.cardTx || e.type !== 'expense' || !accK[e.acc] || e.inst || e.kfTx != null) return;
+                    const k = accK[e.acc];
+                    let m = xlnkArr(k).filter(t => !used[k + ':' + t.id] && !t.lg && Math.abs((+t.amount) - (+e.amt)) < 0.005 && nrm(t.note) === nrm(e.note));
+                    if (m.length > 1) m = m.filter(t => t.date === d10(e));
                     if (m.length !== 1) return;
-                    const twins = lgLoad().filter(x => x !== e && !x.cardTx && x.type === 'expense' && x.acc === e.acc && x.date === e.date && Math.abs(x.amt - e.amt) < 0.005 && String(x.note || '') === String(e.note || ''));
-                    if (twins.length) return;
+                    const twins = lgLoad().filter(x => x !== e && !x.cardTx && x.type === 'expense' && x.acc === e.acc && Math.abs(x.amt - e.amt) < 0.005 && nrm(x.note) === nrm(e.note) && (d10(x) === d10(e) || !m[0].date || true));
+                    if (twins.length && m[0].date !== d10(e)) return;
                     m[0].lg = [e.id]; e.cardTx = { k: k, id: m[0].id }; used[k + ':' + m[0].id] = 1; n++;
                 });
                 if (n) { ['ff', 'xl', 'hsbc', 'kf'].forEach(k => xlnkPut(k, xlnkArr(k))); lgSave(); }
@@ -4517,18 +4520,26 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function xlnkSyncAll() {
             const L = lgLoad(); let ch = 0;
             ['ff', 'xl', 'hsbc', 'kf'].forEach(k => xlnkArr(k).forEach(t => {
-                if (!t.lg || t.lg.length !== 1) return;
+                if (!t.lg || t.lg.length < 1) return;
                 const e = L.find(x => x.id === t.lg[0]); if (!e || e.type !== 'expense') return;
-                const a = Math.round(Number(t.amount) * 100) / 100;
-                if (a > 0 && Math.abs(e.amt - a) > 0.004) { e.amt = a; ch = 1; }
+                if (t.lg.length === 1) {
+                    const a = Math.round(Number(t.amount) * 100) / 100;
+                    if (a > 0 && Math.abs(e.amt - a) > 0.004) { e.amt = a; ch = 1; }
+                }
                 if (String(e.note || '') !== String(t.note || '')) { e.note = t.note || ''; ch = 1; }
+                if (t.date && String(e.date || '') !== t.date) { e.date = t.date; if (e.t) e.t = t.date + String(e.t).slice(10); ch = 1; }
+                t.lg.slice(1).forEach(id => { const o = L.find(x => x.id === id); if (o && t.date && o.date !== t.date) { o.date = t.date; if (o.t) o.t = t.date + String(o.t).slice(10); ch = 1; } });
             }));
             if (ch) { lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         }
         function xlnkEditLedger(e) {
             const c = e && e.cardTx; if (!c) return;
-            const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id);
-            if (t && t.lg && t.lg.length === 1) { t.amount = e.amt; t.note = e.note; xlnkPut(c.k, arr); }
+            if (e.t) e.date = String(e.t).slice(0, 10);
+            const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id); if (!t) return;
+            if (t.lg && t.lg.length === 1) t.amount = e.amt;
+            t.note = e.note; t.date = e.date;
+            (t.lg || []).slice(1).forEach(id => { const o = lgLoad().find(x => x.id === id); if (o) { o.date = e.date; if (o.t) o.t = e.date + String(o.t).slice(10); } });
+            xlnkPut(c.k, arr); lgSave();
         }
         ['saveTransactions', 'saveXlTransactions', 'saveHsbcTransactions', 'saveKfUobTransactions'].forEach(n => {
             const o = window[n]; if (typeof o !== 'function') return;
