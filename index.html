@@ -3033,6 +3033,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .ac-chev{color:#64748b;font-size:12px;transition:transform .2s}.ac-grp.closed .ac-chev{transform:rotate(-90deg)}.ac-grp.closed .ac-rows{display:none}
             .ac-rows{border-top:1px solid #e2e8f0}
             .ac-row{display:flex;align-items:center;gap:11px;padding:11px 14px 11px 16px;border-bottom:1px solid #e2e8f0;cursor:pointer}
+            .ac-row.ac-sub{padding-left:34px;background:#f8fafc}
             .ac-row:active{background:#f8fafc}
             .ac-dot{width:10px;height:10px;border-radius:50%;flex:none}
             .ac-n{flex:1;min-width:0}.ac-n b{font-size:13.5px;font-weight:700;display:block;color:#0f172a}.ac-n span.s{font-size:11px;color:#64748b;font-weight:600}
@@ -3075,7 +3076,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const rows = d.accounts.filter(a => a.g === g.id);
                 html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
                     + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
+                const CHI = ['a5', 'a101', 'a102', 'a103'], chM = g.id === 'cur' ? rows.filter(a => CHI.indexOf(a.id) >= 0) : [];
+                let chOpen = false, chDone = false; try { chOpen = localStorage.getItem('choco_open') === '1'; } catch (e) { }
                 rows.forEach(a => {
+                    const chSub = chM.length > 1 && CHI.indexOf(a.id) >= 0;
+                    if (chSub) {
+                        if (!chDone) { chDone = true; const cs = chM.reduce((s, x) => s + accValue(x), 0); html += '<div class="ac-row" data-chp="1" style="--c:#78350f;cursor:pointer;-webkit-user-select:none;user-select:none"><span class="ac-dot" style="background:#78350f"></span><div class="ac-n"><b>Chocolate Finance</b></div><div class="ac-v ' + cls(cs) + '">' + accMoney(cs) + '</div><span style="flex:none;width:14px;text-align:center;color:#94a3b8;font-size:12px;font-weight:800">' + (chOpen ? '\u25B4' : '\u25BE') + '</span></div>'; }
+                        if (!chOpen) return;
+                    }
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
@@ -3091,7 +3099,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const dot = (!isCard && a.color) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub ? ' ac-sub' : '') + '" data-aid="' + a.id + '" style="--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                 });
                 html += '</div></div>';
             });
@@ -3261,7 +3269,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let st = null;
             box.addEventListener('contextmenu', e => { if (e.target.closest('.ac-row')) e.preventDefault(); });
             box.addEventListener('pointerdown', e => {
-                const row = e.target.closest('.ac-row'); if (!row || e.target.closest('[role=button]')) return;
+                const row = e.target.closest('.ac-row'); if (!row || !row.getAttribute('data-aid') || e.target.closest('[role=button]')) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 const id = row.getAttribute('data-aid');
                 st = { x: e.clientX, y: e.clientY };
@@ -3273,6 +3281,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             box.addEventListener('click', e => {
                 if (e.target.closest('[role=button]')) return;
                 if (box._skip) { box._skip = false; return; }
+                if (e.target.closest('[data-chp]')) { try { localStorage.setItem('choco_open', localStorage.getItem('choco_open') === '1' ? '' : '1'); } catch (x) { } renderAccounts(); return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
                 // Others Owe: double tap opens a transfer from that account; a single tap waits a moment, then lists its transactions
