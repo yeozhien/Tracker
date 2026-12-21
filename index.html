@@ -3035,7 +3035,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .ac-chev{color:#64748b;font-size:12px;transition:transform .2s}.ac-grp.closed .ac-chev{transform:rotate(-90deg)}.ac-grp.closed .ac-rows{display:none}
             .ac-rows{border-top:1px solid #e2e8f0}
             .ac-row{display:flex;align-items:center;gap:11px;padding:11px 14px 11px 16px;border-bottom:1px solid #e2e8f0;cursor:pointer}
-            .ac-row.ac-sub{padding-left:34px;background:#f8fafc}
+            .ac-row.ac-sub{padding-left:34px;background:#f8fafc;padding-top:8px;padding-bottom:8px}.ac-row.ac-sub .ac-n b{font-size:12px;font-weight:600;color:#475569}.ac-row.ac-sub .ac-v{font-size:12.5px;font-weight:700}.ac-row.ac-sub .ac-v small{font-size:9.5px}
             .ac-row:active{background:#f8fafc}
             .ac-dot{width:10px;height:10px;border-radius:50%;flex:none}
             .ac-n{flex:1;min-width:0}.ac-n b{font-size:13.5px;font-weight:700;display:block;color:#0f172a}.ac-n span.s{font-size:11px;color:#64748b;font-weight:600}
@@ -3089,7 +3089,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
+                    if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
+                    else if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + accMoney(isCard ? Math.abs(v) : v) + '</div>';
                     const bq = BJ[a.id];
@@ -3472,9 +3473,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const row = document.querySelector('#accountsView [data-aid="' + id + '"]'); if (!row) return;
                 const g = accLoad().groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt';
                 const after = accValue(a), fmt = v => accMoney(isCard ? Math.abs(v) : v);
-                const box = a.cur ? row.querySelector('.ac-v small') : row.querySelector('.ac-v');
+                const box = a.cur && a.id !== 'a101' ? row.querySelector('.ac-v small') : row.querySelector('.ac-v');
                 if (!box) return;
-                const label = a.cur ? '\u2248 ' : '';
+                const label = a.cur && a.id !== 'a101' ? '\u2248 ' : '';
                 box.textContent = label + fmt(before);
                 if (!document.getElementById('accAnimStyle')) {
                     const st = document.createElement('style'); st.id = 'accAnimStyle';
