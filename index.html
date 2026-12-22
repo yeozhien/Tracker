@@ -2961,7 +2961,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'cc', name: 'Credit Cards', ico: '\u{1F4B3}', bg: '#fee2e2', open: 1, kind: 'debt' },
             { id: 'pend', name: 'Pending Transactions', ico: '\u23F3', bg: '#fef3c7', open: 0, kind: 'pend' },
             { id: 'owe', name: 'Others Owe', ico: '\u{1F91D}', bg: '#ede9fe', open: 0, kind: 'owe' },
-            { id: 'loy', name: 'Loyalty / Lottery', ico: '\u{1F3AB}', bg: '#fce7f3', open: 0, kind: 'loy' },
+            { id: 'lot', name: 'Lottery', ico: '\u{1F3B0}', bg: '#ffedd5', open: 0, kind: 'loy' },
+            { id: 'loy', name: 'Loyalty', ico: '\u{1F3AB}', bg: '#fce7f3', open: 0, kind: 'loy' },
             { id: 'inv', name: 'Investments / Savings', ico: '\u{1F4C8}', bg: '#d1fae5', open: 0, kind: 'inv' },
             { id: 'fx', name: 'Foreign Currencies (Cash)', ico: '\u{1F4B1}', bg: '#e0f2fe', open: 0, kind: 'fx' },
             { id: 'trip', name: 'Vacation on Hold', ico: '\u2708\uFE0F', bg: '#cffafe', open: 0, kind: 'hold' }
@@ -2987,10 +2988,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'a19', g: 'owe', name: 'Father', bal: 0 },
             { id: 'a20', g: 'owe', name: 'Mother', bal: 0 },
             { id: 'a21', g: 'owe', name: 'Others', bal: 0 },
-            { id: 'a22', g: 'loy', name: 'Singapore Pools', bal: 0 },
+            { id: 'a22', g: 'lot', name: 'Singapore Pools', bal: 0 },
             { id: 'a23', g: 'loy', name: 'Starbucks', bal: 0 },
             { id: 'a24', g: 'loy', name: 'Breadtalk Group', bal: 0 },
             { id: 'a25', g: 'loy', name: 'Breadtalk Bundle Deal', bal: 0 },
+            { id: 'a40', g: 'loy', name: 'RE&S', bal: 0, pts: 1 },
             { id: 'a26', g: 'inv', name: 'AIA Investment Portfolio', bal: 0 },
             { id: 'a27', g: 'inv', name: 'Endowus Stable Income', bal: 0 },
             { id: 'a28', g: 'inv', name: 'AIA Savings Portfolio', bal: 0 },
@@ -3015,6 +3017,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     accData.accounts.forEach(a => { if (a.id === 'a101' && a.name !== 'Cash') { a.cur = 'US$'; if (a.amt == null) a.amt = 0; if (!(Number(a.rate) > 0)) a.rate = 1.30199; } });
                     const idx = (arr, ord, key) => { if (!Array.isArray(ord) || !ord.length) return arr; const m = {}; ord.forEach((id, i) => m[id] = i); return arr.map((x, i) => [x, i]).sort((p, q) => (m[p[0][key]] != null ? m[p[0][key]] : 1e6 + p[1]) - (m[q[0][key]] != null ? m[q[0][key]] : 1e6 + q[1])).map(x => x[0]); };
                     accData.accounts = idx(accData.accounts, cfg.order, 'id'); accData.groups = idx(accData.groups, cfg.gorder, 'id');
+                    { const gi = accData.groups.findIndex(g => g.id === 'lot'); if (gi >= 0 && !(Array.isArray(cfg.gorder) && cfg.gorder.indexOf('lot') >= 0)) { const lg = accData.groups.splice(gi, 1)[0], li = accData.groups.findIndex(g => g.id === 'loy'); accData.groups.splice(li >= 0 ? li : accData.groups.length, 0, lg); } }
                 } catch (e) { }
                 // balances are private: kept in the synced key 'acc_bal_v1', never in the code
                 try {
@@ -3034,7 +3037,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accReload() { accData = null; accLoad(); }
         function accEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function accMoney(n, sym) { const a = Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (sym || '$') + a; }
-        function accValue(a) { return (a.cur ? (Number(a.amt) || 0) * (Number(a.rate) || 0) : (Number(a.bal) || 0)) + accDelta(a.id); }
+        function accValue(a) { if (a.pts) return 0; return (a.cur ? (Number(a.amt) || 0) * (Number(a.rate) || 0) : (Number(a.bal) || 0)) + accDelta(a.id); }
         function accGroupSum(gid) { return accLoad().accounts.filter(a => a.g === gid).reduce((t, a) => t + accValue(a), 0); }
         function accTotals() {
             const d = accLoad(), t = { spend: 0, bills: 0, owed: 0, inv: 0, net: 0 };
@@ -3110,7 +3113,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const cls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
             const GCOL = { pend: '#2563eb', owe: '#2563eb', hold: '#2563eb', fx: '#059669' };
             const sumG = ids => ids.reduce((t, id) => t + accGroupSum(id), 0);
-            const assets = sumG(['cash', 'cur', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
+            const assets = sumG(['cash', 'cur', 'lot', 'loy', 'inv', 'fx', 'owe']), bill = -sumG(['cc']);
             const sb = (lab, v, bg, fg, bd, glow) => '<div' + (glow ? ' data-glow="1" class="cu-glow"' : '') + ' style="flex:1;background:' + bg + ';border:1px solid ' + bd + ';border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:' + fg + ';text-transform:uppercase;letter-spacing:.03em">' + lab + '</div><div style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums" data-cu="' + v + '" data-cuk="acc:' + lab + '" data-cuf="a">' + accMoney(v) + '</div></div>';
             let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
             let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
@@ -3130,7 +3133,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
+                    if (a.pts) { right = ptsRight(a.id); sub = ''; }
+                    else if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
                     else if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
                     else right = '<div class="ac-v ' + (gcs ? '' : cls(v)) + '"' + gcs + '>' + (isCard && v > 0.004 ? '+' : '') + accMoney(isCard ? Math.abs(v) : v) + '</div>';
@@ -3163,10 +3167,44 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (v === 'acc') renderAccounts();
         }
 
+        // Loyalty points accounts: points and expiry live in the private synced key 'loy_pts_v1', never in the code
+        function ptsGet(id) { try { const o = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}; return o[id] || { p: 0, e: '' }; } catch (e) { return { p: 0, e: '' }; } }
+        function ptsDays(e) { if (!/^\d{4}-\d{2}-\d{2}$/.test(e || '')) return null; return Math.round((new Date(e + 'T00:00:00') - new Date(getTodayStr() + 'T00:00:00')) / 864e5); }
+        function ptsFmt(e) { return new Date(e + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+        function ptsTxt(id) { const o = ptsGet(id); return 'points: ' + (Number(o.p) || 0) + (/^\d{4}-\d{2}-\d{2}$/.test(o.e || '') ? ', expires ' + o.e : ''); }
+        function ptsRight(id) {
+            const o = ptsGet(id), n = ptsDays(o.e);
+            let h = '<div class="ac-v" style="color:#7c3aed;font-weight:900">' + (Number(o.p) || 0).toLocaleString('en-SG') + '<small style="display:inline;margin-left:3px;color:#64748b;font-weight:800">pts</small>';
+            if (n !== null) { const col = n <= 7 ? '#be123c' : n <= 30 ? '#b45309' : '#047857'; h += '<small style="display:block;margin-top:2px;font-weight:800;color:' + col + '">' + (n < 0 ? 'Expired ' : 'Expires ') + ptsFmt(o.e) + '</small>'; }
+            return h + '</div>';
+        }
+        function ptsEdit(id) {
+            closeAccModal();
+            const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
+            const o = ptsGet(id), lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
+            const w = document.createElement('div'); w.id = 'accModal';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + '<label style="' + lbl + '">Points</label><input id="ptsP" type="number" inputmode="numeric" step="1" min="0" style="' + inp + '" value="' + (Number(o.p) || 0) + '">'
+                + '<label style="' + lbl + '">Expiry date</label><input id="ptsE" type="date" style="' + inp + '" value="' + accEsc(o.e || '') + '">'
+                + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
+            document.body.appendChild(w);
+            w.querySelector('#acX').onclick = closeAccModal;
+            w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
+            w.querySelector('#acSave').onclick = () => {
+                const p = Math.max(0, Math.round(parseFloat(w.querySelector('#ptsP').value) || 0)), e = w.querySelector('#ptsE').value || '';
+                let all = {}; try { all = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}; } catch (x) { }
+                all[id] = { p: p, e: e }; try { localStorage.setItem('loy_pts_v1', JSON.stringify(all)); } catch (x) { }
+                closeAccModal(); renderAccounts(); showToast('Updated ' + a.name);
+            };
+        }
+
         // Tap an account to edit its balance. Saved in the private synced key 'acc_bal_v1' (never in the code).
         function accEditBal(id) {
             closeAccModal();
             const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
+            if (a.pts) { ptsEdit(id); return; }
             const g = d.groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt', delta = accDelta(id);
             const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
             let bl = null, inst = null;
@@ -3901,14 +3939,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 });
                 h += '</div>';
             } else if (showG) {
-                const rows = d.accounts.filter(a => a.g === showG.id);
+                const rows = d.accounts.filter(a => a.g === showG.id && !a.pts);
                 if (rows.length > 1 || pendG) h += '<div class="lgp-pills acc" style="background:none;border:0;padding:10px 2px 2px">' + rows.map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>').join('') + '</div>';
             }
             w.innerHTML = h;
             const post = () => { sel._pend = null; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); if (sel._onpick) sel._onpick(); };
             w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
-                const gid = b.getAttribute('data-g'), rows = d.accounts.filter(a => a.g === gid);
+                const gid = b.getAttribute('data-g'), rows = d.accounts.filter(a => a.g === gid && !a.pts);
                 if (rows.length === 1) { sel.value = rows[0].id; post(); return; }
                 sel._pend = gid; w._open = false;
                 if (g0 && g0.id !== gid) { sel.value = ''; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); } else { if (g0 && g0.id === gid) sel._pend = null; lgPicker(sel); }
@@ -3966,7 +4004,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const q = inp.value.trim().toLowerCase(), box = document.getElementById('lgIncOtherList');
                     const exact = d.accounts.find(a => a.name.toLowerCase() === q);
                     sel.value = exact ? exact.id : '';
-                    const hits = d.accounts.filter(a => !q || (a.name + ' ' + (a.last || '')).toLowerCase().includes(q)).slice(0, 8);
+                    const hits = d.accounts.filter(a => !a.pts && (!q || (a.name + ' ' + (a.last || '')).toLowerCase().includes(q))).slice(0, 8);
                     box.innerHTML = (exact && hits.length === 1) ? '' : '<div class="lgp-panel" style="max-height:220px">' + (hits.length ? hits.map(a => { const g = d.groups.find(x => x.id === a.g), c = a.color || '#64748b'; return '<button type="button" class="lgp-row" data-id="' + a.id + '"><span class="ac-dot" style="background:' + (a.color || g.bg) + '"></span><span>' + accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '') + '</span><small style="color:#64748b">' + accEsc(g.name) + '</small></button>'; }).join('') : '<p style="padding:10px 12px;font-size:12px;color:#94a3b8">No matching account</p>') + '</div>';
                     box.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); lgIncAccRender(); }; });
                 };
@@ -3988,7 +4026,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const d = accLoad(), keep = el.value;
             let h = withBlank ? '<option value="">Select account</option>' : '';
             d.groups.forEach(g => {
-                const rows = d.accounts.filter(a => a.g === g.id);
+                const rows = d.accounts.filter(a => a.g === g.id && !a.pts);
                 if (!rows.length) return;
                 h += '<optgroup label="' + accEsc(g.name) + '">' + rows.map(a => '<option value="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</option>').join('') + '</optgroup>';
             });
@@ -4885,7 +4923,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function txbAccOptions(cur, curRaw) {
             const d = accLoad(); let h = '', found = false;
             d.groups.forEach(g => {
-                const rows = d.accounts.filter(a => a.g === g.id); if (!rows.length) return;
+                const rows = d.accounts.filter(a => a.g === g.id && !a.pts); if (!rows.length) return;
                 h += '<optgroup label="' + accEsc(g.name) + '">' + rows.map(a => {
                     const lab = a.name + (a.last ? ' [' + a.last + ']' : '');
                     const sel = (cur && a.id === cur) || (!cur && curRaw && (lab === curRaw || a.name === curRaw));
@@ -8781,6 +8819,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                             + (lock ? '<span title="Used by automatic features" style="width:38px;text-align:center;font-size:15px">\u{1F512}</span>' : '<button type="button" data-act="adel" data-id="' + r.id + '" style="' + mgBtn + ';width:38px;height:38px;background:' + (r.del ? '#e2e8f0' : '#ffe4e6') + ';color:' + (r.del ? '#0f172a' : '#be123c') + ';font-size:' + (r.del ? '11px' : '18px') + '">' + (r.del ? 'Undo' : '&times;') + '</button>') + '</div>';
                     });
                     if (g.kind !== 'fx') h += '<button type="button" data-act="aadd" data-g="' + g.id + '" style="' + mgBtn + ';width:100%;padding:9px;background:#eef2ff;color:#4338ca;font-size:12.5px">+ Add account</button>';
+                    if (g.id === 'loy') h += '<button type="button" data-act="aptsadd" data-g="loy" style="' + mgBtn + ';width:100%;padding:9px;margin-top:6px;background:#f3e8ff;color:#7c3aed;font-size:12.5px">+ Add points account</button>';
                     h += '</div>';
                 });
             } else {
@@ -8805,6 +8844,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (a === 'adel') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => g.rows.forEach(r => { if (r.id === id) { if (r.isNew) g.rows = g.rows.filter(x => x !== r); else r.del = !r.del; } })); mgRender(); return; }
             if (a === 'aup' || a === 'adn') { const id = b.getAttribute('data-id'); mg.groups.forEach(g => { const i = g.rows.findIndex(r => r.id === id); if (i > -1) mgMove(g.rows, i, a === 'aup' ? -1 : 1); }); mgRender(); return; }
             if (a === 'gup' || a === 'gdn') { const i = mg.groups.findIndex(g => g.id === b.getAttribute('data-g')); mgMove(mg.groups, i, a === 'gup' ? -1 : 1); mgRender(); return; }
+            if (a === 'aptsadd') { const g = mg.groups.find(x => x.id === 'loy'); if (!g) return; g.rows.push({ id: 'new' + (++mg.seq), o: '', n: '', del: false, isNew: true, val: 0, pts: true }); mgRender(); const ins = document.querySelectorAll('#mgBody input'); const last = [...ins].reverse().find(x => (x.getAttribute('data-f') || '').indexOf('acc:new') === 0); if (last) last.focus(); return; }
             if (a === 'aadd') { const g = mg.groups.find(x => x.id === b.getAttribute('data-g')); g.rows.push({ id: 'new' + (++mg.seq), o: '', n: '', del: false, isNew: true, val: 0 }); mgRender(); const ins = document.querySelectorAll('#mgBody input'); const last = [...ins].reverse().find(x => (x.getAttribute('data-f') || '').indexOf('acc:new') === 0); if (last) last.focus(); return; }
             const list = mg[mg.tab];
             if (a === 'cadd') { list.push({ o: null, n: '', i: '', oi: '', subs: [] }); mgRender(); document.getElementById('mgBody').scrollTop = 1e6; return; }
@@ -8825,7 +8865,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             const base = ACC_DEFAULT(), order = [];
             mg.groups.forEach(g => g.rows.forEach(r => {
                 const name = String(r.n || '').trim();
-                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; cfg.added.push(x); order.push(id); nAdd++; return; }
+                if (r.isNew) { if (!name) return; const id = 'a' + (++cfg.seq), x = { id, g: g.id, name }; if (g.kind === 'debt') x.neg = 1; if (r.pts) x.pts = 1; cfg.added.push(x); order.push(id); nAdd++; return; }
                 if (!r.del) order.push(r.id);
                 if (r.del) { del[r.id] = r.o; cfg.added = cfg.added.filter(x => x.id !== r.id); delete cfg.names[r.id]; nDel++; return; }
                 if (!name || name === r.o) return;
@@ -13101,7 +13141,7 @@ var ANIM=[
         out.push('TODAY ' + T + ', Singapore, amounts in S$.');
         try { var t = accTotals(); out.push('NET WORTH ' + n2(t.net) + '; spendable cash and current accounts ' + n2(t.spend) + '; credit card balances ' + n2(t.bills) + ' (negative means owed); owed to me ' + n2(t.owed) + '; investments and savings ' + n2(t.inv)); } catch (e) { }
         out.push('\nACCOUNTS (group | name | balance; a negative card balance is what is owed):');
-        D.accounts.forEach(function (a) { try { out.push((gn[a.g] || a.g) + ' | ' + a.name + ' | ' + n2(accValue(a)) + (a.cur ? ' (' + a.amt + ' in foreign currency at rate ' + a.rate + ')' : '')); } catch (e) { } });
+        D.accounts.forEach(function (a) { try { out.push((gn[a.g] || a.g) + ' | ' + a.name + ' | ' + (a.pts ? ptsTxt(a.id) : n2(accValue(a))) + (a.cur ? ' (' + a.amt + ' in foreign currency at rate ' + a.rate + ')' : '')); } catch (e) { } });
         var bj = J('acc_bill_v1', {}), bl = Object.keys(bj).filter(function (k) { return bj[k] && bj[k][0] > 0; }).map(function (k) { return (an[k] || k) + ' bill ' + n2(bj[k][0]) + ' due ' + bj[k][1]; });
         if (bl.length) out.push('\nCARD BILLS: ' + bl.join('; '));
         var ins = J('acc_inst_v1', {}), il = Object.keys(ins).map(function (k) { return (an[k] || k) + ' monthly ' + n2(ins[k].amt) + ' paid from ' + (an[ins[k].to] || ins[k].to); });
