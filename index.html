@@ -4951,9 +4951,31 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             });
             return keys;
         }
+        // search, type filter and "show more days" for the Transactions list
+        let txbQ = '', txbF = 'all', txbLim = 7, txbLimMk = '';
+        function txbMore() { txbLim += 7; renderLedger(); }
+        function txbPass(it) {
+            if (txbF !== 'all' && it.ty !== txbF) return false;
+            const q = txbQ.trim().toLowerCase(); if (!q) return true;
+            const hay = [it.cat, it.raw, it.acc, it.to, it.note, (+it.amt || 0).toFixed(2), String(it.t).slice(0, 10)].join(' ').toLowerCase();
+            return q.split(/\s+/).every(w => hay.indexOf(w) >= 0);
+        }
+        function txbBar(box) {
+            let bar = document.getElementById('txSearchBar');
+            if (!bar) {
+                bar = document.createElement('div'); bar.id = 'txSearchBar'; bar.style.cssText = 'margin:10px 0 8px';
+                bar.innerHTML = '<input id="txSearchIn" type="search" placeholder="Search transactions" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;background:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-size:14px;color:#0f172a;outline:none">'
+                    + '<div id="txChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + [['all', 'All'], ['e', 'Expenses'], ['i', 'Income'], ['t', 'Transfers']].map(c => '<button type="button" data-tf="' + c[0] + '" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' + c[1] + '</button>').join('') + '</div>';
+                box.parentNode.insertBefore(bar, box);
+                let tm = null; const inp = bar.querySelector('#txSearchIn');
+                inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { txbQ = inp.value; txbLim = 7; renderLedger(); }, 120); });
+                bar.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; txbF = b.getAttribute('data-tf'); txbLim = 7; renderLedger(); });
+            }
+            bar.querySelectorAll('[data-tf]').forEach(b => { const on = b.getAttribute('data-tf') === txbF; b.style.background = on ? '#4f46e5' : '#fff'; b.style.color = on ? '#fff' : '#0f172a'; b.style.borderColor = on ? '#4f46e5' : '#e2e8f0'; });
+        }
         function renderLedger() {
             const box = document.getElementById('ledgerList'); if (!box) return;
-            txbStyle(); txbInit(); txbOpenRow = null;
+            txbStyle(); txbInit(); txbOpenRow = null; txbBar(box);
             // only the month and year chosen in the month navigator
             const mk = getMonthKey(currentDate), days = {};
             const allItems = txbItems(), sgPend = sgPendingKeys(allItems);
@@ -4975,13 +4997,18 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 sm.innerHTML += '<div role="button" onclick="txbYtdOpen()" style="cursor:pointer;grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year-to-date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px" data-cu="' + ytd + '" data-cuk="led:ytd" data-cuf="s">' + m$(ytd) + '</div></div>';
             }
             txbMonthItems = monthItems;
+            if (txbLimMk !== mk) { txbLimMk = mk; txbLim = 7; }
+            const srchOn = !!txbQ.trim(), filtOn = srchOn || txbF !== 'all', listBase = srchOn ? allItems : monthItems;
             const dayAll = {};
-            monthItems.forEach(it => { if (it.hid) return; (dayAll[it.t.slice(0, 10)] = dayAll[it.t.slice(0, 10)] || []).push(it); if (txbPickTy && it.t.slice(0, 10) === txbPickDay && it.ty !== txbPickTy) return; (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
+            listBase.forEach(it => { if (it.hid) return; (dayAll[it.t.slice(0, 10)] = dayAll[it.t.slice(0, 10)] || []).push(it); if (!txbPass(it)) return; if (txbPickTy && it.t.slice(0, 10) === txbPickDay && it.ty !== txbPickTy) return; (days[it.t.slice(0, 10)] = days[it.t.slice(0, 10)] || []).push(it); });
             const keys = Object.keys(days).sort().reverse();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' };
-            if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">No transactions</p>' + '' + '<p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
+            if (!Object.keys(days).length) { box.innerHTML = '<div class="txb-day" style="padding:26px 16px;text-align:center"><p style="font-size:14px;font-weight:800;color:#0f172a">' + (filtOn ? 'Nothing matches' : 'No transactions') + '</p>' + '' + '<p style="font-size:12px;color:#64748b;margin-top:3px;font-weight:600">' + accEsc(new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</p></div>'; return; }
             const money = n => '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            box.innerHTML = keys.map(k => {
+            const nMatch = filtOn ? keys.reduce((n, k) => n + days[k].length, 0) : 0, shownKeys = keys.slice(0, txbLim);
+            const cnt = filtOn ? '<div style="font-size:12px;font-weight:800;color:#64748b;margin:2px 2px 8px">' + nMatch + ' transaction' + (nMatch === 1 ? '' : 's') + (srchOn ? ' across all months' : '') + '</div>' : '';
+            const more = keys.length > txbLim ? '<button type="button" onclick="txbMore()" style="display:block;width:100%;border:1px dashed #cbd5e1;background:none;color:#4f46e5;border-radius:14px;padding:11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-top:4px">Show ' + Math.min(7, keys.length - txbLim) + ' more days (' + (keys.length - txbLim) + ' left)</button>' : '';
+            box.innerHTML = cnt + shownKeys.map(k => {
                 const p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
                 const wd = d.toLocaleDateString('en-GB', { weekday: 'long' }), full = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
                 const sorted = days[k].sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0), ord = [], done = {};
@@ -4994,7 +5021,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     rows += rowsH.slice(q, e2).join('<div class="txb-chn"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div>'); q = e2;
                 }
                 return '<div class="txb-day"><div class="txb-head"><div class="txb-tile"><small>' + wd.slice(0, 3).toUpperCase() + '</small><b>' + d.getDate() + '</b></div><div class="dt"><b class="d">' + wd + '</b><span class="f">' + full + '</span></div>' + txbSumHtml(dayAll[k], k) + '</div>' + rows + '</div>';
-            }).join('');
+            }).join('') + more;
         }
 
         // ----- Board interactions: press and hold to edit, swipe left to delete -----
