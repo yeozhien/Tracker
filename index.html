@@ -4965,13 +4965,20 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let bar = document.getElementById('txSearchBar');
             if (!bar) {
                 bar = document.createElement('div'); bar.id = 'txSearchBar'; bar.style.cssText = 'margin:10px 0 8px';
-                bar.innerHTML = '<input id="txSearchIn" type="search" placeholder="Search transactions" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;background:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-size:14px;color:#0f172a;outline:none">'
-                    + '<div id="txChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + [['all', 'All'], ['e', 'Expenses'], ['i', 'Income'], ['t', 'Transfers']].map(c => '<button type="button" data-tf="' + c[0] + '" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' + c[1] + '</button>').join('') + '</div>';
+                bar.innerHTML = '<div id="txChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + [['all', 'All'], ['e', 'Expenses'], ['i', 'Income'], ['t', 'Transfers']].map(c => '<button type="button" data-tf="' + c[0] + '" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' + c[1] + '</button>').join('')
+                    + '<button type="button" id="txSearchBtn" aria-label="Search" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button></div>'
+                    + '<input id="txSearchIn" type="search" placeholder="Search transactions" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #e2e8f0;background:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-size:14px;color:#0f172a;outline:none">';
                 box.parentNode.insertBefore(bar, box);
                 let tm = null; const inp = bar.querySelector('#txSearchIn');
                 inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { txbQ = inp.value; txbLim = 7; renderLedger(); }, 120); });
-                bar.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; txbF = b.getAttribute('data-tf'); txbLim = 7; renderLedger(); });
+                bar.addEventListener('click', e => {
+                    if (e.target.closest('#txSearchBtn')) { const open = inp.style.display === 'none'; inp.style.display = open ? 'block' : 'none'; if (open) inp.focus(); else if (txbQ) { inp.value = ''; txbQ = ''; txbLim = 7; renderLedger(); } txbBarPaint(bar); return; }
+                    const b = e.target.closest('[data-tf]'); if (!b) return; txbF = b.getAttribute('data-tf'); txbLim = 7; renderLedger(); });
             }
+            txbBarPaint(bar);
+        }
+        function txbBarPaint(bar) {
+            const sb = bar.querySelector('#txSearchBtn'), sOn = !!txbQ || bar.querySelector('#txSearchIn').style.display !== 'none'; if (sb) { sb.style.background = sOn ? '#4f46e5' : '#fff'; sb.style.color = sOn ? '#fff' : '#0f172a'; sb.style.borderColor = sOn ? '#4f46e5' : '#e2e8f0'; }
             bar.querySelectorAll('[data-tf]').forEach(b => { const on = b.getAttribute('data-tf') === txbF; b.style.background = on ? '#4f46e5' : '#fff'; b.style.color = on ? '#fff' : '#0f172a'; b.style.borderColor = on ? '#4f46e5' : '#e2e8f0'; });
         }
         function renderLedger() {
