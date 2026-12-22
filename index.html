@@ -3321,7 +3321,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     try {
                         const tgt = document.querySelector('[data-aid="a41"]'); if (!tgt) { finish(); return; }
                         const r0 = tgt.getBoundingClientRect();
-                        if (false) window.scrollTo({ top: window.pageYOffset + r0.top - innerHeight / 2 + r0.height / 2, behavior: 'instant' });
+                        if ((r0.top < 90 || r0.bottom > innerHeight - 90) && !((window._usrScroll || 0) > performance.now() - 1500)) window.scrollTo({ top: window.pageYOffset + r0.top - innerHeight / 2 + r0.height / 2, behavior: 'instant' });
                         const tr = tgt.getBoundingClientRect(), ex = tr.left + tr.width - 70, ey = tr.top + tr.height / 2;
                         const dx = ex - (sx + w / 2), dy = ey - (sy + h / 2);
                         el.style.boxShadow = '0 0 34px 8px rgba(251,191,36,.9),0 14px 28px rgba(124,45,18,.4)';
@@ -3895,7 +3895,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // scrolls the page (or whichever box scrolls) so the account sits in the middle of the screen, then calls done
         if (!window._usrScrollOn) { window._usrScrollOn = 1; ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { window._usrScroll = performance.now(); }, { passive: true, capture: true })); }
         function accScrollTo(el, done) {
-            setTimeout(done, 120); return; // animations play in place, the screen is never moved for them
             setTimeout(() => {
                 try {
                     let sc = el.parentElement;
@@ -13028,7 +13027,7 @@ var ANIM=[
         var vr = view.getBoundingClientRect(), a1 = rf.getBoundingClientRect(), a2 = rt.getBoundingClientRect();
         var y1 = a1.top - vr.top + a1.height / 2, y2 = a2.top - vr.top + a2.height / 2, down = y2 >= y1;
         var N = 8, STEP = 230, D = Math.max(950, Math.min(2000, Math.abs(y2 - y1) * 1.6)), sc = scroller(view), vw = view.clientWidth, lead = null, tg2 = null, landed = 0, alive = true;
-        var meChase = false;
+        var meChase = !window._tfChaser; if (meChase) window._tfChaser = 1;
         var chT0 = performance.now(), chX = null, chase = function () { if (!alive) return; var cy0 = sc ? sc.scrollTop : window.pageYOffset; if (chX === null) chX = cy0; else if (Math.abs(cy0 - chX) > 3) window._usrScroll = performance.now(); if (lead && meChase && !((window._usrScroll || 0) > chT0)) { var r = lead.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .15; else window.scrollBy(0, dy * .15); chX = sc ? sc.scrollTop : window.pageYOffset; } } requestAnimationFrame(chase); };
         requestAnimationFrame(chase);
         var bill = function (i) {
