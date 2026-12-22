@@ -10956,7 +10956,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     function items() {
         var o = bills().map(function (b) { return { t: b.t, ico: '\uD83D\uDCB3', urgent: true }; });
         vouchers().forEach(function (v) { o.push({ t: v.t, ico: '\uD83C\uDF9F\uFE0F', urgent: v.urgent }); });
-        load().forEach(function (r) { if (r && r.t) { var dn = remN(r.t); o.push({ t: r.t, ico: '\uD83D\uDD14', urgent: dn != null && dn <= 7, green: dn == null || dn > 30 }); } });
+        load().forEach(function (r) { if (r && r.t) { var dn = remN(r.t); if (dn != null && dn > 30) return; o.push({ t: r.t, ico: '\uD83D\uDD14', urgent: dn != null && dn <= 7, green: dn == null }); } });
         return o;
     }
     function css() {
@@ -11057,8 +11057,20 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         w.addEventListener('click', function (e) { if (e.target === w || e.target.hasAttribute('data-x')) remClose(); });
         document.getElementById('remSave').addEventListener('click', function () {
             var pend = document.getElementById('remNew'); if (pend && pend.value.trim()) work.push({ id: Date.now() + '', t: pend.value.trim() });
-            save(work.filter(function (r) { return r.t && r.t.trim(); }).map(function (r) { return { id: r.id, t: r.t.trim() }; }));
+            var prev = load(), pm = {}; prev.forEach(function (r) { if (r) pm[r.id] = r.t; });
+            var nx = work.filter(function (r) { return r.t && r.t.trim(); }).map(function (r) { return { id: r.id, t: r.t.trim() }; });
+            save(nx);
             remClose(); idx = 0; draw();
+            // play the corkboard animation for the reminder just added (or edited)
+            try {
+                var added = nx.filter(function (r) { return !(r.id in pm); }), edited = nx.filter(function (r) { return (r.id in pm) && pm[r.id] !== r.t; });
+                var pick = added.length ? { t: added[added.length - 1].t } : edited.length ? { t: edited[0].t, old: pm[edited[0].id] } : null;
+                if (pick && typeof window.__sfAnim === 'function') {
+                    var ms = /\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b/g, mm, lm = null; while ((mm = ms.exec(pick.t))) lm = mm;
+                    var di = lm ? lm[3] + '-' + ('0' + (('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(lm[2]) / 3) + 1)).slice(-2) + '-' + ('0' + lm[1]).slice(-2) : '';
+                    setTimeout(function () { window.__sfAnim(pick.t, { date: di, old: pick.old }); }, 250);
+                }
+            } catch (e) { }
         });
         render();
     };
