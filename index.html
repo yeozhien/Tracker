@@ -3893,7 +3893,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             } catch (e) { console.error(e); }
         }
         // scrolls the page (or whichever box scrolls) so the account sits in the middle of the screen, then calls done
-        if (!window._usrScrollOn) { window._usrScrollOn = 1; ['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { window._usrScroll = performance.now(); }, { passive: true, capture: true })); }
+        if (!window._usrScrollOn) { window._usrScrollOn = 1; ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { window._usrScroll = performance.now(); }, { passive: true, capture: true })); }
         function accScrollTo(el, done) {
             setTimeout(() => {
                 try {
@@ -13057,8 +13057,8 @@ var ANIM=[
     var ob = window.lgBackToTx;
     if (typeof ob === 'function') window.lgBackToTx = function () {
         if (!(timer || playing || queue.length)) return ob.apply(this, arguments);
-        var args = arguments;
-        (function chk() { if (timer || playing || queue.length) { setTimeout(chk, 200); return; } setTimeout(function () { ob.apply(null, args); }, 3000); })();
+        var args = arguments, t00 = performance.now();
+        (function chk() { if (timer || playing || queue.length) { setTimeout(chk, 200); return; } setTimeout(function () { if ((window._usrScroll || 0) > t00) return; ob.apply(null, args); }, 3000); })();
     };
     var orig = window.lgAdd;
     if (typeof orig === 'function') window.lgAdd = function (e) {
