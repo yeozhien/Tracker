@@ -10994,7 +10994,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'checkin_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -11035,6 +11035,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 return lab + ' ' + m(e.amount != null ? e.amount : e.amt) + (e.note ? ' \u00b7 ' + e.note : (e.category ? ' \u00b7 ' + e.category : ''));
             };
             Object.keys(step).forEach(k => {
+                if (k === 'checkin_v1') { rows.push(['Reverted', 'Check-in tick']); return; }
                 if (k === 'rem_v1' || k === 'vouchers_v1') {
                     try {
                         const flat = (raw, isV) => { let v; try { v = JSON.parse(raw || (isV ? '{}' : '[]')) || (isV ? {} : []); } catch (e) { v = isV ? {} : []; } const r = []; if (isV) ['mall', 'rest', 'loy'].forEach(q => (v[q] || []).forEach((e, i) => r.push([q + i + ':' + (e && e.n), e && e.n, e && e.d]))); else (Array.isArray(v) ? v : []).forEach((e, i) => r.push([e && e.id != null ? 'i' + e.id : 'p' + i, e && e.t, null])); return r; };
@@ -13003,9 +13004,10 @@ var ANIM=[
         var w = document.createElement('div'); w.id = 'ciView'; w.style.zIndex = '40';
         w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
         w.innerHTML = '<div class="bg-slate-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl max-h-[92dvh] overflow-y-auto"><div class="flex items-center justify-between mb-1"><h3 class="text-lg font-extrabold text-slate-900">Daily Morning Check-in</h3>'
-            + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
+            + '<div class="flex items-center gap-2"><button type="button" data-undo aria-label="Undo last action" class="ci-undo p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0 disabled:opacity-40"><i data-lucide="undo-2" class="w-5 h-5"></i></button><button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div></div>'
             + '<div id="ciList" class="space-y-2.5 mt-3"></div></div>';
         w.addEventListener('click', function (e) {
+            if (e.target.closest('[data-undo]')) { e.stopPropagation(); undoLastAction(); return; }
             if (e.target === w || e.target.closest('[data-x]')) { window.ciClose(); return; }
             var t = e.target.closest('[data-tick]'); if (t) { e.stopPropagation(); tick(t.getAttribute('data-tick')); return; }
             var r = e.target.closest('[data-card]'); if (r) openCard(r.getAttribute('data-card'));
@@ -13028,6 +13030,7 @@ var ANIM=[
                 + '<button type="button" data-tick="' + c.id + '" aria-label="Verified" aria-pressed="' + on + '" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition active:scale-95 ' + (on ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent') + '"><i data-lucide="check" class="w-5 h-5"></i></button></div>';
         }).join('');
         try { lucide.createIcons(); } catch (e) { }
+        undoBtns();
     }
     function tick(id) {
         var s = load(); if (s.ok[id]) delete s.ok[id]; else s.ok[id] = 1; save(s); drawList(); banner();
@@ -13084,8 +13087,8 @@ var ANIM=[
         var w = document.createElement('div'); w.id = 'ciCard'; w.style.zIndex = '41';
         w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
         w.innerHTML = '<div class="bg-slate-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl max-h-[92dvh] min-h-[50dvh] overflow-y-auto"><div class="flex items-center justify-between mb-3"><div class="min-w-0"><h3 id="ciCardT" class="text-lg font-extrabold text-slate-900 truncate"></h3><p id="ciCardB" class="text-sm font-extrabold text-slate-600 tabular-nums"></p></div>'
-            + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button></div><div id="ciCardL" class="space-y-2.5"></div></div>';
-        w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) window.ciCardClose(); });
+            + '<div class="flex items-center gap-2 shrink-0"><button type="button" data-undo aria-label="Undo last action" class="ci-undo p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0 disabled:opacity-40"><i data-lucide="undo-2" class="w-5 h-5"></i></button><button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button></div></div><div id="ciCardL" class="space-y-2.5"></div></div>';
+        w.addEventListener('click', function (e) { if (e.target.closest('[data-undo]')) { e.stopPropagation(); undoLastAction(); return; } if (e.target === w || e.target.closest('[data-x]')) window.ciCardClose(); });
         document.body.appendChild(w); drawCard();
     }
     window.ciCardClose = function () { var c = $('ciCard'); if (c) c.remove(); curCard = null; drawList(); };
@@ -13096,10 +13099,14 @@ var ANIM=[
         L.innerHTML = p.length ? (typeof trkGroup === 'function' ? trkGroup(p, rf) : p.map(rf).join('')) : '<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center"><p class="text-sm font-bold text-slate-700">No pending transactions</p></div>';
         try { lucide.createIcons(); } catch (e) { }
         try { bindLogGestures(); } catch (e) { }
+        undoBtns();
     }
     // keep the open pages current when a transaction is confirmed, edited or deleted
     var oRender = window.renderApp;
     if (typeof oRender === 'function') window.renderApp = renderApp = function () { var r = oRender.apply(this, arguments); try { if ($('ciCard')) drawCard(); if ($('ciList')) drawList(); banner(); } catch (e) { } return r; };
+    function undoBtns() { var on = typeof undoStack !== 'undefined' && undoStack.length > 0; document.querySelectorAll('.ci-undo').forEach(function (b) { b.disabled = !on; }); }
+    var oUb = window.updateUndoBtn;
+    if (typeof oUb === 'function') window.updateUndoBtn = updateUndoBtn = function () { var r = oUb.apply(this, arguments); try { undoBtns(); } catch (e) { } return r; };
     window.ciRefresh = banner;
     document.addEventListener('visibilitychange', function () { if (!document.hidden) banner(); });
     setInterval(banner, 60000);
