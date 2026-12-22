@@ -10647,7 +10647,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -10688,6 +10688,16 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 return lab + ' ' + m(e.amount != null ? e.amount : e.amt) + (e.note ? ' \u00b7 ' + e.note : (e.category ? ' \u00b7 ' + e.category : ''));
             };
             Object.keys(step).forEach(k => {
+                if (k === 'rem_v1' || k === 'vouchers_v1') {
+                    try {
+                        const flat = (raw, isV) => { let v; try { v = JSON.parse(raw || (isV ? '{}' : '[]')) || (isV ? {} : []); } catch (e) { v = isV ? {} : []; } const r = []; if (isV) ['mall', 'rest', 'loy'].forEach(q => (v[q] || []).forEach((e, i) => r.push([q + i + ':' + (e && e.n), e && e.n, e && e.d]))); else (Array.isArray(v) ? v : []).forEach((e, i) => r.push([e && e.id != null ? 'i' + e.id : 'p' + i, e && e.t, null])); return r; };
+                        const isV = k === 'vouchers_v1', o = flat(step[k], isV), c = flat(localStorage.getItem(k), isV), om = {}, cm = {}, cut = t => String(t || '').replace(/\n/g, ' ').slice(0, 60);
+                        o.forEach(e => om[e[0]] = e); c.forEach(e => cm[e[0]] = e);
+                        c.forEach(e => { const q = om[e[0]]; if (!q) rows.push(['Removed', (isV ? 'Voucher ' : 'Reminder ') + cut(e[1])]); else if (q[1] !== e[1] || q[2] !== e[2]) rows.push(['Reverted', isV ? cut(e[1]) + ' expiry back to ' + (q[2] || 'none') : 'Reminder edit: ' + cut(e[1])]); });
+                        o.forEach(e => { if (!cm[e[0]]) rows.push(['Restored', (isV ? 'Voucher ' : 'Reminder ') + cut(e[1])]); });
+                    } catch (e) { }
+                    return;
+                }
                 let o, c; try { o = step[k] == null ? [] : JSON.parse(step[k]); c = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return; }
                 if (!Array.isArray(o) || !Array.isArray(c)) return;
                 const key = e => (e && typeof e === 'object' && e.id != null) ? 'i' + e.id : 'j' + JSON.stringify(e);
@@ -10722,6 +10732,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             milesEntries = loadMilesEntries();
             manualOverrides = loadManualOverrides();
             ledger = null; ledgerMap = null; accData = null; try { catLoad(); } catch (e) { }
+            try { if (document.getElementById('vchView')) vchRender(); } catch (e) { }
             renderApp();
             try { renderAccounts(); renderLedger(); } catch (e) { }
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -10772,7 +10783,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', sfView: 'sfClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -12754,17 +12765,375 @@ var ANIM=[
     };
 })();
 </script>
+<style>#sfBtn{position:relative}#sfView .spl{grid-column:2;display:flex;flex-direction:column;gap:8px}#sfView .spl .r2{grid-column:auto}#sfView{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}#sfView .sfp{width:min(100%,520px);max-height:92vh;overflow-y:auto;background:#f1f5f9;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));color:#0f172a;font-family:inherit}#sfView h3{margin:0;font-size:17px;font-weight:800}#sfView .sub{color:#64748b;font-size:12px;margin:2px 0 12px}#sfView .x{position:absolute;right:14px;top:12px;border:0;background:#e2e8f0;border-radius:999px;width:30px;height:30px;font-size:16px;font-weight:800;color:#475569}#sfView textarea{width:100%;min-height:92px;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:#0f172a;line-height:1.45;resize:vertical}#sfView .btn{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;background:#4f46e5;color:#fff;margin-top:10px}#sfView .btn.sec{background:#fff;color:#0f172a;border:1px solid #e2e8f0}#sfView .btn:disabled{opacity:.45}#sfView .hd{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;font-size:13px;font-weight:800}#sfView .hd span{color:#64748b;font-weight:600;font-size:12px}#sfView .it{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:11px;margin-bottom:8px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}#sfView .it.off{opacity:.45}#sfView .it input[type=checkbox]{width:18px;height:18px;accent-color:#4f46e5}#sfView .tp{display:flex;gap:8px;align-items:center;min-width:0}#sfView select,#sfView input[type=text],#sfView input[type=date],#sfView input[type=number]{font:inherit;font-size:13px;border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px;background:#f8fafc;color:#0f172a;min-width:0}#sfView select.ty{font-weight:800;border:0;border-radius:999px;padding:5px 9px;font-size:11.5px}#sfView .ty.voucher,#sfView .ty.income{background:#ecfdf5;color:#059669}#sfView .ty.bill,#sfView .ty.expense{background:#fff1f2;color:#e11d48}#sfView .ty.reminder{background:#fffbeb;color:#b45309}#sfView .ty.transfer{background:#eef2ff;color:#4f46e5}#sfView .nm{flex:1}#sfView .r2{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sfView .r2 label{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;font-weight:700}#sfView .am{width:86px}#sfView .dt{width:140px}#sfView .fl{grid-column:2;font-size:11.5px;color:#d97706;font-weight:700}#sfView .sr{grid-column:2;font-size:11px;color:#64748b}#sfView .sr mark{background:#eef2ff;color:#4f46e5;border-radius:4px;padding:0 3px}#sfView .lg{grid-column:2;display:flex;gap:7px;align-items:flex-start;font-size:12px;background:#eef2ff;border-radius:10px;padding:8px 10px}#sfView .lg small{display:block;color:#64748b;font-size:11px;margin-top:2px}#sfView .note{font-size:11.5px;color:#64748b;margin:8px 2px 0}#sfView .ai{background:#fff;border:1px solid #c7d2fe;border-radius:12px;padding:10px;margin-top:10px;font-size:12.5px}html.dm #sfView .sfp{background:#0b1220;color:#e8edf5}html.dm #sfView .it,html.dm #sfView textarea,html.dm #sfView .ai{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView select,html.dm #sfView input[type=text],html.dm #sfView input[type=date],html.dm #sfView input[type=number]{background:#0b1220;color:#e8edf5;border-color:#243049}html.dm #sfView .btn.sec{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView .x{background:#243049;color:#e8edf5}</style>
 <script>
-// Miles log toast: after the miles form saves, show what was logged, converted or redeemed
 (function () {
-    var o1 = window.openAddMilesModal, o2 = window.closeAddMilesModal;
-    if (typeof o1 !== 'function' || typeof o2 !== 'function') return;
-    window.openAddMilesModal = function () { try { window._mlN = milesEntries.length; } catch (e) { } return o1.apply(this, arguments); };
-    window.closeAddMilesModal = function () {
-        var r = o2.apply(this, arguments);
+    'use strict';
+    var TODAY, MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'], DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    var MRX = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+    function now0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    function eom(y, m) { return new Date(y, m + 1, 0); }
+    function monIdx(s) { s = s.toLowerCase(); var i = FULL.indexOf(s); if (i < 0) i = MON.indexOf(s.slice(0, 3)); return i; }
+    function future(y, m, d, hy) { var dt = new Date(y, m, d); if (!hy && dt < TODAY) dt = new Date(y + 1, m, d); return dt; }
+    function findDate(s) {
+        var m;
+        if ((m = s.match(/(?:every|each)\s+month\s+(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?/i) || s.match(/(?:every|each)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of\s+(?:the\s+|every\s+|each\s+)?month)?/i) || s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?:every|each)\s+month/i) || s.match(/monthly\s+(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?/i) || s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+monthly/i))) {
+            var d = +m[1]; if (d >= 1 && d <= 31) { var y = TODAY.getFullYear(), mo = TODAY.getMonth(), dt = new Date(y, mo, Math.min(d, eom(y, mo).getDate())); if (dt < TODAY) dt = new Date(y, mo + 1, Math.min(d, eom(y, mo + 1).getDate())); return { date: dt, repeat: 'monthly', match: m[0] }; }
+        }
+        if ((m = s.match(/(?:every|each)\s+(?:month|mth)\b|monthly/i))) return { date: null, repeat: 'monthly', match: m[0] };
+        if ((m = s.match(new RegExp('(?:end|last day)(?:\\s+of)?\\s+' + MRX + '(?:\\s+(\\d{4}))?', 'i')))) { var mi = monIdx(m[1]); var yy = m[2] ? +m[2] : (eom(TODAY.getFullYear(), mi) < TODAY ? TODAY.getFullYear() + 1 : TODAY.getFullYear()); return { date: eom(yy, mi), match: m[0] }; }
+        if ((m = s.match(new RegExp('(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MRX + '(?:,?\\s+(\\d{4}))?', 'i')))) { return { date: future(m[3] ? +m[3] : TODAY.getFullYear(), monIdx(m[2]), +m[1], !!m[3]), match: m[0] }; }
+        if ((m = s.match(new RegExp(MRX + '\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b', 'i')))) { return { date: future(m[3] ? +m[3] : TODAY.getFullYear(), monIdx(m[1]), +m[2], !!m[3]), match: m[0] }; }
+        if ((m = s.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/))) { var y2 = m[3] ? +m[3] : TODAY.getFullYear(); if (y2 < 100) y2 += 2000; return { date: future(y2, +m[2] - 1, +m[1], !!m[3]), match: m[0] }; }
+        if ((m = s.match(/\btomorrow\b/i))) return { date: addDays(TODAY, 1), match: m[0] };
+        if ((m = s.match(/\btoday\b|\btonight\b/i))) return { date: new Date(TODAY), match: m[0] };
+        if ((m = s.match(/\bin\s+(\d+|a|an|one|two|three|four)\s+(day|week|month)s?\b/i))) { var w = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 }; var n = isNaN(+m[1]) ? w[m[1].toLowerCase()] : +m[1], u = m[2].toLowerCase(); var dt2 = u === 'day' ? addDays(TODAY, n) : u === 'week' ? addDays(TODAY, 7 * n) : new Date(TODAY.getFullYear(), TODAY.getMonth() + n, TODAY.getDate()); return { date: dt2, match: m[0] }; }
+        if ((m = s.match(/\bnext\s+week\b/i))) return { date: addDays(TODAY, 7), match: m[0] };
+        if ((m = s.match(/\bnext\s+month\b/i))) return { date: new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()), match: m[0] };
+        if ((m = s.match(/\b(?:(next|this|on)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|wed|thu|fri|sat)\b/i))) { var k = m[2].toLowerCase(), di = DOW.findIndex(function (d) { return d.indexOf(k.slice(0, 3)) === 0; }); var diff = (di - TODAY.getDay() + 7) % 7; if (diff === 0) diff = 7; return { date: addDays(TODAY, diff), match: m[0] }; }
+        if ((m = s.match(new RegExp('\\b(?:in|during|by|before)\\s+' + MRX + '\\b', 'i')))) { var mj = monIdx(m[1]); var y3 = eom(TODAY.getFullYear(), mj) < TODAY ? TODAY.getFullYear() + 1 : TODAY.getFullYear(); return { date: eom(y3, mj), match: m[0] }; }
+        return { date: null, match: '' };
+    }
+    function findPast(t) {
+        var m;
+        if ((m = t.match(/\byesterday\b/i))) return { date: addDays(TODAY, -1), match: m[0] };
+        if ((m = t.match(/\b(\d+)\s+days?\s+ago\b/i))) return { date: addDays(TODAY, -m[1]), match: m[0] };
+        if ((m = t.match(/\blast\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|wed|thu|fri|sat)\b/i))) { var di = DOW.findIndex(function (d) { return d.indexOf(m[1].toLowerCase().slice(0, 3)) === 0; }); var diff = (TODAY.getDay() - di + 7) % 7; if (diff === 0) diff = 7; return { date: addDays(TODAY, -diff), match: m[0] }; }
+        if ((m = t.match(/\blast\s+week\b/i))) return { date: addDays(TODAY, -7), match: m[0] };
+        if ((m = t.match(/\b(?:on\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))) { var d2 = DOW.indexOf(m[1].toLowerCase()), df = (TODAY.getDay() - d2 + 7) % 7; return { date: addDays(TODAY, -df), match: m[0] }; }
+        var d = findDate(t);
+        if (d.date && !d.repeat) { var dt = d.date; if (dt > TODAY && !/\b(next|in\s+\d|tomorrow)\b/i.test(d.match) && !/\d{4}/.test(d.match)) dt = new Date(dt.getFullYear() - 1, dt.getMonth(), dt.getDate()); return { date: dt, match: d.match }; }
+        if ((m = t.match(/\btoday\b|\btonight\b|\bjust now\b/i))) return { date: new Date(TODAY), match: m[0] };
+        return { date: new Date(TODAY), match: '', dflt: true };
+    }
+    function findAmt(t) { var m = t.match(/\$\s?(\d+(?:[.,]\d{1,2})?)/) || t.match(/\b(\d+(?:\.\d{1,2})?)\s*(?:dollars?|sgd|bucks)\b/i) || t.match(/\bsgd\s?(\d+(?:\.\d{1,2})?)/i); return m ? { amt: +String(m[1]).replace(',', '.'), match: m[0] } : { amt: null, match: '' }; }
+    /* accounts, from the app itself */
+    var USE = ['a1', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11', 'a12', 'a19', 'a20', 'a21', 'a22'];
+    var EXTRA = { a1: ['cash'], a3: ['dbs multiplier', 'dbs', 'multiplier'], a4: ['maybank savings', 'msav'], a5: ['chocolate finance', 'chocolate', 'choco'], a6: ['youtrip'], a7: ['maybank family & friends', 'maybank f&f', 'family and friends', 'f&f', 'ff'], a8: ['maybank xl rewards card', 'maybank xl', 'xl card', 'xl'], a9: ['hsbc revolution', 'hsbc', 'revo'], a10: ['krisflyer uob', 'krisflyer', 'uob', 'kf'], a11: ['citi cashback+', 'citi'], a12: ['citi cashback+ instalment'], a19: ['father', 'dad', 'papa'], a20: ['mother', 'mummy', 'mum', 'mom'], a22: ['singapore pools', 'sg pools'] };
+    function accs() { var d; try { d = accLoad().accounts; } catch (e) { return []; } return USE.map(function (id) { var a = d.find(function (x) { return x.id === id; }); return a ? { id: id, name: a.name, card: !!LG_TRACKER[id] && id !== 'a5', al: EXTRA[id] || [a.name.toLowerCase()] } : null; }).filter(Boolean); }
+    function accById(id) { return accs().find(function (a) { return a.id === id; }); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function rx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function mentions(t) {
+        var out = [];
+        accs().forEach(function (a) { a.al.forEach(function (al) { var r = new RegExp('(?:^|[^a-z0-9&])(' + rx(al) + ')(?![a-z0-9&])', 'ig'), m; while ((m = r.exec(t))) { out.push({ id: a.id, idx: m.index + m[0].length - m[1].length, len: m[1].length, text: m[1] }); } }); });
+        out.sort(function (x, y) { return y.len - x.len; }); var keep = [];
+        out.forEach(function (o) { if (!keep.some(function (k) { return o.idx < k.idx + k.len && k.idx < o.idx + o.len; })) keep.push(o); });
+        keep.sort(function (x, y) { return x.idx - y.idx; });
+        keep.forEach(function (k) { var pre = t.slice(Math.max(0, k.idx - 14), k.idx), m = pre.match(/(from|to|into|on|with|using|via|in|at|paid)\s+$/i); k.prep = m ? m[1].toLowerCase() : ''; });
+        return keep;
+    }
+    var CATRX = [['Snacks', /\b(snack|coffee|kopi|bubble tea|bbt|dessert|ice cream|drink)\b/i], ['Meals', /\b(lunch|dinner|breakfast|brunch|cafe|restaurant|food|meal|supper|mcdonald'?s|kfc|starbucks|toast box|ya kun|hawker|grab ?food|foodpanda|deliveroo)\b/i], ['Transport', /\b(grab|gojek|taxi|cab|mrt|bus|simplygo|fuel|petrol|parking|erp|comfortdelgro|ride)\b/i], ['Groceries', /\b(ntuc|fairprice|cold storage|sheng siong|supermarket|groceries|grocery|giant)\b/i], ['Shopping', /\b(shopee|lazada|amazon|uniqlo|zalora|clothes|shoes|shopping|ikea|taobao)\b/i], ['Bills & Subscriptions', /\b(utilities|electricity|internet|phone bill|netflix|spotify|subscription|insurance)\b/i], ['Medical and Health Expenses', /\b(clinic|doctor|pharmacy|guardian|watsons|medicine|dental|hospital)\b/i], ['Vacation Spendings', /\b(flight|hotel|airbnb|agoda|booking|klook|trip)\b/i]];
+    function guessCat(t) { for (var i = 0; i < CATRX.length; i++) if (CATRX[i][1].test(t) && EXPENSE_CATS.some(function (o) { return o.n === CATRX[i][0]; })) return CATRX[i][0]; return ''; }
+    var INCMAP = [['Salary', /\b(salary|bonus|paycheck|payslip)\b/i], ['Allowance', /\b(allowance|ang ?bao)\b/i], ['Investment Payouts', /\b(dividend|payout|distribution)\b/i], ['Cashback/Interest', /\b(cashback|interest)\b/i], ['Claims', /\b(refund|reimburse\w*|claim)\b/i]];
+    var INCRX = /\b(salary|income|received|got paid|refund|cashback|bonus|allowance|ang ?bao|dividend|interest|reimburse\w*|commission|paid me)\b/i;
+    var FUTURE = /\b(due|expires?|expiring|expiry|valid|remind|every|each|monthly|voucher|coupon|renew|cancel)\b/i;
+    function incSrc(t) { for (var i = 0; i < INCMAP.length; i++) if (INCMAP[i][1].test(t) && INCOME_SOURCES.some(function (o) { return o.n === INCMAP[i][0]; })) return INCMAP[i][0]; return ''; }
+    function classify(t, repeat, hasCard) { var l = t.toLowerCase(); if (/voucher|coupon|e-?voucher|promo|gift card|credit note/.test(l)) return 'voucher'; if (hasCard && /\b(bill|instal?ment|statement)\b/.test(l)) return 'bill'; return 'reminder'; }
+    function cleanName(t, parts) { var n = t; parts.filter(Boolean).forEach(function (p) { n = n.replace(p, ' '); }); n = n.replace(/\b(expires?|expiring|expiry|valid(?:\s+(?:till|until))?|till|until|due|by|on|before|at|worth|of|for|remember(?:\s+to)?|remind\s+me(?:\s+to)?|need\s+to|have\s+to|i\s+have|i\s+got|got\s+a|got|a|an|the|paid|pay|spent|spend|bought|buy|transfer(?:red)?|sent|send|from|to|into|with|using|via|in|my)\b/gi, ' ').replace(/[\s,.;:\-]+/g, ' ').trim(); return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; }
+    function split(text) { return text.split(/\n|;|(?<=[a-z0-9\)])\.\s+|,\s+(?=(?:and\s+)?[A-Za-z])|\s+and\s+(?=[A-Z$])/).map(function (s) { return s.replace(/^[\s\-\u2022*\d.)]+(?=[A-Za-z$])/, '').trim(); }).filter(function (s) { return s.length > 2; }); }
+    function txn(seg, a) {
+        var ms = mentions(seg), inc = INCRX.test(seg), hasFT = /\bfrom\b/i.test(seg) && /\bto\b/i.test(seg);
+        var isBillPay = /\b(bill|instal?ment|statement)\b/i.test(seg) && ms.some(function (m) { return accById(m.id).card; });
+        var isTr = /\b(transfer|transferred|send|sent|top ?up|repay|repaid|pay ?back|paid back)\b/i.test(seg) || hasFT || isBillPay;
+        var d = findPast(seg.replace(a.match, ' ')), type = inc ? 'income' : isTr ? 'transfer' : 'expense';
+        var o = { type: type, amt: a.amt, date: iso(d.date), acc: '', to: '', cat: '', catGuess: false, src: '', log: true, mer: '', hits: [d.match, a.match].filter(Boolean) }, used = [];
+        if (type === 'transfer') {
+            var f = ms.find(function (m) { return m.prep === 'from'; }), t2 = ms.find(function (m) { return m.prep === 'to' || m.prep === 'into' || m.prep === 'paid'; });
+            if (!t2 && isBillPay) t2 = ms.find(function (m) { return accById(m.id).card && m !== f; });
+            if (!f) f = ms.find(function (m) { return m !== t2 && ['on', 'with', 'using', 'via'].indexOf(m.prep) >= 0; }) || ms.find(function (m) { return m !== t2; });
+            if (!t2) t2 = ms.find(function (m) { return m !== f; });
+            o.acc = f ? f.id : ''; o.to = t2 ? t2.id : ''; [f, t2].forEach(function (m) { if (m) used.push(m.text); });
+            if (isBillPay && o.to) o.note = 'Pay Bill';
+        } else {
+            var m1 = ms.find(function (m) { return ['on', 'with', 'using', 'via', 'into', 'in', 'at', 'to', 'from'].indexOf(m.prep) >= 0; }) || ms[0];
+            if (m1) { o.acc = m1.id; used.push(m1.text); }
+            if (type === 'expense') { o.cat = guessCat(seg); o.catGuess = !!o.cat; } else { o.src = incSrc(seg); }
+        }
+        o.parts = used.map(function (u) { var m = seg.match(new RegExp('(?:from|to|into|on|with|using|via|in|at)?\\s*' + rx(u), 'i')); return m ? m[0] : ''; });
+        return o;
+    }
+    function parse(text) {
+        TODAY = now0();
+        return split(text).map(function (seg, i) {
+            var a = findAmt(seg), ms = mentions(seg), d = findDate(a.match ? seg.replace(a.match, ' ') : seg), fut = FUTURE.test(seg);
+            var looks = a.amt != null && !fut && (ms.length > 0 || guessCat(seg) || INCRX.test(seg) || /\b(spent|bought|paid|transfer|send|sent)\b/i.test(seg));
+            if (looks) { var o = txn(seg, a), base = cleanName(seg, o.hits.concat(o.parts)); return Object.assign({ id: i, on: true, name: o.type === 'transfer' ? (o.note || base) : base, repeat: '', raw: seg }, o); }
+            var card = ms.find(function (m) { return accById(m.id).card; }), type = classify(seg, d.repeat, !!card);
+            return { id: i, on: true, type: type, name: cleanName(seg, [d.match, a.match].concat(card ? [card.text] : [])), amt: a.amt, date: d.date ? iso(d.date) : '', repeat: '', acc: card ? card.id : '', to: '', cat: '', src: '', log: true, mer: '', raw: seg, hits: [d.match, a.match].filter(Boolean) };
+        });
+    }
+    /* merchant match for full card logging */
+    function merCands(name) { var t = String(name || '').toLowerCase().trim(); if (t.length < 3) return []; var all; try { all = mccAll(); } catch (e) { return []; } var ex = all.filter(function (m) { return m.name.toLowerCase() === t; }); if (ex.length) return [ex[0].name]; return all.filter(function (m) { return m.name.toLowerCase().indexOf(t) >= 0; }).slice(0, 6).map(function (m) { return m.name; }); }
+    function merFor(x) { if (x.type !== 'expense' || !LG_TRACKER[x.acc] || x.date !== iso(now0())) return []; return merCands(x.merchant || x.name); }
+    function customMer(x) { return x.type === 'expense' && !!LG_TRACKER[x.acc] && x.date === iso(now0()) && !!x.merchant && /^\d{4}$/.test(String(x.mcc || '')); }
+    function owners() { var r = []; try { r = lgSplitAccs().map(function (a) { return { id: a.id, name: a.name }; }); } catch (e) { } if (!r.length) r = [{ id: 'a19', name: 'Father' }, { id: 'a20', name: 'Mother' }, { id: 'a21', name: 'Others' }]; return r; }
+    function mumLabel(cat) { var h = now0().getHours(); if (/^Meals/.test(cat || '')) return h < 10 ? '\u65e9\u9910' : h < 16 ? '\u5348\u9910' : '\u665a\u9910'; if (/^Snacks/.test(cat || '')) return '\u7cd5\u70b9'; if (/^Transport/.test(cat || '')) return '\u5fb7\u58eb'; if (/^Groceries/.test(cat || '')) return '\u8d85\u5e02\u8d2d\u7269'; return '\u5176\u4ed6'; }
+    function mumFor(x) { var L = ['\u65e9\u9910', '\u5348\u9910', '\u665a\u9910', '\u7cd5\u70b9', '\u5fb7\u58eb', '4D', 'TOTO', '\u8d85\u5e02\u8d2d\u7269', '\u5176\u4ed6'], l = x && String(x.label || '').replace(/^\s+|\s+$/g, ''); if (l && L.indexOf(l) >= 0) { if (l === '\u5176\u4ed6' && x.labelOther) try { momOth = x.labelOther; } catch (e) { } return l; } return mumLabel(x && x.cat); }
+    function mumTxt(x) { var l = mumFor(x); return l === '\u5176\u4ed6' && x && x.labelOther ? x.labelOther : l; }
+    function splitSum(x) { return Math.round((x.split || []).reduce(function (t, q) { return t + (+q.amt || 0); }, 0) * 100) / 100; }
+    function splitHtml(x) {
+        var sp = x.split || [], me = Math.round(((+x.amt || 0) - splitSum(x)) * 100) / 100, ow = owners();
+        return '<div class="spl">' + sp.map(function (q, i) { return '<div class="r2" data-s="' + i + '"><select data-k="spto">' + ow.map(function (o) { return '<option value="' + o.id + '"' + (o.id === q.to ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select><label>$<input type="number" step="0.01" class="am" data-k="spamt" value="' + (q.amt == null ? '' : q.amt) + '"></label><button type="button" class="btn sec" data-act="spdel" data-s="' + i + '" style="width:auto;margin:0;padding:6px 10px">\u2715</button></div>'; }).join('') + '<div class="r2"><span style="flex:1;font-size:12px;font-weight:700;color:' + (me < -0.004 ? '#dc2626' : '#475569') + '">' + (sp.length ? 'Me: ' + m2(me) : '') + '</span><button type="button" class="btn sec" data-act="spadd" style="width:auto;margin:0;padding:6px 12px">Split</button></div></div>';
+    }
+    function merHtml(x) { return '<div class="r2"><input type="text" data-k="merchant" value="' + esc(x.merchant || '') + '" placeholder="Merchant" style="flex:2"><input type="text" data-k="mcc" value="' + esc(x.mcc || '') + '" placeholder="MCC" maxlength="4" inputmode="numeric" style="flex:1"></div>'; }
+    var TYPES = [['voucher', 'Voucher'], ['bill', 'Bill'], ['reminder', 'Reminder'], ['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer'], ['miles', 'Miles'], ['simplygo', 'SimplyGo billed'], ['paybill', 'Pay card bill']];
+    function isAuto(x) { return x.type === 'simplygo' || x.type === 'paybill' || (x.type === 'voucher' && !!x.vedit) || (x.type === 'reminder' && !!x.edit); }
+    function debtAccs() { var r = []; try { var d = accLoad(); d.accounts.forEach(function (a) { var g = d.groups.find(function (q) { return q.id === a.g; }); if (g && g.kind === 'debt' && /^a(7|8|9|10|11|12)$/.test(a.id)) r.push({ id: a.id, name: a.name }); }); } catch (e) { } return r; }
+    function debtSel(v) { return '<select data-k="acc"><option value="">Card</option>' + debtAccs().map(function (a) { return '<option value="' + a.id + '"' + (a.id === v ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>'; }
+    function autoHtml(x) { var am = '<label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label>'; if (x.type === 'simplygo') return '<div class="r2"><select data-k="acc"><option value="">Card</option><option value="a13"' + (x.acc === 'a13' ? ' selected' : '') + '>Maybank F&amp;F</option><option value="a14"' + (x.acc === 'a14' ? ' selected' : '') + '>KrisFlyer UOB</option></select>' + am + '</div>'; return '<div class="r2">' + debtSel(x.acc) + am + '</div>'; }
+    function formOnly(x) { return x.type === 'miles'; }
+    function nrm(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim(); }
+    function toks(t) { return nrm(t).split(' ').filter(function (w) { return w.length > 1; }); }
+    function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) { d[i] = [i]; } for (j = 1; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+    // finds the entry an edit points at: its list number, the exact text, or the closest wording (typos allowed)
+    function nearest(list, q) {
+        var raw = String(q == null ? '' : q).trim(); if (!raw || !list.length) return -1;
+        var num = /^#?\s*(\d+)\.?$/.exec(raw); if (num) { var k = +num[1] - 1; return k >= 0 && k < list.length ? k : -1; }
+        var nq = nrm(raw), best = -1, bs = 0;
+        list.forEach(function (t, i) {
+            var nt = nrm(t), sc = 0; if (!nt) return;
+            if (nt === nq) sc = 10; else if (nt.indexOf(nq) >= 0 || nq.indexOf(nt) >= 0) sc = 5 + Math.min(nt.length, nq.length) / Math.max(nt.length, nq.length);
+            else { var a = toks(nq), b = toks(nt); if (a.length && b.length) { var hit = 0; a.forEach(function (w) { if (b.some(function (v) { return v === w || (w.length > 3 && v.length > 3 && (v.indexOf(w) === 0 || w.indexOf(v) === 0)) || (w.length > 3 && v.length > 3 && lev(v, w) <= Math.max(1, Math.floor(Math.min(v.length, w.length) / 4))); })) hit++; }); sc = hit / Math.max(a.length, Math.min(b.length, a.length + 2)); if (sc < 0.5) sc = 0; } }
+            if (sc > bs) { bs = sc; best = i; }
+        });
+        return best;
+    }
+    function catList(arr) { var r = []; arr.forEach(function (c) { r.push({ full: c.n, par: c.n }); (c.sub || []).forEach(function (q) { var sn = typeof q === 'string' ? q : q.n; r.push({ full: c.n + ' \u203A ' + sn, par: c.n, sub: sn }); }); }); return r; }
+    function catPrompt(arr) { return arr.map(function (c) { return c.sub && c.sub.length ? c.sub.map(function (q) { return c.n + ' \u203A ' + (typeof q === 'string' ? q : q.n); }).join(', ') : c.n; }).join(', '); }
+    function catOf(arr, v) {
+        var raw = String(v || '').replace(/\s*[>\u00bb]\s*/g, ' \u203A ').trim(); if (!raw) return '';
+        var L = catList(arr), n = nrm(raw), i;
+        for (i = 0; i < L.length; i++) if (nrm(L[i].full) === n) return L[i].full;
+        var par = arr.filter(function (c) { return nrm(c.n) === n; })[0]; if (par) return par.n;
+        var subs = L.filter(function (e) { return e.sub && nrm(e.sub) === n; }); if (subs.length === 1) return subs[0].full;
+        var k = nearest(L.map(function (e) { return e.full; }), raw); return k >= 0 ? L[k].full : '';
+    }
+    function remPick(rl, q) { var i = nearest(rl, q); return i >= 0 ? rl[i] : null; }
+    function vcl() { try { var o = vchLoad(), r = []; ['mall', 'rest', 'loy'].forEach(function (k) { (o[k] || []).forEach(function (v) { if (v && v.n) r.push((r.length + 1) + '. ' + v.n + (v.d ? ' (expires ' + v.d + ')' : '')); }); }); return r.slice(0, 30).join(' | '); } catch (e) { return ''; } }
+    function vfind(nm) { try { var o = vchLoad(), all = []; ['mall', 'rest', 'loy'].forEach(function (k) { (o[k] || []).forEach(function (v) { if (v && v.n) all.push({ sec: k, n: v.n }); }); }); var i = nearest(all.map(function (v) { return v.n; }), nm); return i >= 0 ? all[i] : null; } catch (e) { return null; } }
+    function remList() { try { var a = JSON.parse(localStorage.getItem('rem_v1') || '[]'); return Array.isArray(a) ? a.filter(function (r) { return r && r.t; }).map(function (r) { return String(r.t); }) : []; } catch (e) { return []; } }
+    var MK = [['earn', 'Log miles'], ['convert', 'Convert'], ['redeem', 'Redeem']];
+    function milesHtml(x) {
+        var srcs = ''; try { srcs = MILES_SOURCES.map(function (m) { return '<option value="' + m.id + '"' + (m.id === x.msrc ? ' selected' : '') + '>' + esc(m.group + ' \u00b7 ' + m.label) + '</option>'; }).join(''); } catch (e) { }
+        return '<div class="r2"><select data-k="mk">' + MK.map(function (k) { return '<option value="' + k[0] + '"' + (x.mk === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select><label><input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label></div>'
+            + (x.mk === 'earn' ? '<div class="r2"><select data-k="msrc">' + srcs + '</select></div>' : '')
+            + (x.mk === 'convert' ? '<div class="r2"><select data-k="conv"><option value="choco"' + (x.conv !== 'max' ? ' selected' : '') + '>Chocolate returns (SGD) to Max Miles</option><option value="max"' + (x.conv === 'max' ? ' selected' : '') + '>Max Miles to KrisFlyer</option></select></div>' : '')
+            + '<div class="r2"><button type="button" class="btn sec" data-act="form" style="margin:0">Open in form</button></div>';
+    }
+    function isTx(x) { return x.type === 'expense' || x.type === 'income' || x.type === 'transfer'; }
+    function problems(x) {
+        var f = [];
+        if (isTx(x)) { if (!(x.amt > 0)) f.push('Add an amount'); if (x.type === 'expense' && splitSum(x) > (+x.amt || 0) + 0.004) f.push('Shares add up to more than the total'); if (x.type === 'transfer') { if (!x.acc) f.push('Pick the account it comes from'); if (!x.to) f.push('Pick the account it goes to'); if (x.acc && x.acc === x.to) f.push('From and to are the same'); } else if (!x.acc) f.push(x.type === 'income' ? 'Pick the account it went into' : 'Pick the account used'); if (x.type === 'expense' && !x.cat) f.push('Pick a category'); if (x.type === 'income' && !x.src) f.push('Pick an income source'); }
+        else if (x.type === 'simplygo') { if (!x.acc) f.push('Pick the card'); if (!(x.amt > 0)) f.push('Add the amount billed'); }
+        else if (x.type === 'paybill') { if (!x.acc) f.push('Pick the card'); }
+        else if (x.type === 'miles') { if (!(x.amt > 0)) f.push('Add an amount'); }
+        else if (x.type === 'bill') { if (!x.acc) f.push('Pick the card'); if (!(x.amt > 0)) f.push('Add the bill amount'); if (!x.date) f.push('Pick the due date'); }
+        else { if (!x.name) f.push('Add a name'); if (!x.date) f.push('No date found, pick one'); }
+        return f;
+    }
+    /* ---------- UI ---------- */
+    var items = [], ai = null, busy = false;
+    function accSel(k, v, ph, cardOnly) { return '<select data-k="' + k + '"><option value="">' + ph + '</option>' + accs().filter(function (a) { return !cardOnly || a.card; }).map(function (a) { return '<option value="' + a.id + '"' + (a.id === v ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>'; }
+    function hi(src, hits) { var h = esc(src); hits.forEach(function (x) { var e = esc(x); if (e) h = h.replace(e, '<mark>' + e + '</mark>'); }); return h; }
+    function fmtD(s) { return s ? new Date(s + 'T00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+    function m2(n) { return '$' + Number(n).toFixed(2); }
+    function canAI() { try { var k = Object.keys(localStorage).find(function (k) { return /^sb-.*-auth-token$/.test(k); }); return !!(k && JSON.parse(localStorage.getItem(k)).access_token); } catch (e) { return false; } }
+    function spend() { try { var o = JSON.parse(localStorage.getItem('sf_spend') || '{}'); var mk = iso(now0()).slice(0, 7); return o.m === mk ? o.usd : 0; } catch (e) { return 0; } }
+    function render() {
+        var body = document.getElementById('sfBody'); if (!body) return;
+        var out = document.getElementById('sfOut');
+        if (!items.length) { out.innerHTML = ''; return; }
+        var on = items.filter(function (x) { return x.on && !formOnly(x); }).length, need = items.filter(function (x) { return x.on && problems(x).length; }).length;
+        var html = '<div class="hd">Found ' + items.length + ' item' + (items.length === 1 ? '' : 's') + '<span>' + (need ? need + ' need a detail' : 'All set') + '</span></div>';
+        html += items.map(function (x) {
+            var fl = problems(x), tx = isTx(x), cands = merFor(x), row2 = '';
+            var nl = x.type === 'income' ? 'Note' : x.type === 'transfer' ? 'Note' : x.type === 'expense' ? 'Merchant or note' : 'Name';
+            if (tx) {
+                row2 = '<div class="r2"><label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label><label>Date<input type="date" class="dt" data-k="date" value="' + x.date + '"></label></div>';
+                if (x.type === 'transfer') row2 += '<div class="r2">' + accSel('acc', x.acc, 'From') + '<span>\u2192</span>' + accSel('to', x.to, 'To') + '</div>';
+                else if (x.type === 'income') row2 += '<div class="r2">' + accSel('acc', x.acc, 'Into account') + '<select data-k="src"><option value="">Source</option>' + INCOME_SOURCES.map(function (o) { return '<option' + (o.n === x.src ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select></div>';
+                else row2 += '<div class="r2">' + accSel('acc', x.acc, 'Account') + '<select data-k="cat"><option value="">Category</option>' + (x.cat && x.cat.indexOf('\u203A') >= 0 ? '<option selected>' + esc(x.cat) + '</option>' : '') + EXPENSE_CATS.map(function (o) { return '<option' + (o.n === x.cat ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select>' + (x.catGuess && x.cat ? '<span style="font-size:11px;color:#64748b">guess</span>' : '') + '</div>';
+                if (x.type === 'expense' && LG_TRACKER[x.acc]) {
+                    if (x.date !== iso(now0())) row2 += '<div class="lg" style="background:#f8fafc"><span>Ledger only<small>The card tracker and miles use today\u2019s date</small></span></div>';
+                    else if (!cands.length && customMer(x)) row2 += '<label class="lg"><input type="checkbox" data-k="log" ' + (x.log ? 'checked' : '') + '><span>Also log in the ' + esc(accById(x.acc).name) + ' tracker and Miles log<small>New merchant: ' + esc(x.merchant) + ' (MCC ' + esc(x.mcc) + ')</small></span></label>'; else if (!cands.length) row2 += '<div class="lg" style="background:#f8fafc"><span>Ledger only<small>No merchant match for \u201c' + esc(x.name) + '\u201d. Change the name to a merchant to also log the card tracker and miles</small></span></div>';
+                    else row2 += '<label class="lg"><input type="checkbox" data-k="log" ' + (x.log ? 'checked' : '') + '><span>Also log in the ' + esc(accById(x.acc).name) + ' tracker and Miles log' + (cands.length > 1 ? '<select data-k="mer" style="margin-top:6px;display:block">' + cands.map(function (c) { return '<option' + ((x.mer || cands[0]) === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' : '<small>Merchant: ' + esc(cands[0]) + '</small>') + '</span></label>';
+                }
+                if (x.type === 'expense') row2 = merHtml(x) + row2 + splitHtml(x); row2 += '<div class="r2"><button type="button" class="btn sec" data-act="form" style="margin:0">Open in form</button></div>';
+            } else if (isAuto(x)) { row2 = autoHtml(x); } else if (x.type === 'miles') { row2 = milesHtml(x); } else if (x.type === 'bill') row2 = '<div class="r2">' + debtSel(x.acc) + '<label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label><label>Due<input type="date" class="dt" data-k="date" value="' + x.date + '"></label></div>';
+            else row2 = '<div class="r2">' + (x.type === 'voucher' ? '<label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label>' : '') + '<label>' + (x.type === 'voucher' ? 'Expires' : 'On') + '<input type="date" class="dt" data-k="date" value="' + x.date + '"></label></div>';
+            if (x.type === 'voucher' && !x.vedit) { var vk = x.vkind || vchKey(x.name); row2 += '<div class="r2"><select data-k="vkind">' + [['mall', 'Mall voucher'], ['rest', 'Restaurant voucher'], ['loy', 'Loyalty points']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === vk ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }
+            return '<div class="it' + (x.on ? '' : ' off') + '" data-i="' + x.id + '"><input type="checkbox" ' + (x.on ? 'checked' : '') + ' data-k="on" aria-label="Include"><div class="tp"><select class="ty ' + x.type + '" data-k="type">' + TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (x.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select><input type="text" class="nm" data-k="name" value="' + esc(x.name || '') + '" placeholder="' + nl + '"></div>' + row2 + (x.type === 'reminder' ? (x.edit ? '<div class="sr">Editing: ' + esc(x.edit) + '</div>' : '') + '<div class="r2"><button type="button" class="btn sec" data-act="form" style="margin:0">Open in form</button></div>' : '') + (fl.length && x.on ? '<div class="fl">' + fl.join(' \u00b7 ') + '</div>' : '') + '<div class="sr">Read from: ' + hi(x.raw, x.hits || []) + '</div></div>';
+        }).join('');
+        var flagged = items.filter(function (x) { return x.on && problems(x).length; });
+        if (flagged.length && canAI()) html += '<div class="ai">Some lines need a detail. Claude can try to read them (' + flagged.length + ' line' + (flagged.length === 1 ? '' : 's') + ').<button class="btn sec" data-act="ai"' + (busy ? ' disabled' : '') + ' style="margin-top:8px">' + (busy ? 'Asking Claude...' : 'Ask Claude to read these') + '</button></div>';
+        if (ai) html += '<div class="note">' + esc(ai) + '</div>';
+        html += '<button class="btn" data-act="add"' + ((on && !need) ? '' : ' disabled') + '>Add ' + on + ' item' + (on === 1 ? '' : 's') + '</button><button class="btn sec" data-act="clear">Start over</button>';
+        out.innerHTML = html;
+    }
+    function open() {
+        close(); TODAY = now0();
+        var w = document.createElement('div'); w.id = 'sfView';
+        w.innerHTML = '<div class="sfp" style="position:relative"><button class="x" data-act="close" aria-label="Close">\u2715</button><h3>Smart fill</h3><textarea id="sfIn"></textarea><button class="btn" data-act="read" style="background:#16a34a">Enter</button><div id="sfBody"><div id="sfOut"></div></div></div>';
+        w.addEventListener('click', function (e) { if (e.target === w) close(); var a = e.target.closest && e.target.closest('[data-act]'); if (!a) return; var k = a.dataset.act; if (k === 'close') close(); else if (k === 'read') run(); else if (k === 'clear') { items = []; ai = null; document.getElementById('sfIn').value = ''; render(); } else if (k === 'add') add(); else if (k === 'ai') askAI(); else if (k === 'form') { var c1 = a.closest('.it'), x1 = c1 && items.find(function (i) { return i.id === +c1.dataset.i; }); if (x1) fillForm(x1, true); } else if (k === 'spadd' || k === 'spdel') { var c0 = a.closest('.it'), x0 = c0 && items.find(function (i) { return i.id === +c0.dataset.i; }); if (x0) { x0.split = x0.split || []; if (k === 'spadd') { var used = x0.split.map(function (q) { return q.to; }), nx = owners().find(function (o) { return used.indexOf(o.id) < 0; }) || owners()[0]; x0.split.push({ to: nx.id, amt: null }); } else x0.split.splice(+a.dataset.s, 1); render(); } } });
+        w.addEventListener('change', function (e) {
+            var el = e.target, card = el.closest('.it'); if (!card) return; var x = items.find(function (i) { return i.id === +card.dataset.i; }), k = el.dataset.k; if (!x || !k) return;
+            if (k === 'spto' || k === 'spamt') { var rw = el.closest('[data-s]'), q = rw && (x.split || [])[+rw.dataset.s]; if (q) { if (k === 'spto') q.to = el.value; else q.amt = el.value === '' ? null : +el.value; } render(); return; }
+            if (k === 'on') x.on = el.checked; else if (k === 'log') x.log = el.checked; else if (k === 'amt') x.amt = el.value === '' ? null : +el.value; else if (k === 'cat') { x.cat = el.value; x.catGuess = false; } else x[k] = el.value;
+            if (k === 'type' && x.type === 'income' && !x.src) x.src = incSrc(x.raw); if (k === 'type' && x.type === 'miles') { x.mk = x.mk || 'earn'; x.msrc = x.msrc || 'kf_others'; } render();
+        });
+        document.body.appendChild(w); setTimeout(function () { var i = document.getElementById('sfIn'); if (i) i.focus(); }, 50);
+    }
+    function close() { var e = document.getElementById('sfView'); if (e) e.remove(); }
+    function getTok() { try { var k = Object.keys(localStorage).find(function (k) { return /^sb-.*-auth-token$/.test(k); }); return k ? JSON.parse(localStorage.getItem(k)).access_token || '' : ''; } catch (e) { return ''; } }
+    var sampleP = null; function getSample() { if (!sampleP) sampleP = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; }) : Promise.resolve(null); return sampleP; }
+    function sfx() { var rl = remList().slice(0, 40).map(function (t, i) { return (i + 1) + '. ' + t.replace(/\n/g, ' / ').slice(0, 500); }).join(' | '); return SFX0 + ' The note may contain typos, spelling mistakes, nicknames or mixed English and Chinese; as long as the meaning is clear, treat it as correct and use the right account, merchant, category, voucher or reminder. For a reminder you may add "edit" (the NUMBER of the existing reminder in the list below) when the note is about something an existing reminder already tracks, such as adding spend to a promotion total, and then "name" is the full new text of that reminder, keeping everything else exactly as listed and only the asked change made (do the arithmetic). Example: existing 1. "Dining Promotion [Total Spent: $100.00]", the note says additional $20 spent to the dining promo, gives edit 1 and name "Dining Promotion [Total Spent: $120.00]". Existing reminders: ' + (rl || 'none') + '. Existing vouchers and loyalty points: ' + (vcl() || 'none') + '. When the user says the expiry of one of these changed or was extended, use type voucher with "edit" the NUMBER of the voucher in its list and "date" the new expiry date. If an existing reminder also mentions it, add a second item of type reminder with "edit" the reminder number and "name" the full new reminder text with only the date changed. When the user says SimplyGo fares were billed or charged to a card use type simplygo with account the card (Maybank Family & Friends or KrisFlyer UOB) and amount what was billed. When the user says a credit card bill was paid, settled or cleared use type paybill with account the card and amount what was paid or null. Use type bill only for a new statement amount with a due date. For airline miles use type miles with "kind" log earn, convert or redeem, "source" one of kf_flights, kf_krisplus, kf_chope, kf_creditcards, kf_yuu, kf_others (KrisFlyer) or max_chocolate, max_atome, max_voucher, max_heymax, max_others (Max Miles) for earn, "convert" choco (Chocolate Finance returns in dollars become Max Miles) or max (Max Miles become KrisFlyer miles) for convert, "amount" the miles (dollars for convert choco), "flightCost" the dollar value of the flight for redeem or null, and "name" a short note.'; }
+    var SFX0 = ' For an expense you may also add "merchant" (the shop or restaurant name only), "mcc" (a 4 digit merchant category code only if the user wrote one, else empty) and "split" (a list of {"who":"Mother|Father|Others","amount":number} for what other people owe the user; the user\'s own share is not listed and amount stays the total charged). Example: Lunch at Yakiniku Like (MCC 5812) total $50 on XL, mom $20, dad $20, me $10 gives one expense, name Lunch at Yakiniku Like, amount 50, account Maybank XL Rewards Card, merchant Yakiniku Like, mcc 5812, category Meals, split Mother 20 and Father 20. When any part is for or with Mother (an expense split or a transfer to her), also add "label", the one pill that fits best, whether the note is in English or Chinese: \u65e9\u9910 (breakfast), \u5348\u9910 (lunch), \u665a\u9910 (dinner or supper), \u7cd5\u70b9 (pastries, cakes, bread, snacks, dessert, drinks, bubble tea, coffee), \u5fb7\u58eb (taxi, Grab, Gojek, any ride), 4D, TOTO, \u8d85\u5e02\u8d2d\u7269 (supermarket, groceries, household shopping) or \u5176\u4ed6 (anything else, then also add "labelOther", a short Chinese description such as \u836f\u8d39 for medicine). Meals that are not clearly a time of day follow the time of day now. For any public transport fare (MRT, LRT, bus, train, tram, ferry, EZ-Link, SimplyGo) the merchant is SimplyGo, mcc 4111 and category Transport; taxis, Grab and Gojek are not public transport. Only add "note" when the user wrote it after the word note (for example note: no onions), exactly as written; otherwise leave note empty, never copy the title or merchant into it.';
+    function sysPrompt() { return 'You turn short personal notes into entries for a finance app. Today is ' + iso(now0()) + '. Reply with a JSON array only, no other text. Each item: {"type":"voucher|bill|reminder|expense|income|transfer","name":"","amount":number|null,"date":"YYYY-MM-DD","repeat":"monthly|","account":"","to":"","category":""}. Accounts: ' + accs().map(function (a) { return a.name; }).join(', ') + '. Expense categories: ' + catPrompt(EXPENSE_CATS) + '. Income sources: ' + catPrompt(INCOME_SOURCES) + '. Use "category" for the expense category or income source, always the full form with its sub category when one fits, written exactly as listed (for example Meals \u203A Dine out/Takeaway, Transport \u203A Public Transport, Transport \u203A Taxi/PHV). Dates without a year mean the next upcoming one, except spending which is today or earlier. For a voucher put its dollar value in amount and its expiry in date, and add "section" using your own knowledge of the brand: mall (shopping mall, department store, supermarket, retail or general gift vouchers such as Takashimaya, CapitaLand, NTUC FairPrice, Uniqlo), rest (restaurant, cafe, food and drink or dining vouchers such as Din Tai Fung, Paradise Dynasty, Starbucks drink vouchers, Toast Box) or loy (loyalty points, stars, miles or membership points, such as Starbucks Stars or restaurant points). Nicknames: XL = Maybank XL Rewards Card, F&F = Maybank Family & Friends, HSBC = HSBC Revolution, KF or KrisFlyer = KrisFlyer UOB, Citi = Citi Cashback+, DBS = DBS Multiplier, Choco = Chocolate Finance, Mum or Mom = Mother, Dad = Father. Meals out, kopi and bubble tea are Meals or Snacks, MRT, bus, Grab and Gojek rides are Transport. Name is a short title in sentence case without the amount. When the account is not stated leave it empty, never guess. Include one item per thing mentioned.' + sfx(); }
+    async function run() { var txt = document.getElementById('sfIn').value; if (txt.trim() && !busy) { var hasTok = !!getTok(), smp = hasTok ? null : await getSample(); if (hasTok || smp) { items = []; ai = null; askAI(txt); return; } } items = parse(txt); ai = txt.trim() ? 'Claude was not available, so this is the basic reading.' : null; if (!items.length) { document.getElementById('sfOut').innerHTML = '<div class="note" style="text-align:center;padding:14px">Nothing found.</div>'; return; } render(); }
+    /* ---------- Claude (through the private Supabase function) ---------- */
+    var PIN = 0.1 / 1e6, POUT = 0.5 / 1e6; // Haiku 5.5: $0.10 in / $0.50 out per million tokens (prompts under 100K)
+    async function askAI(whole) {
+        var flagged = whole ? items.slice() : items.filter(function (x) { return x.on && problems(x).length; }); if (!whole && !flagged.length) return; if (busy) return;
+        var tok = getTok(), smp = tok ? null : await getSample();
+        if (!tok && !smp) { ai = 'Claude is not available here.'; if (items.length) render(); else { var o3 = document.getElementById('sfOut'); if (o3) o3.innerHTML = '<div class="note" style="text-align:center;padding:14px">' + esc(ai) + '</div>'; } return; }
+        busy = true; ai = null; if (items.length) render(); else { var o = document.getElementById('sfOut'); if (o) o.innerHTML = '<div class="note" style="text-align:center;padding:14px">Claude is reading...</div>'; }
         try {
-            var n0 = window._mlN; window._mlN = null;
-            if (n0 != null && milesEntries.length > n0) {
+            var inTxt = whole ? String(whole).slice(0, 1500) : flagged.map(function (x) { return x.raw; }).join('\n'), r, j, arr;
+            if (smp) { var sr = await smp([{ role: 'user', content: sysPrompt() + '\n\nNotes:\n' + inTxt }], { cache: false, modelTier: 'default' }); j = { text: sr.text, est: true, usage: { input_tokens: Math.ceil((sysPrompt().length + inTxt.length) / 3), output_tokens: Math.ceil(String(sr.text || '').length / 3) } }; }
+            else { r = await fetch('https://emavwpfstxueporrhbct.supabase.co/functions/v1/smart-fill', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ text: inTxt, system: sysPrompt(), today: iso(now0()), accounts: accs().map(function (a) { return a.name; }) }) });
+            if (!r.ok) throw new Error(r.status === 401 ? 'Your sign-in has expired. Close and reopen the app, then try again.' : 'Claude could not be reached (' + r.status + ').'); j = await r.json(); }
+            try { var t = String(j.text || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); arr = JSON.parse(t); } catch (e) { throw new Error('Claude replied in a form I could not read.'); }
+            if (!Array.isArray(arr)) throw new Error('Claude replied in a form I could not read.');
+            var res = arr.map(function (o, i) { return fromAI(o, 'ai' + i); }).filter(Boolean);
+            var ids = flagged.map(function (x) { return x.id; });
+            var first = items.findIndex(function (x) { return ids.indexOf(x.id) >= 0; });
+            items = items.filter(function (x) { return ids.indexOf(x.id) < 0; });
+            var base = items.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
+            res.forEach(function (x, i) { x.id = base + i; }); items.splice(Math.max(0, first), 0, ...res);
+            var u = j.usage || {}, usd = (u.input_tokens || 0) * PIN + (u.output_tokens || 0) * POUT, mk = iso(now0()).slice(0, 7), tot = spend() + usd;
+            try { localStorage.setItem('sf_spend', JSON.stringify({ m: mk, usd: tot })); } catch (e) { }
+            ai = null;
+        } catch (e) { ai = String(e.message || e) + ''; }
+        busy = false; if (whole) { var ve = items.filter(function (x) { return ((x.type === 'voucher' && x.vedit && x.date) || (x.type === 'reminder' && x.edit)) && /^Read by Claude/.test(x.raw); }); if (ve.length) { var vr = ve.map(doAuto); items = items.filter(function (x) { return ve.indexOf(x) < 0; }); if (!items.length) { close(); return; } } } if (whole) { var qa = items.filter(function (x) { return ((x.type === 'voucher' && !x.vedit) || x.type === 'bill') && /^Read by Claude/.test(x.raw) && !problems(x).length; }); if (qa.length) { addQuiet(qa); items = items.filter(function (x) { return qa.indexOf(x) < 0; }); if (!items.length) { close(); return; } } } if (whole && items.length >= 1 && (isTx(items[0]) || items[0].type === 'miles' || (items.length === 1 && items[0].type === 'reminder')) && /^Read by Claude/.test(items[0].raw)) { fillForm(items[0], false); return; } if (whole && items.length === 1 && isAuto(items[0]) && !problems(items[0]).length && /^Read by Claude/.test(items[0].raw)) { add(); return; } if (items.length) render(); else { var o2 = document.getElementById('sfOut'); if (o2) o2.innerHTML = '<div class="note" style="text-align:center;padding:14px">' + esc(ai || '') + '</div>'; }
+    }
+    function accByName(s) { if (!s) return ''; var m = mentions(String(s)); return m.length ? m[0].id : ''; }
+    function fromAI(o, id) {
+        if (!o || typeof o !== 'object') return null; var type = ['voucher', 'bill', 'reminder', 'expense', 'income', 'transfer', 'miles', 'simplygo', 'paybill'].indexOf(o.type) >= 0 ? o.type : 'reminder';
+        var d = /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : '', amt = typeof o.amount === 'number' && o.amount > 0 ? o.amount : null, acc = accByName(o.account), to = accByName(o.to), cat = catOf(EXPENSE_CATS, o.category), nm = String(o.name || '').slice(0, 80);
+        if (isTx({ type: type }) && !d) d = iso(now0());
+        var spl = Array.isArray(o.split) ? o.split.map(function (q) { return q && { to: accByName(q.who), amt: typeof q.amount === 'number' && q.amount > 0 ? q.amount : null }; }).filter(function (q) { return q && q.to && q.to !== acc; }) : [];
+        var x = { id: id, on: true, type: type, name: nm, merchant: type === 'expense' ? String(o.merchant || '').slice(0, 60) : '', mcc: type === 'expense' && /^\d{4}$/.test(String(o.mcc || '')) ? String(o.mcc) : '', split: type === 'expense' ? spl : [], amt: amt, date: d, repeat: '', acc: acc, to: to, cat: cat, catGuess: false, src: type === 'income' ? (catOf(INCOME_SOURCES, o.category) || incSrc(nm)) : '', log: true, mer: '', raw: 'Read by Claude: ' + nm, hits: [] };
+        if (type === 'bill' && !x.acc) x.acc = acc;
+        if (type === 'simplygo') x.acc = { a7: 'a13', a10: 'a14', a13: 'a13', a14: 'a14' }[acc] || '';
+        if (type === 'paybill') { x.acc = /^a(7|8|9|10|11|12)$/.test(acc) ? acc : ''; }
+        if (type === 'miles') { x.mk = ['earn', 'convert', 'redeem'].indexOf(o.kind) >= 0 ? o.kind : 'earn'; var ms = ''; try { ms = MILES_SOURCES.some(function (m) { return m.id === o.source; }) ? o.source : 'kf_others'; } catch (e) { } x.msrc = ms; x.conv = o.convert === 'max' ? 'max' : 'choco'; x.flight = typeof o.flightCost === 'number' && o.flightCost > 0 ? o.flightCost : null; }
+        if (type === 'reminder' && o.edit) { var rl = remList(), hit = remPick(rl, o.edit); x.edit = hit || ''; if (hit && hit.indexOf('\n') >= 0) x.name = String(x.name || '').replace(/ \/ /g, '\n'); }
+        if (type === 'voucher') x.vkind = ['mall', 'rest', 'loy'].indexOf(o.section) >= 0 ? o.section : vchKey(nm);
+        if (type === 'voucher' && o.edit) { var vh = vfind(o.edit); if (vh) { x.vedit = vh.n; x.vsec = vh.sec; x.name = vh.n; } }
+        if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a14'; }
+        x.note = String(o.note || '').trim().slice(0, 120);
+        x.label = String(o.label || '').trim(); x.labelOther = String(o.labelOther || '').trim().slice(0, 20);
+        return x;
+    }
+    /* ---------- open the real Log Transaction form, pre-filled ---------- */
+    function setSel(id, v) { var e = document.getElementById(id); if (!e) return; e.value = v || ''; try { lgPicker(e); } catch (er) { } }
+    function setVal(id, v) { var e = document.getElementById(id); if (e) e.value = v == null ? '' : v; }
+    // a log that needs nothing more from the person is saved straight away, once its form has settled
+    function txReady(x) {
+        try {
+            if (x.type === 'expense') {
+                if (!(x.acc && x.amt > 0 && x.cat)) return false; if (splitSum(x) > x.amt + 0.004) return false;
+                if (momSplNeeded() && !momLabel()) return false;
+                var card = lgExpCard(); if (card) { var c = mccLogCtx; return !!(c && c.spend > 0 && c.cats && c.cats[card]); } return true;
+            }
+            if (x.type === 'income') return !!(x.acc && x.src && x.amt > 0);
+            if (x.type === 'transfer') return !!(x.acc && x.to && x.acc !== x.to && x.amt > 0) && !(momTrNeeded() && !momLabel());
+        } catch (e) { }
+        return false;
+    }
+    function autoSave(x) {
+        setTimeout(function () {
+            try {
+                var t = window._sfRet; if (!t || t.x !== x) return; var m = document.getElementById('mccModal'); if (!m || m.classList.contains('hidden')) return;
+                if (!txReady(x)) return;
+                if (x.type === 'expense') lgSaveExpense(); else if (x.type === 'income') lgSaveIncome(); else lgSaveTransfer();
+            } catch (e) { console.error(e); }
+        }, 380);
+    }
+    function autoMiles(x) {
+        setTimeout(function () {
+            try {
+                var t = window._sfRetM; if (!t || t.x !== x) return; var m = document.getElementById('addMilesModal'); if (!m || m.classList.contains('hidden')) return;
+                if (!(x.amt > 0) || (x.mk === 'earn' && !x.msrc)) return;
+                var b = document.getElementById('milesSubmitBtn'); if (b) b.click();
+            } catch (e) { console.error(e); }
+        }, 380);
+    }
+    function fillForm(x, fromList) { if (x.type === 'miles') return fillMiles(x, fromList); if (x.type === 'reminder') return fillRem(x, fromList); return fillTx(x, fromList); }
+    function hideSheet() { var v = document.getElementById('sfView'); if (v) v.style.display = 'none'; }
+    function back(t, saved) {
+        var view = document.getElementById('sfView'); if (saved) items = items.filter(function (i) { return i !== t.x && i.id !== t.x.id; });
+        if (view) { if (saved && !items.length) { items = []; closeLater(); } else if (!saved) { view.style.display = ''; items = []; ai = null; var so = document.getElementById('sfOut'); if (so) so.innerHTML = ''; } else if (nextLog()) { return; } else { view.style.display = ''; render(); } }
+    }
+    function nextLog() { var n = items[0]; if (!n || !/^Read by Claude/.test(n.raw || '') || !(isTx(n) || n.type === 'miles')) return false; setTimeout(function () { try { if (document.getElementById('sfView') && items[0] === n) fillForm(n, false); } catch (e) { console.error(e); } }, 450); return true; }
+    function closeLater() { setTimeout(function () { if (document.getElementById('sfView')) close(); }, 450); }
+    function fillMiles(x, fromList) {
+        var before = milesEntries.length;
+        try {
+            openAddMilesModal();
+            if (x.mk === 'convert') { setMilesModalMode('convert'); setMilesConvKind(x.conv === 'max' ? 'kf' : 'choco'); }
+            else if (x.mk === 'redeem') { setMilesModalMode('redeem'); setVal('milesFlightCost', x.flight); }
+            else { selectedMilesSource = x.msrc || 'kf_others'; setMilesModalMode('earn'); renderModalMilesSourceList(); updateMilesUnitBadge(); }
+            setVal('milesAmount', x.amt); setVal('milesNote', (x.note != null ? x.note : x.name)); if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) setVal('milesDate', x.date);
+            try { if (x.mk === 'convert') { updateMilesConversionPreview(); } else if (x.mk === 'redeem') updateRedeemValue(); } catch (er) { }
+        } catch (er) { console.error(er); }
+        hideSheet(); window._sfRetM = { x: x, before: before };
+        if (!fromList) autoMiles(x);
+    }
+    function fillRem(x, fromList) {
+        var before = localStorage.getItem('rem_v1');
+        try {
+            remOpen();
+            var ta = x.edit && [].slice.call(document.querySelectorAll('#remBody textarea[data-i]')).find(function (t) { return t.value === x.edit; });
+            if (ta) { ta.value = x.name; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }
+            else { var n = document.getElementById('remNew'); if (n) { n.value = x.name + (x.date ? ' \u00b7 ' + fmtD(x.date) : ''); var ad = document.getElementById('remAdd'); if (ad) ad.click(); } }
+        } catch (er) { console.error(er); }
+        hideSheet(); window._sfRetR = { x: x, before: before };
+    }
+    function fillTx(x, fromList) {
+        var view = document.getElementById('sfView'), before = lgLoad().length;
+        try {
+            openMccModal(); lgSetType(x.type); try { if (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) document.getElementById('lgDate').value = x.date; } catch (er) { }
+            if (x.type === 'expense') {
+                setSel('lgExpAcc', x.acc); setVal('lgExpCat', x.cat); try { lgCatPicker(); } catch (er) { }
+                setVal('lgCat1Amt', x.amt); setVal('lgExpNote', (x.note != null ? x.note : x.name));
+                if (x.merchant) { mccSetCodeInput(x.mcc || '', false); setVal('mccSearch', x.merchant); onMccSearch(); }
+                var sp = (x.split || []).filter(function (q) { return q.to && +q.amt > 0; });
+                if (sp.length) {
+                    lgSplitToggle(); lgSplSel = sp.map(function (q) { return q.to; }); lgSplitRender();
+                    sp.forEach(function (q) { var i = document.querySelector('#lgSplRows input[data-spl="' + q.to + '"]'); if (i) i.value = q.amt; });
+                    if (sp.some(function (q) { return q.to === 'a20'; })) { momSel = mumFor(x); momRender(); }
+                }
+                lgExpApply(); lgSplitUpdate(); try { renderMccResults(true); } catch (er) { }
+            } else if (x.type === 'income') {
+                setVal('lgIncSrc', x.src); try { lgSrcPicker(); } catch (er) { } setVal('lgIncAcc', x.acc); try { lgIncAccRender(); } catch (er) { } setVal('lgIncAmt', x.amt); setVal('lgIncNote', (x.note != null ? x.note : x.name));
+            } else {
+                setSel('lgTrFrom', x.acc); setSel('lgTrTo', x.to); setVal('lgTrAmt', x.amt); setVal('lgTrNote', (x.note != null ? x.note : x.name));
+                if (x.to === 'a20' && x.acc !== 'a20') momSel = mumFor(x); try { momRender(); } catch (er) { }
+            }
+        } catch (er) { console.error(er); }
+        if (view) view.style.display = 'none';
+        window._sfRet = { x: x, before: before, fromList: !!fromList };
+        if (!fromList) autoSave(x);
+    }
+    (function () {
+        var o1 = window.openAddMilesModal; if (typeof o1 === 'function') window.openAddMilesModal = function () { try { window._mlN = milesEntries.length; } catch (e) { } return o1.apply(this, arguments); };
+        function milesToast() {
+            try {
+                var n0 = window._mlN; window._mlN = null; if (n0 == null || milesEntries.length <= n0) return;
                 var rows = milesEntries.slice(n0).map(function (e) {
                     var lb = ''; try { lb = MILES_SOURCES.find(function (m) { return m.id === e.source; }).label; } catch (er) { }
                     if (e.source === 'max_conversion') return ['Miles', e.note || 'Converted miles'];
@@ -12772,10 +13141,117 @@ var ANIM=[
                     return ['Miles', '+' + formatMilesNumber(e.amount) + (lb ? ' ' + lb : '') + ' miles' + (e.confirmed ? ' (confirmed)' : ' (pending)')];
                 });
                 if (rows.length) actToast(rows.slice(0, 4));
+            } catch (er) { console.error(er); }
+        }
+        var o2 = window.closeAddMilesModal; if (typeof o2 === 'function') window.closeAddMilesModal = function () { var r = o2.apply(this, arguments); milesToast(); var t = window._sfRetM; if (!t) return r; window._sfRetM = null; back(t, milesEntries.length > t.before); return r; };
+        var o3 = window.remClose; if (typeof o3 === 'function') window.remClose = function () { var r = o3.apply(this, arguments), t = window._sfRetR; if (!t) return r; window._sfRetR = null; back(t, localStorage.getItem('rem_v1') !== t.before); return r; };
+        var orig = window.closeMccModal; if (typeof orig !== 'function') return;
+        window.closeMccModal = function () {
+            var r = orig.apply(this, arguments), t = window._sfRet; if (!t) return r; window._sfRet = null;
+            var view = document.getElementById('sfView'), saved = lgLoad().length > t.before;
+            if (saved) { items = items.filter(function (i) { return i !== t.x && i.id !== t.x.id; }); }
+            if (view) { if (saved && !items.length) { items = []; closeLater(); } else if (!saved) { view.style.display = ''; items = []; ai = null; var so = document.getElementById('sfOut'); if (so) so.innerHTML = ''; } else if (nextLog()) { return r; } else { view.style.display = ''; render(); } }
+            return r;
+        };
+    })();
+    /* ---------- automatic actions: SimplyGo bill and Pay Bill buttons ---------- */
+    // complete vouchers and card bills are added straight away, with no review step
+    function addQuiet(list) {
+        var rows = [], SEC = { mall: 'Mall vouchers', rest: 'Restaurant vouchers', loy: 'Loyalty points' };
+        list.forEach(function (x) {
+            try {
+                if (x.type === 'voucher') { var o = vchLoad(), key = x.vkind || vchKey(x.name); o[key].push({ n: x.name + (x.amt > 0 && !/\$/.test(x.name) ? ' $' + x.amt : ''), d: x.date }); vchSave(o); rows.push(['Voucher', x.name + ' expires ' + fmtD(x.date) + ' \u00b7 ' + SEC[key]]); }
+                else if (x.type === 'bill') { var bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[x.acc] = [Math.round(x.amt * 100) / 100, x.date]; localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); rows.push(['Bill', accById(x.acc).name + ' ' + m2(x.amt) + ' due ' + fmtD(x.date)]); }
+            } catch (e) { console.error(e); }
+        });
+        try { renderAccounts(); } catch (e) { }
+        if (rows.length) try { actToast(rows.slice(0, 5)); } catch (e) { }
+    }
+    function doAuto(x) {
+        try {
+            if (x.type === 'reminder' && x.edit) {
+                var ra = []; try { ra = JSON.parse(localStorage.getItem('rem_v1') || '[]'); if (!Array.isArray(ra)) ra = []; } catch (er) { ra = []; }
+                var ri = ra.findIndex(function (q) { return q && q.t === x.edit; }); if (ri < 0) return { err: 'Could not find that reminder' };
+                if (!String(x.name || '').trim()) return { err: 'Add the new reminder text' };
+                ra[ri].t = x.name; localStorage.setItem('rem_v1', JSON.stringify(ra)); try { if (window.remDraw) window.remDraw(); } catch (er) { }
+                try { actToast([['Reminder', x.name]]); } catch (er) { }
+                return { ok: true };
             }
-        } catch (er) { console.error(er); }
-        return r;
-    };
+            if (x.type === 'voucher' && x.vedit) {
+                if (!x.date) return { err: 'Add the new expiry date' };
+                var vo = vchLoad(), ent = (vo[x.vsec] || []).find(function (v) { return v.n === x.vedit; }); if (!ent) return { err: 'Could not find ' + x.vedit };
+                var was = ent.d; ent.d = x.date; vchSave(vo); try { if (document.getElementById('vchView')) vchRender(); } catch (er) { }
+                try { actToast([['Voucher', x.vedit + ' now expires ' + fmtD(x.date) + (was ? ' (was ' + fmtD(was) + ')' : '')]]); } catch (er) { }
+                return { ok: true };
+            }
+            if (x.type === 'simplygo') {
+                var cfg = SG_CFG.find(function (c) { return c.from === x.acc; }); if (!cfg) return { err: 'Pick the SimplyGo card' };
+                var amt = Math.round(x.amt * 100) / 100, plist = []; sgPendingKeys(txbItems(), plist, cfg);
+                if (!plist.length) return { err: 'No pending SimplyGo fares on ' + lgAccName(x.acc) };
+                var run = 0, hit = false, below = null, above = null;
+                plist.forEach(function (it) { run = Math.round((run + it.amt) * 100) / 100; if (Math.abs(run - amt) < 0.005) hit = true; else if (run < amt) below = run; else if (above == null) above = run; });
+                if (!hit) { var o = [below, above].filter(function (v) { return v != null; }).map(function (v) { return m2(v); }); return { err: m2(amt) + ' does not match the earliest pending fares' + (o.length ? ' (closest: ' + o.join(' or ') + ')' : '') }; }
+                sgBillOpen(x.acc); setVal('sgBillAmt', amt.toFixed(2)); sgBillSave(x.acc);
+                if (document.getElementById('sgBill')) { sgBillClose(); return { err: 'Could not bill ' + lgAccName(x.acc) }; }
+                return { ok: true };
+            }
+            var id = x.acc, bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
+            var nm = (accById(id) || {}).name || 'the card';
+            if (x.amt > 0) { bj[id] = [Math.round(x.amt * 100) / 100, (bj[id] && bj[id][1]) || '']; localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); }
+            else if (!(bj[id] && bj[id][0] > 0)) return { err: 'No bill recorded for ' + nm + '. Say the amount.' };
+            var a = accLoad().accounts.find(function (q) { return q.id === id; });
+            if (!a || !(Math.max(-accValue(a), 0) > 0)) return { err: nm + ' has nothing owed' };
+            accPaid(id); return { ok: true };
+        } catch (e) { console.error(e); return { err: String(e.message || e) }; }
+    }
+    /* ---------- saving ---------- */
+    function vchKey(n) { return /points?|loyalty/i.test(n) ? 'loy' : /restaurant|dining|dine|food|kopitiam|cafe|buffet|din tai fung|meal/i.test(n) ? 'rest' : 'mall'; }
+    function logCard(x, merName, mccCode) {
+        var card = LG_TRACKER[x.acc], m = mccAll().find(function (q) { return q.name === merName; }); if (!m && mccCode) m = { name: merName, mcc: String(mccCode), isNew: true }; if (!card || !m) return false;
+        var spendEl = document.getElementById('mccSpend'), expEl = document.getElementById('lgExpAcc'), codeEl = document.getElementById('mccCodeInput'); if (!spendEl || !expEl || !codeEl) return false;
+        var keep = { sel: mccSelected, v: mccVoucher, code: codeEl.value, sp: spendEl.value, ax: lgAccXs, acc: expEl.value };
+        lgAccXs = []; window._lgHeyLeg = true;
+        try { mccSelected = m; mccVoucher = null; mccSetCodeInput(m.mcc, true); spendEl.value = x.amt.toFixed(2); mccLoggedSig = {}; mccFrozen = null; expEl.value = x.acc; renderMccResults(true); logMccTransaction(card); }
+        catch (e) { console.error(e); window._lgHeyLeg = false; mccSelected = keep.sel; mccVoucher = keep.v; codeEl.value = keep.code; spendEl.value = keep.sp; lgAccXs = keep.ax; expEl.value = keep.acc; mccLoggedSig = {}; mccFrozen = null; return false; }
+        window._lgHeyLeg = false; mccSelected = keep.sel; mccVoucher = keep.v; codeEl.value = keep.code; spendEl.value = keep.sp; lgAccXs = keep.ax; expEl.value = keep.acc; mccLoggedSig = {}; mccFrozen = null;
+        return true;
+    }
+    function add() {
+        var sel = items.filter(function (x) { return x.on && !formOnly(x); }), rows = [], bad = [], errs = [], k = 0, base = Date.now(), inc1 = null;
+        try {
+            sel.forEach(function (x) {
+                var id = base + (k++) * 10;
+                if (isAuto(x)) { var rr = doAuto(x); if (rr.err) { bad.push(x); errs.push(rr.err); } return; }
+                if (x.type === 'voucher') { var o = vchLoad(); var key = x.vkind || vchKey(x.name); o[key].push({ n: x.name + (x.amt > 0 && !/\$/.test(x.name) ? ' $' + x.amt : ''), d: x.date }); vchSave(o); rows.push(['Voucher', x.name + ' expires ' + fmtD(x.date)]); }
+                else if (x.type === 'reminder') { var a = []; try { a = JSON.parse(localStorage.getItem('rem_v1') || '[]'); if (!Array.isArray(a)) a = []; } catch (e) { } a.push({ t: x.name + (x.date ? ' \u00b7 ' + fmtD(x.date) : '') }); localStorage.setItem('rem_v1', JSON.stringify(a)); rows.push(['Reminder', x.name]); }
+                else if (x.type === 'bill') { var bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[x.acc] = [Math.round(x.amt * 100) / 100, x.date]; localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); rows.push(['Bill', accById(x.acc).name + ' ' + m2(x.amt) + ' due ' + fmtD(x.date)]); }
+                else if (x.type === 'transfer') { lgAdd(Object.assign({ id: id, type: 'transfer', date: x.date, amt: Math.round(x.amt * 100) / 100, acc: x.acc, to: x.to, note: (x.note != null ? x.note : x.name) || '' }, x.to === 'a20' && x.acc !== 'a20' ? { ml: x.name || '\u5176\u4ed6' } : {})); rows.push(['Transfer', m2(x.amt) + ' ' + accById(x.acc).name + ' \u2192 ' + accById(x.to).name]); }
+                else if (x.type === 'income') { lgAdd({ id: id, type: 'income', date: x.date, amt: Math.round(x.amt * 100) / 100, acc: x.acc, src: x.src, note: (x.note != null ? x.note : x.name) || '' }); if (!inc1) inc1 = x; rows.push(['Income', m2(x.amt) + ' to ' + accById(x.acc).name + ' (' + x.src + ')']); }
+                else {
+                    var cands = merFor(x), mer = x.log && cands.length ? (x.mer && cands.indexOf(x.mer) >= 0 ? x.mer : cands[0]) : '', logged = false;
+                    if (mer) logged = logCard(x, mer); else if (!cands.length && x.log && customMer(x)) logged = logCard(x, x.merchant, x.mcc);
+                    var tot = Math.round(x.amt * 100) / 100, sps = (x.split || []).filter(function (q) { return q.to && q.to !== x.acc && +q.amt > 0; }), mine = Math.round((tot - sps.reduce(function (t, q) { return t + (+q.amt); }, 0)) * 100) / 100;
+                    if (!sps.length || mine > 0.004) lgAdd({ id: id + 5, type: 'expense', date: x.date, amt: sps.length ? mine : tot, acc: x.acc, cat: x.cat, note: (x.note != null ? x.note : x.name) || '' });
+                    sps.forEach(function (q, j) { lgAdd(Object.assign({ id: id + 6 + j, type: 'transfer', date: x.date, acc: x.acc, to: q.to, amt: Math.round(q.amt * 100) / 100, note: ('Split ' + ((x.note != null ? x.note : x.name) || '')).trim() }, q.to === 'a20' ? { ml: mumTxt(x) } : {})); });
+                    rows.push(['Expense', m2(x.amt) + ' on ' + accById(x.acc).name + (logged ? ' + card tracker and miles' : '') + (sps.length ? ', split with ' + sps.map(function (q) { return (accById(q.to) || {}).name || ''; }).join(' and ') : '')]);
+                }
+            });
+        } catch (e) { console.error(e); try { actToast([['Smart fill', 'Something went wrong part way: ' + (e.message || e)]]); } catch (e2) { } }
+        var left = items.filter(function (x) { return formOnly(x); }).concat(bad); if (left.length) { items = left; ai = errs.join(' '); render(); } else { close(); items = []; ai = null; }
+        try { renderApp(); renderAccounts(); renderLedger(); } catch (e) { }
+        if (rows.length) try { actToast(rows.slice(0, 5).concat(rows.length > 5 ? [['', '+' + (rows.length - 5) + ' more']] : [])); } catch (e) { }
+        if (inc1) { try { if (inc1.src === 'Salary') payDay(Math.round(inc1.amt * 100) / 100); else incomeFx(inc1.src, inc1.amt); } catch (e) { } }
+        try { lgBackToTx(); } catch (e) { }
+    }
+    window.sfOpen = open; window.sfClose = close; window.__sfParse = function (t) { return parse(t); };
+    function inject() {
+        if (document.getElementById('sfBtn')) return; var u = document.getElementById('undoBtn'); if (!u || !u.parentElement) return;
+        var b = document.createElement('button'); b.type = 'button'; b.id = 'sfBtn'; b.setAttribute('aria-label', 'Smart fill'); b.title = 'Smart fill'; b.className = u.className.replace(/disabled:\S+/g, ''); b.removeAttribute('disabled'); b.onclick = open;
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+        u.parentElement.insertBefore(b, u);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
+    setTimeout(inject, 800);
 })();
 </script>
 </body>
