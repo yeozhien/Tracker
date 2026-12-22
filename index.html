@@ -12842,7 +12842,7 @@ var ANIM=[
         return keep;
     }
     var CATRX = [['Snacks', /\b(snack|coffee|kopi|bubble tea|bbt|dessert|ice cream|drink)\b/i], ['Meals', /\b(lunch|dinner|breakfast|brunch|cafe|restaurant|food|meal|supper|mcdonald'?s|kfc|starbucks|toast box|ya kun|hawker|grab ?food|foodpanda|deliveroo)\b/i], ['Transport', /\b(grab|gojek|taxi|cab|mrt|bus|simplygo|fuel|petrol|parking|erp|comfortdelgro|ride)\b/i], ['Groceries', /\b(ntuc|fairprice|cold storage|sheng siong|supermarket|groceries|grocery|giant)\b/i], ['Shopping', /\b(shopee|lazada|amazon|uniqlo|zalora|clothes|shoes|shopping|ikea|taobao)\b/i], ['Bills & Subscriptions', /\b(utilities|electricity|internet|phone bill|netflix|spotify|subscription|insurance)\b/i], ['Medical and Health Expenses', /\b(clinic|doctor|pharmacy|guardian|watsons|medicine|dental|hospital)\b/i], ['Vacation Spendings', /\b(flight|hotel|airbnb|agoda|booking|klook|trip)\b/i]];
-    function guessCat(t) { for (var i = 0; i < CATRX.length; i++) if (CATRX[i][1].test(t) && EXPENSE_CATS.some(function (o) { return o.n === CATRX[i][0]; })) return CATRX[i][0]; return ''; }
+    function guessCat(t) { for (var i = 0; i < CATRX.length; i++) if (CATRX[i][1].test(t)) { var nm = CATRX[i][0]; if (EXPENSE_CATS.some(function (o) { return o.n === nm; })) return nm; var one = EXPENSE_CATS.find(function (o) { return nm === 'Snacks' && /^\s*groceries\s*[\/&,]\s*snacks\s*$/i.test(o.n); }); if (one) return one.n; var par = EXPENSE_CATS.find(function (o) { return (o.sub || []).some(function (q) { return (typeof q === 'string' ? q : q.n) === nm; }); }); if (par) return par.n + ' \u203A ' + nm; } return ''; }
     var INCMAP = [['Salary', /\b(salary|bonus|paycheck|payslip)\b/i], ['Allowance', /\b(allowance|ang ?bao)\b/i], ['Investment Payouts', /\b(dividend|payout|distribution)\b/i], ['Cashback/Interest', /\b(cashback|interest)\b/i], ['Claims', /\b(refund|reimburse\w*|claim)\b/i]];
     var INCRX = /\b(salary|income|received|got paid|refund|cashback|bonus|allowance|ang ?bao|dividend|interest|reimburse\w*|commission|paid me)\b/i;
     var FUTURE = /\b(due|expires?|expiring|expiry|valid|remind|every|each|monthly|voucher|coupon|renew|cancel)\b/i;
@@ -13537,6 +13537,35 @@ var ANIM=[
         refresh();
     };
     window.alertClose = function () { var w = el('alertView'); if (w) w.remove(); };
+})();
+</script>
+<script>
+// Snacks is now a sub category of Groceries: every earlier "Snacks" log moves to Groceries > Snacks (amounts and balances do not change)
+(function () {
+    function run() {
+        try {
+            if (typeof EXPENSE_CATS === 'undefined' || typeof lgLoad !== 'function' || typeof txHistory !== 'function') return 0;
+            var L = EXPENSE_CATS; if (!Array.isArray(L) || !L.length) return 0;
+            if (L.some(function (c) { return c.n === 'Snacks'; })) return 0;
+            var full, hist, n = 0, hc = 0;
+            var T = L.find(function (c) { return /^\s*groceries\s*[\/&,]\s*snacks\s*$/i.test(c.n) && !(c.sub || []).length; });
+            if (T) { full = T.n; hist = (T.i ? T.i + ' ' : '') + T.n; }
+            else {
+                var P = L.find(function (c) { return (c.sub || []).some(function (q) { return (typeof q === 'string' ? q : q.n) === 'Snacks'; }); });
+                if (!P) return 0;
+                var S = P.sub.find(function (q) { return (typeof q === 'string' ? q : q.n) === 'Snacks'; }), si = (S && typeof S !== 'string' && S.i) ? S.i + ' ' : '';
+                full = P.n + ' \u203A Snacks'; hist = (P.i ? P.i + ' ' : '') + P.n + ' \u203A ' + si + 'Snacks';
+            }
+            var led = lgLoad(); led.forEach(function (e) { if (e && e.type === 'expense' && /^\s*(\S+\s+)?Snacks\s*$/.test(String(e.cat || ''))) { e.cat = full; n++; } });
+            if (n) lgSave();
+            var h = txHistory(); h.forEach(function (r) { if (r && r[1] === 'e' && /^\s*(\S+\s+)?Snacks\s*$/.test(String(r[2] || ''))) { r[2] = hist; hc++; } });
+            if (hc) { try { localStorage.setItem('tx_history_v1', JSON.stringify(h)); } catch (e) { } }
+            if (n + hc) { try { if (typeof renderAccounts === 'function') renderAccounts(); } catch (e) { } try { if (typeof actToast === 'function') actToast([['Category', (n + hc) + ' Snacks logs moved to ' + full]]); } catch (e) { } }
+            return n + hc;
+        } catch (e) { console.error(e); return 0; }
+    }
+    window.__recatSnacks = run;
+    [3500, 9500, 21000].forEach(function (ms) { setTimeout(run, ms); });
 })();
 </script>
 </body>
