@@ -3903,10 +3903,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const r = el.getBoundingClientRect(), vh = win ? window.innerHeight : sc.getBoundingClientRect().height, top0 = win ? 0 : sc.getBoundingClientRect().top;
                     const delta = (r.top - top0) - (vh / 2 - r.height / 2);
                     const start = win ? (window.pageYOffset || document.documentElement.scrollTop) : sc.scrollTop, t0 = performance.now(), dur = 700;
+                    let exp = null;
                     const step = now => {
+                        const cur = win ? (window.pageYOffset || document.documentElement.scrollTop) : sc.scrollTop;
+                        if (exp !== null && Math.abs(cur - exp) > 3) window._usrScroll = performance.now();
                         if ((window._usrScroll || 0) > t0) { setTimeout(done, 50); return; }
                         const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), y = start + delta * e;
                         if (win) window.scrollTo(0, y); else sc.scrollTop = y;
+                        exp = win ? (window.pageYOffset || document.documentElement.scrollTop) : sc.scrollTop;
                         if (k < 1) requestAnimationFrame(step); else setTimeout(done, 150);
                     };
                     requestAnimationFrame(step);
@@ -13024,7 +13028,7 @@ var ANIM=[
         var y1 = a1.top - vr.top + a1.height / 2, y2 = a2.top - vr.top + a2.height / 2, down = y2 >= y1;
         var N = 8, STEP = 230, D = Math.max(950, Math.min(2000, Math.abs(y2 - y1) * 1.6)), sc = scroller(view), vw = view.clientWidth, lead = null, tg2 = null, landed = 0, alive = true;
         var meChase = !window._tfChaser; if (meChase) window._tfChaser = 1;
-        var chT0 = performance.now(), chase = function () { if (!alive) return; if (lead && meChase && !((window._usrScroll || 0) > chT0)) { var r = lead.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .15; else window.scrollBy(0, dy * .15); } } requestAnimationFrame(chase); };
+        var chT0 = performance.now(), chX = null, chase = function () { if (!alive) return; var cy0 = sc ? sc.scrollTop : window.pageYOffset; if (chX === null) chX = cy0; else if (Math.abs(cy0 - chX) > 3) window._usrScroll = performance.now(); if (lead && meChase && !((window._usrScroll || 0) > chT0)) { var r = lead.getBoundingClientRect(), vh = sc ? sc.getBoundingClientRect().height : window.innerHeight, dy = (r.top + r.height / 2) - (sc ? sc.getBoundingClientRect().top : 0) - vh / 2; if (Math.abs(dy) > 20) { if (sc) sc.scrollTop += dy * .15; else window.scrollBy(0, dy * .15); chX = sc ? sc.scrollTop : window.pageYOffset; } } requestAnimationFrame(chase); };
         requestAnimationFrame(chase);
         var bill = function (i) {
             return (async function () {
