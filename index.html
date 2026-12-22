@@ -3082,9 +3082,15 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .ac-row.ac-in{opacity:0;animation:acIn .38s cubic-bezier(.2,.8,.2,1) forwards}@keyframes acIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.ac-row.ac-in{animation:none;opacity:1}}
             .ac-row.ac-sub{padding-left:34px;background:#f8fafc;padding-top:8px;padding-bottom:8px}.ac-row.ac-sub .ac-n b{font-size:12px;font-weight:600;color:#475569}.ac-row.ac-sub .ac-v{font-size:12.5px;font-weight:700}.ac-row.ac-sub .ac-v small{font-size:9.5px}
             .ac-row:active{background:#f8fafc}
-            .lv-fly{position:fixed;z-index:400;pointer-events:none;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 12px 26px rgba(76,29,149,.38);-webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
-            .lv-fly b{font-size:14px;font-weight:800;white-space:nowrap}.lv-fly i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85;border-left:1px dashed rgba(255,255,255,.6);padding-left:10px}
-            @keyframes lvPulse{0%{transform:scale(1);background:#fff}35%{transform:scale(1.035);background:#ede9fe}100%{transform:scale(1);background:#fff}}.lv-pulse{animation:lvPulse .6s ease-out}
+            .lv-tk{position:fixed;z-index:400;pointer-events:none;display:flex;width:272px;height:84px;border-radius:16px;color:#7c2d12;overflow:hidden;background:linear-gradient(180deg,#fff8e6 0%,#fde9b8 100%);box-shadow:0 14px 28px rgba(124,45,18,.38),0 0 0 2px #e8b04a inset;-webkit-mask:radial-gradient(circle 9px at 78% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 78% 100%,#0000 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 9px at 78% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 78% 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+            .lv-tk .m{flex:1;min-width:0;padding:12px 8px 12px 16px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+            .lv-tk em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#b45309}
+            .lv-tk b{font-size:17px;font-weight:900;line-height:1.15;color:#7c2d12}
+            .lv-tk span.p{font-size:11px;font-weight:700;color:#9a3412;opacity:.85}
+            .lv-tk .st{width:22%;border-left:2px dashed #b91c1c;display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(180deg,#dc2626,#b91c1c);color:#fff}
+            .lv-tk .sh{position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg)}
+            .lv-sp{position:fixed;z-index:401;border-radius:50%;pointer-events:none}
+            @keyframes lvPulse{0%{transform:scale(1);background:#fff}35%{transform:scale(1.035);background:#ffedd5}100%{transform:scale(1);background:#fff}}.lv-pulse{animation:lvPulse .6s ease-out}
             .lv-in{opacity:0;animation:acIn .38s cubic-bezier(.2,.8,.2,1) forwards}@media (prefers-reduced-motion:reduce){.lv-in{animation:none;opacity:1}}
             .lv-card{position:relative;overflow:hidden}.lv-card.lv-dis{overflow:visible;animation:lvDis 3s ease-in forwards;pointer-events:none}
             @keyframes lvDis{0%,33%{opacity:1;filter:none;transform:none}100%{opacity:0;filter:blur(7px);transform:scale(.97) translateY(4px)}}
@@ -3254,34 +3260,54 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 1, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']] };
         function ptsSugFor(name) { return PTS_SUG[String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []; }
         // A ticket carrying the voucher name flies from the popup to the Loyalty Vouchers account
-        function lvFly(name, from) {
+        function lvFly(name, from, pts) {
             try {
                 if (!from) return;
                 const el = document.createElement('div');
-                el.className = 'lv-fly'; el.innerHTML = '<b></b><i>Voucher</i>'; el.firstChild.textContent = name; document.body.appendChild(el);
+                el.className = 'lv-tk'; el.innerHTML = '<div class="m"><em>Admit one \u00b7 Voucher</em><b></b><span class="p"></span></div><div class="st">\uD83C\uDF9F\uFE0F</div><div class="sh"></div>';
+                el.querySelector('b').textContent = name; el.querySelector('.p').textContent = pts ? 'Redeemed with ' + pts.toLocaleString('en-SG') + ' points' : 'Redeemed';
+                document.body.appendChild(el);
                 const w = el.offsetWidth, h = el.offsetHeight;
-                const sx = from.left + from.width / 2 - w / 2, sy = from.top + from.height / 2 - h / 2;
+                const sx = Math.max(8, Math.min(innerWidth - w - 8, from.left + from.width / 2 - w / 2)), sy = Math.max(8, from.top + from.height / 2 - h / 2 - 60);
                 el.style.left = sx + 'px'; el.style.top = sy + 'px';
-                const pop = el.animate([{ transform: 'translate(0,0) scale(.6) rotate(-6deg)', opacity: 0 }, { transform: 'translate(0,-22px) scale(1.08) rotate(-3deg)', opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
-                const finish = () => { el.remove(); const t2 = document.querySelector('[data-aid="a41"]'); if (t2) { t2.classList.remove('lv-pulse'); void t2.offsetWidth; t2.classList.add('lv-pulse'); } };
-                // wait for the popup to finish closing (the page can jump back), then scroll to the account and fly
+                el.animate([{ transform: 'scale(.5) rotate(-8deg)', opacity: 0 }, { transform: 'translate(0,-10px) scale(1.06) rotate(-3deg)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'forwards' });
+                setTimeout(function () { try { el.querySelector('.sh').animate([{ left: '-80px' }, { left: '340px' }], { duration: 520, easing: 'ease-in-out' }); } catch (e) { } }, 380);
+                const spark = function (x, y) {
+                    const cols = ['#fbbf24', '#f97316', '#dc2626', '#fff7e0'];
+                    for (let k = 0; k < 30; k++) {
+                        const d = document.createElement('div'), z = 3 + Math.random() * 5, c = cols[k % 4]; d.className = 'lv-sp';
+                        d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + z + 'px;height:' + z + 'px;background:' + c + ';box-shadow:0 0 8px ' + c; document.body.appendChild(d);
+                        const a = Math.random() * 6.28, r = 24 + Math.random() * 50;
+                        d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * r + 'px,' + Math.sin(a) * r + 'px) scale(.2)', opacity: 0 }], { duration: 650 + Math.random() * 350, easing: 'ease-out' }).onfinish = function () { d.remove(); };
+                    }
+                };
+                const finish = function (x, y) { el.remove(); if (x != null) spark(x, y); const t2 = document.querySelector('[data-aid="a41"]'); if (t2) { t2.classList.remove('lv-pulse'); void t2.offsetWidth; t2.classList.add('lv-pulse'); } };
+                // wait for the popup to finish closing (the page can jump back), then scroll to the account and shoot the ticket in
                 setTimeout(function () {
                     try {
                         const tgt = document.querySelector('[data-aid="a41"]'); if (!tgt) { finish(); return; }
                         const r0 = tgt.getBoundingClientRect();
                         if (r0.top < 90 || r0.bottom > innerHeight - 90) window.scrollTo({ top: window.pageYOffset + r0.top - innerHeight / 2 + r0.height / 2, behavior: 'instant' });
-                        const tr = tgt.getBoundingClientRect();
-                        const dx = tr.left + tr.width - 70 - (sx + w / 2), dy = tr.top + tr.height / 2 - (sy + h / 2);
+                        const tr = tgt.getBoundingClientRect(), ex = tr.left + tr.width - 70, ey = tr.top + tr.height / 2;
+                        const dx = ex - (sx + w / 2), dy = ey - (sy + h / 2);
+                        el.style.boxShadow = '0 0 34px 8px rgba(251,191,36,.9),0 14px 28px rgba(124,45,18,.4)';
                         const an = el.animate([
-                            { transform: 'translate(0,-22px) scale(1.08) rotate(-3deg)', opacity: 1 },
-                            { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 50) + 'px) scale(.9) rotate(5deg)', opacity: 1, offset: .55 },
-                            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.28) rotate(0deg)', opacity: .9 }
-                        ], { duration: 900, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
-                        an.onfinish = finish; setTimeout(function () { if (el.parentNode) finish(); }, 1500);
+                            { transform: 'translate(0,-10px) scale(1.06) rotate(-3deg)' },
+                            { transform: 'translate(' + dx * .18 + 'px,' + (dy * .18 - 30) + 'px) scale(1.12) rotate(-6deg)', offset: .18 },
+                            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.36) rotate(2deg)' }
+                        ], { duration: 950, easing: 'cubic-bezier(.55,0,.85,.35)', fill: 'forwards' });
+                        const tm = setInterval(function () {
+                            const gh = el.cloneNode(true); const sh = gh.querySelector('.sh'); if (sh) sh.remove();
+                            gh.style.cssText += ';left:' + el.style.left + ';top:' + el.style.top + ';transform:' + getComputedStyle(el).transform + ';opacity:.42;box-shadow:none;filter:blur(1.5px)';
+                            document.body.appendChild(gh); gh.animate([{ opacity: .42 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = function () { gh.remove(); };
+                        }, 40);
+                        let done = false; const end = function () { if (done) return; done = true; clearInterval(tm); finish(ex, ey); };
+                        an.onfinish = end; setTimeout(end, 1500);
                     } catch (e) { el.remove(); }
-                }, 420);
+                }, 900);
             } catch (e) { }
         }
+        function ptsN(x) { return Math.round((Number(x) || 0) * 100) / 100; }
         function ptsPlusMonth() { const d = new Date(getTodayStr() + 'T00:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
         // Tap a points account: turn points into a voucher (points are deducted, voucher goes to Restaurant Vouchers)
         function ptsEdit(id) {
@@ -3294,7 +3320,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + '</b><div style="font-size:12px;font-weight:800;color:#7c3aed;margin-top:2px">' + (Number(o.p) || 0).toLocaleString('en-SG') + ' pts</div></div><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>'
                 + ptsSugFor(a.name).map(function (q, i) { return '<div data-sg="' + i + '" style="display:flex;align-items:center;gap:10px;margin-top:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:#0f172a">' + q[0] + '</div><div data-sgt style="font-size:12px;font-weight:700;color:#7c3aed;margin-top:1px">' + q[1] + ' points</div></div><button type="button" data-sgb="' + i + '" aria-label="Redeem" style="width:38px;height:38px;border:0;border-radius:50%;background:#ede9fe;color:#7c3aed;font-size:18px;font-weight:900">\u2713</button></div>'; }).join('')
                 + '<label style="' + lbl + '">Voucher name</label><input id="pvN" type="text" style="' + inp + '">'
-                + '<label style="' + lbl + '">Points required</label><input id="pvP" type="number" inputmode="numeric" step="1" min="1" style="' + inp + '">'
+                + '<label style="' + lbl + '">Points required</label><input id="pvP" type="number" inputmode="decimal" step="any" min="0" style="' + inp + '">'
                 + '<label style="' + lbl + '">Voucher expiry date</label><input id="pvE" type="date" style="' + inp + '">'
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#7c3aed;color:#fff;font-weight:800;font-size:14px">Save</button>'
                 + '</div>';
@@ -3306,20 +3332,20 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const q = ptsSugFor(a.name)[+bt.getAttribute('data-sgb')], cur = ptsGet(id), row = bt.closest('[data-sg]'), tx = row.querySelector('[data-sgt]');
                     if (!q) return;
                     if (q[1] > (Number(cur.p) || 0)) { tx.textContent = 'Not enough points'; tx.style.color = '#be123c'; clearTimeout(row._t); row._t = setTimeout(function () { tx.textContent = q[1] + ' points'; tx.style.color = '#7c3aed'; }, 2200); return; }
-                    ptsWrite(id, { p: (Number(cur.p) || 0) - q[1], e: cur.e || '', n: a.name });
+                    ptsWrite(id, { p: ptsN((Number(cur.p) || 0) - q[1]), e: cur.e || '', n: a.name });
                     const v = vchLoad(); v.rest.push({ n: q[3] + ' ' + q[0], d: q[2] ? ptsPlusMonth() : '' }); vchSave(v);
-                    const fr = bt.getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(q[3] + ' ' + q[0], fr);
+                    const fr = bt.getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(q[3] + ' ' + q[0], fr, q[1]);
                 };
             });
             w.querySelector('#acSave').onclick = () => {
-                const nm = w.querySelector('#pvN').value.trim(), need = Math.round(parseFloat(w.querySelector('#pvP').value) || 0), ex = w.querySelector('#pvE').value || '';
+                const nm = w.querySelector('#pvN').value.trim(), need = ptsN(parseFloat(w.querySelector('#pvP').value) || 0), ex = w.querySelector('#pvE').value || '';
                 if (!nm) { showToast('Enter a voucher name'); return; }
-                if (need < 1) { showToast('Enter the points required'); return; }
+                if (need <= 0) { showToast('Enter the points required'); return; }
                 const cur = ptsGet(id);
                 if (need > (Number(cur.p) || 0)) { showToast('Not enough points. You have ' + (Number(cur.p) || 0)); return; }
-                ptsWrite(id, { p: (Number(cur.p) || 0) - need, e: cur.e || '', n: a.name });
+                ptsWrite(id, { p: ptsN((Number(cur.p) || 0) - need), e: cur.e || '', n: a.name });
                 const v = vchLoad(); v.rest.push({ n: nm, d: ex }); vchSave(v);
-                const fr = w.querySelector('#acSave').getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(nm, fr);
+                const fr = w.querySelector('#acSave').getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(nm, fr, need);
             };
         }
         function ptsEditRaw(id) {
@@ -3330,14 +3356,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
                 + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
-                + '<label style="' + lbl + '">Points</label><input id="ptsP" type="number" inputmode="numeric" step="1" min="0" style="' + inp + '" value="' + (Number(o.p) || 0) + '">'
+                + '<label style="' + lbl + '">Points</label><input id="ptsP" type="number" inputmode="decimal" step="any" min="0" style="' + inp + '" value="' + (Number(o.p) || 0) + '">'
                 + '<label style="' + lbl + '">Expiry date</label><input id="ptsE" type="date" style="' + inp + '" value="' + accEsc(o.e || '') + '">'
                 + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
             document.body.appendChild(w);
             w.querySelector('#acX').onclick = closeAccModal;
             w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
             w.querySelector('#acSave').onclick = () => {
-                const p = Math.max(0, Math.round(parseFloat(w.querySelector('#ptsP').value) || 0)), e = w.querySelector('#ptsE').value || '';
+                const p = Math.max(0, ptsN(parseFloat(w.querySelector('#ptsP').value) || 0)), e = w.querySelector('#ptsE').value || '';
                 let all = {}; try { all = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}; } catch (x) { }
                 all[id] = { p: p, e: e, n: a.name }; try { localStorage.setItem('loy_pts_v1', JSON.stringify(all)); } catch (x) { }
                 closeAccModal(); renderAccounts(); showToast('Updated ' + a.name);
@@ -13414,7 +13440,7 @@ var ANIM=[
             var pts = typeof o.points === 'number' && o.points >= 0 ? o.points : null, op = o.op === 'sub' || o.op === 'set' ? o.op : 'add';
             if (pts != null) p = op === 'sub' ? Math.max(0, p - pts) : op === 'set' ? pts : p + pts;
             if (/^\d{4}-\d{2}-\d{2}$/.test(o.expiry || '')) e = o.expiry;
-            p = Math.round(p); if (p === (Number(cur.p) || 0) && e === (cur.e || '')) return;
+            p = ptsN(p); if (p === (Number(cur.p) || 0) && e === (cur.e || '')) return;
             ptsWrite(a.id, { p: p, e: e, n: a.name }); undo.push([a.id, prev]);
             rows.push({ n: a.name, a: Number(cur.p) || 0, b: p, e: e });
         });
