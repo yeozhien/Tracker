@@ -3140,6 +3140,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         sub = (bq[0] > 0 ? 'Billed ' + accMoney(bq[0]) : '') + (bq[0] > 0 && dd ? ' \u00b7 ' : '') + (dd ? 'Due ' + dd : '');
                         if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Bill</span>';
                     }
+                    if (a.id === 'a26') sub = (sub ? sub + ' ' : '') + '<span role="button" onclick="event.stopPropagation();accMonthlyPremium()" style="display:inline-block;margin-left:6px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Monthly Premium</span>';
                     const dot = (!isCard && a.color && !chSub) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
@@ -3282,6 +3283,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             } catch (e) { }
         }
         // "Paid": the billed amount comes off Credit Used and the bill is cleared
+        function accMonthlyPremium() {
+            if (window._mpBusy) return; window._mpBusy = 1; setTimeout(function () { window._mpBusy = 0; }, 1500);
+            lgAdd({ id: Date.now(), type: 'transfer', date: getTodayStr(), amt: 833.33, acc: 'a11', to: 'a26', note: 'Monthly Premium' });
+            accData = null; try { renderAccounts(); } catch (e) { }
+            try { actToast([['Monthly Premium', '$833.33 from ' + lgAccName('a11') + ' to ' + lgAccName('a26')]]); } catch (e) { }
+        }
         function accPaid(id) {
             const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
             let bj = {}, ov = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
