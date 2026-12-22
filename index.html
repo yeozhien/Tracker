@@ -4864,14 +4864,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function txbLocal(ms) { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
         function txbItems() {
-            txbMM = txbMerchMap();
-            const items = txHistory().map((r, hi) => ({ t: r[0], ty: r[1], cat: r[2], acc: r[3], to: r[4], amt: r[5], cur: r[6] || '', orig: r[7] || 0, hi: hi, raw: r[2] || '', note: txbMM['h' + r[0] + '|' + r[3] + '|' + r[5]] || '' }));
+            const items = txHistory().map((r, hi) => ({ t: r[0], ty: r[1], cat: r[2], acc: r[3], to: r[4], amt: r[5], cur: r[6] || '', orig: r[7] || 0, hi: hi, raw: r[2] || '', note: '' }));
             lgLoad().forEach(e => {
                 const ty = e.type === 'income' ? 'i' : e.type === 'expense' ? 'e' : 't';
                 let cat = '';
                 if (ty === 'i') cat = (lgSrcIco(e.src) ? lgSrcIco(e.src) + ' ' : '') + e.src;
                 else if (ty === 'e') cat = e.cat ? (lgCatIco(e.cat) ? lgCatIco(e.cat) + ' ' : '') + e.cat : (e.note || '');
-                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: e.chd ? '' : lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, hid: e.hide ? 1 : 0, chd: e.chd ? 1 : 0, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || txbMM['l' + e.id] || '', accId: e.acc, toId: e.to });
+                items.push({ t: e.t || txbLocal(e.id), ty: ty, cat: cat, acc: e.chd ? '' : lgAccName(e.acc), to: ty === 't' ? lgAccName(e.to) : '', amt: Number(e.amt) || 0, cur: '', orig: 0, lid: e.id, hid: e.hide ? 1 : 0, chd: e.chd ? 1 : 0, raw: ty === 'i' ? (e.src || '') : (e.cat || ''), note: e.note || '', accId: e.acc, toId: e.to });
             });
             return items;
         }
@@ -4966,68 +4965,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (!bar) {
                 bar = document.createElement('div'); bar.id = 'txSearchBar'; bar.style.cssText = 'margin:10px 0 8px';
                 bar.innerHTML = '<input id="txSearchIn" type="search" placeholder="Search transactions" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;background:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-size:14px;color:#0f172a;outline:none">'
-                    + '<div id="txChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + [['all', 'All'], ['e', 'Expenses'], ['i', 'Income'], ['t', 'Transfers']].map(c => '<button type="button" data-tf="' + c[0] + '" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' + c[1] + '</button>').join('') + '<button type="button" onclick="txbMatchOpen()" style="margin-left:auto;border:1px solid #c7d2fe;background:#eef2ff;color:#4f46e5;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">Match merchants</button></div>';
+                    + '<div id="txChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + [['all', 'All'], ['e', 'Expenses'], ['i', 'Income'], ['t', 'Transfers']].map(c => '<button type="button" data-tf="' + c[0] + '" style="border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' + c[1] + '</button>').join('') + '</div>';
                 box.parentNode.insertBefore(bar, box);
                 let tm = null; const inp = bar.querySelector('#txSearchIn');
                 inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { txbQ = inp.value; txbLim = 7; renderLedger(); }, 120); });
                 bar.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; txbF = b.getAttribute('data-tf'); txbLim = 7; renderLedger(); });
             }
             bar.querySelectorAll('[data-tf]').forEach(b => { const on = b.getAttribute('data-tf') === txbF; b.style.background = on ? '#4f46e5' : '#fff'; b.style.color = on ? '#fff' : '#0f172a'; b.style.borderColor = on ? '#4f46e5' : '#e2e8f0'; });
-        }
-        // ---- fill in the merchant of older entries from the card tracker ----
-        let txbMM = {};
-        function txbMerchMap() { try { const o = JSON.parse(localStorage.getItem('tx_merch_v1') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
-        function txbCardOf(it) {
-            const nm = String(it.acc || '').toLowerCase(); let id = it.accId;
-            if (!id) { const a = accLoad().accounts.find(x => x.name && x.name.toLowerCase() === nm); if (a) id = a.id; }
-            if (id && LG_TRACKER[id] && id !== 'a5') return id;
-            if (/\bxl\b/.test(nm)) return 'a8'; if (/f&f|family/.test(nm)) return 'a7'; if (/hsbc\s*rev/.test(nm)) return 'a9'; if (/kris\s*flyer|krisflyer|kf\s*uob/.test(nm)) return 'a10';
-            return null;
-        }
-        function txbCardPool(id) { return ({ a7: transactions, a8: xlTransactions, a9: hsbcTransactions, a10: kfUobTransactions })[id] || []; }
-        function txbMatchRun() {
-            const res = { m: [], un: [], amb: [] }, used = new Set();
-            const items = txbItems().filter(it => it.ty === 'e' && !it.hid && !it.note).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
-            items.forEach(it => {
-                const cid = txbCardOf(it); if (!cid) return;
-                const day = String(it.t).slice(0, 10), amt = Math.round((+it.amt || 0) * 100), t0 = new Date(day + 'T00:00:00');
-                const eq = txbCardPool(cid).filter(x => x && String(x.note || '').trim() && !used.has(x) && Math.round((+x.amount || 0) * 100) === amt);
-                const dd = x => Math.abs((new Date(String(x.date).slice(0, 10) + 'T00:00:00') - t0) / 864e5);
-                let c = eq.filter(x => dd(x) === 0), tier = 'same day';
-                if (!c.length) { c = eq.filter(x => dd(x) === 1); tier = 'a day apart'; }
-                if (!c.length) { res.un.push({ it, card: LG_TRACKER[cid] }); return; }
-                const names = Array.from(new Set(c.map(x => String(x.note).trim())));
-                if (names.length > 1) { res.amb.push({ it, card: LG_TRACKER[cid], names }); return; }
-                used.add(c[0]);
-                res.m.push({ it, name: names[0], tier, card: LG_TRACKER[cid], key: it.lid ? 'l' + it.lid : 'h' + it.t + '|' + it.acc + '|' + it.amt });
-            });
-            return res;
-        }
-        function txMatchClose() { const e = document.getElementById('txMatchSheet'); if (e) e.remove(); }
-        function txbMatchOpen() {
-            txMatchClose();
-            const r = txbMatchRun(), fd = d => new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-            const m$ = v => '$' + (+v).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const w = document.createElement('div'); w.id = 'txMatchSheet';
-            w.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
-            w.addEventListener('click', e => { if (e.target === w) txMatchClose(); });
-            const line = (a, b, c, extra) => '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #e2e8f0">' + (extra || '') + '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + a + '</div><div style="font-size:11px;color:#64748b">' + b + '</div></div><div style="font-size:12.5px;font-weight:800;color:#4f46e5;text-align:right">' + c + '</div></div>';
-            const mrows = r.m.map((x, i) => line(accEsc(x.name), fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt) + ' \u00B7 ' + accEsc(x.card) + (x.tier !== 'same day' ? ' \u00B7 ' + x.tier : ''), '', '<input type="checkbox" data-mi="' + i + '" checked style="width:18px;height:18px;flex:none">')).join('');
-            const urows = r.un.slice(0, 40).map(x => line(fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt), accEsc(x.card) + ' \u00B7 ' + accEsc(x.it.cat || ''), 'no card entry')).join('') + r.amb.map(x => line(fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt), accEsc(x.card) + ' \u00B7 ' + accEsc(x.names.join(' or ')), 'unclear')).join('') + (r.un.length > 40 ? '<div style="padding:8px 0;font-size:12px;font-weight:700;color:#64748b;border-top:1px solid #e2e8f0">and ' + (r.un.length - 40) + ' more</div>' : '');
-            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Match merchants</b><button type="button" id="txMatchX" style="border:0;background:#e2e8f0;border-radius:999px;width:30px;height:30px;font-size:16px;cursor:pointer">\u2715</button></div>'
-                + '<div style="font-size:12.5px;color:#475569;margin:6px 0 8px;font-weight:600">' + r.m.length + ' matched \u00B7 ' + r.un.length + ' with no card entry \u00B7 ' + r.amb.length + ' unclear</div>'
-                + (r.m.length ? mrows + '<button type="button" id="txMatchGo" style="display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#4f46e5;color:#fff;padding:13px;font:inherit;font-size:14px;font-weight:800;cursor:pointer">Add ' + r.m.length + ' merchants</button>' : '<div style="padding:18px;text-align:center;font-weight:700;color:#64748b">Nothing new to match</div>')
-                + ((r.un.length || r.amb.length) ? '<details style="margin-top:12px"><summary style="font-size:13px;font-weight:800;color:#475569;cursor:pointer">Not matched (' + (r.un.length + r.amb.length) + ')</summary>' + urows + '</details>' : '') + '</div>';
-            document.body.appendChild(w);
-            w.querySelector('#txMatchX').onclick = txMatchClose;
-            const go = w.querySelector('#txMatchGo');
-            if (go) go.onclick = () => {
-                const mm = txbMerchMap(); let n = 0;
-                w.querySelectorAll('[data-mi]').forEach(c => { if (c.checked) { const x = r.m[+c.getAttribute('data-mi')]; mm[x.key] = x.name; n++; } });
-                if (n) localStorage.setItem('tx_merch_v1', JSON.stringify(mm));
-                txMatchClose(); renderLedger();
-                try { actToast([['Merchants', n + ' transaction' + (n === 1 ? '' : 's') + ' now show the merchant']]); } catch (e) { }
-            };
         }
         function renderLedger() {
             const box = document.getElementById('ledgerList'); if (!box) return;
@@ -11006,7 +10950,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'tx_merch_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -11142,7 +11086,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose', txMatchSheet: 'txMatchClose'
+        recapHost: 'recapClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
