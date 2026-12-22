@@ -13092,7 +13092,8 @@ var ANIM=[
     function drawCard() {
         var c = curCard, L = $('ciCardL'); if (!c || !L) return; var a = acct(c.id) || { name: c.n, v: 0 }, p = pend(c);
         $('ciCardT').textContent = a.name; $('ciCardB').textContent = a.miles ? a.txt + ' miles' : money(a.v);
-        L.innerHTML = p.length ? p.map(function (t) { return c.miles ? mrow(c, t) : row(c, t); }).join('') : '<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center"><p class="text-sm font-bold text-slate-700">No pending transactions</p></div>';
+        var rf = function (t) { return c.miles ? mrow(c, t) : row(c, t); };
+        L.innerHTML = p.length ? (typeof trkGroup === 'function' ? trkGroup(p, rf) : p.map(rf).join('')) : '<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center"><p class="text-sm font-bold text-slate-700">No pending transactions</p></div>';
         try { lucide.createIcons(); } catch (e) { }
         try { bindLogGestures(); } catch (e) { }
     }
