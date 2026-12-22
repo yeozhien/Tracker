@@ -5001,6 +5001,22 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 used.add(c[0]);
                 res.m.push({ it, name: names[0], tier, card: LG_TRACKER[cid], key: it.lid ? 'l' + it.lid : 'h' + it.t + '|' + it.acc + '|' + it.amt });
             });
+            // second pass: one card entry may have been logged as several parts on the same day (the parts add up to it)
+            const keyOf = it => it.lid ? 'l' + it.lid : 'h' + it.t + '|' + it.acc + '|' + it.amt, got = new Set(res.m.map(x => x.key)), byCD = {}, comboKeys = new Set();
+            txbItems().filter(it => it.t.slice(0, 7) === mkM && (it.ty === 'e' || it.ty === 't') && !it.hid && (!it.note || (it.ty === 't' && /^split\b/i.test(it.note))) && !got.has(keyOf(it)) && (+it.amt || 0) > 0).forEach(it => { const cid = txbCardOf(it); if (!cid) return; const k = cid + '|' + it.t.slice(0, 10); (byCD[k] = byCD[k] || []).push(it); });
+            Object.keys(byCD).forEach(k => {
+                const cid = k.split('|')[0], day = k.split('|')[1]; let rest = byCD[k].slice();
+                txbCardPool(cid).filter(x => x && String(x.note || '').trim() && !used.has(x) && String(x.date).slice(0, 10) === day).sort((a, b) => (+b.amount || 0) - (+a.amount || 0)).forEach(en => {
+                    const target = Math.round((+en.amount || 0) * 100), vals = rest.map(it => Math.round((+it.amt || 0) * 100)), n = Math.min(rest.length, 14), sols = [];
+                    (function go(i, sum, pick) { if (sols.length > 1) return; if (sum === target) { if (pick.length >= 2) sols.push(pick.slice()); return; } if (i >= n || sum > target) return; pick.push(i); go(i + 1, sum + vals[i], pick); pick.pop(); go(i + 1, sum, pick); })(0, 0, []);
+                    if (!sols.length) return;
+                    if (sols.length > 1) { res.amb.push({ it: rest[sols[0][0]], card: LG_TRACKER[cid], names: [String(en.note).trim() + ' (adds up more than one way)'] }); return; }
+                    const parts = sols[0].map(i => rest[i]); if (!parts.some(q => q.ty === 'e')) return;
+                    used.add(en); rest = rest.filter(it => parts.indexOf(it) < 0); parts.forEach(q => comboKeys.add(keyOf(q)));
+                    res.m.push({ it: parts[0], parts, name: String(en.note).trim(), tier: 'combined ' + parts.length + ' parts', card: LG_TRACKER[cid], key: keyOf(parts[0]), keys: parts.map(keyOf), total: +en.amount });
+                });
+            });
+            res.un = res.un.filter(x => !comboKeys.has(keyOf(x.it)));
             return res;
         }
         function txMatchClose() { const e = document.getElementById('txMatchSheet'); if (e) e.remove(); }
@@ -5012,7 +5028,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             w.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.addEventListener('click', e => { if (e.target === w) txMatchClose(); });
             const line = (a, b, c, extra) => '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #e2e8f0">' + (extra || '') + '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + a + '</div><div style="font-size:11px;color:#64748b">' + b + '</div></div><div style="font-size:12.5px;font-weight:800;color:#4f46e5;text-align:right">' + c + '</div></div>';
-            const mrows = r.m.map((x, i) => line(accEsc(x.name), fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt) + ' \u00B7 ' + accEsc(x.card) + (x.tier !== 'same day' ? ' \u00B7 ' + x.tier : ''), '', '<input type="checkbox" data-mi="' + i + '" checked style="width:18px;height:18px;flex:none">')).join('');
+            const mrows = r.m.map((x, i) => line(accEsc(x.name), fd(x.it.t) + ' \u00B7 ' + m$(x.total != null ? x.total : x.it.amt) + (x.parts ? ' = ' + x.parts.map(q => m$(q.amt)).join(' + ') : '') + ' \u00B7 ' + accEsc(x.card) + (x.tier !== 'same day' ? ' \u00B7 ' + x.tier : ''), '', '<input type="checkbox" data-mi="' + i + '" checked style="width:18px;height:18px;flex:none">')).join('');
             const urows = r.un.slice(0, 40).map(x => line(fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt), accEsc(x.card) + ' \u00B7 ' + accEsc(x.it.cat || ''), 'no card entry')).join('') + r.amb.map(x => line(fd(x.it.t) + ' \u00B7 ' + m$(x.it.amt), accEsc(x.card) + ' \u00B7 ' + accEsc(x.names.join(' or ')), 'unclear')).join('') + (r.un.length > 40 ? '<div style="padding:8px 0;font-size:12px;font-weight:700;color:#64748b;border-top:1px solid #e2e8f0">and ' + (r.un.length - 40) + ' more</div>' : '');
             w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Match merchants \u00B7 ' + new Date(+getMonthKey(currentDate).slice(0, 4), +getMonthKey(currentDate).slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button type="button" id="txMatchX" style="border:0;background:#e2e8f0;border-radius:999px;width:30px;height:30px;font-size:16px;cursor:pointer">\u2715</button></div>'
                 + '<div style="font-size:12.5px;color:#475569;margin:6px 0 8px;font-weight:600">' + r.m.length + ' matched \u00B7 ' + r.un.length + ' with no card entry \u00B7 ' + r.amb.length + ' unclear</div>'
@@ -5023,7 +5039,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const go = w.querySelector('#txMatchGo');
             if (go) go.onclick = () => {
                 const mm = txbMerchMap(); let n = 0;
-                w.querySelectorAll('[data-mi]').forEach(c => { if (c.checked) { const x = r.m[+c.getAttribute('data-mi')]; mm[x.key] = x.name; n++; } });
+                w.querySelectorAll('[data-mi]').forEach(c => { if (c.checked) { const x = r.m[+c.getAttribute('data-mi')]; (x.keys || [x.key]).forEach(kk => { mm[kk] = x.name; }); n++; } });
                 if (n) localStorage.setItem('tx_merch_v1', JSON.stringify(mm));
                 txMatchClose(); renderLedger();
                 try { actToast([['Merchants', n + ' transaction' + (n === 1 ? '' : 's') + ' now show the merchant']]); } catch (e) { }
