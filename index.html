@@ -2968,7 +2968,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'trip', name: 'Vacation on Hold', ico: '\u2708\uFE0F', bg: '#cffafe', open: 0, kind: 'hold' }
         ], accounts: [
             { id: 'a1', g: 'cash', name: 'Cash', bal: 0 },
-            { id: 'a2', g: 'cash', name: 'Vouchers', bal: 0 },
+            { id: 'a2', g: 'cash', name: 'Cash Vouchers', bal: 0 },
             { id: 'a3', g: 'cur', name: 'DBS Multiplier', bal: 0, color: '#ef4444' },
             { id: 'a4', g: 'cur', name: 'Maybank Savings', bal: 0, color: '#f59e0b' },
             { id: 'a5', g: 'cur', name: 'Chocolate Finance', bal: 0, color: '#78350f' },
@@ -2993,6 +2993,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'a24', g: 'loy', name: 'Breadtalk Group', bal: 0 },
             { id: 'a25', g: 'loy', name: 'Breadtalk Bundle Deal', bal: 0 },
             { id: 'a40', g: 'loy', name: 'RE&S', bal: 0, pts: 1 },
+            { id: 'a41', g: 'cash', name: 'Loyalty Vouchers', bal: 0, pts: 1, vch: 1 },
+            { id: 'a42', g: 'loy', name: 'Starbucks Stars', bal: 0, pts: 1 },
+            { id: 'a43', g: 'loy', name: 'Paris Baguette', bal: 0, pts: 1 },
             { id: 'a26', g: 'inv', name: 'AIA Investment Portfolio', bal: 0 },
             { id: 'a27', g: 'inv', name: 'Endowus Stable Income', bal: 0 },
             { id: 'a28', g: 'inv', name: 'AIA Savings Portfolio', bal: 0 },
@@ -3079,6 +3082,16 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .ac-row.ac-in{opacity:0;animation:acIn .38s cubic-bezier(.2,.8,.2,1) forwards}@keyframes acIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.ac-row.ac-in{animation:none;opacity:1}}
             .ac-row.ac-sub{padding-left:34px;background:#f8fafc;padding-top:8px;padding-bottom:8px}.ac-row.ac-sub .ac-n b{font-size:12px;font-weight:600;color:#475569}.ac-row.ac-sub .ac-v{font-size:12.5px;font-weight:700}.ac-row.ac-sub .ac-v small{font-size:9.5px}
             .ac-row:active{background:#f8fafc}
+            .lv-fly{position:fixed;z-index:400;pointer-events:none;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 12px 26px rgba(76,29,149,.38);-webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+            .lv-fly b{font-size:14px;font-weight:800;white-space:nowrap}.lv-fly i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85;border-left:1px dashed rgba(255,255,255,.6);padding-left:10px}
+            @keyframes lvPulse{0%{transform:scale(1);background:#fff}35%{transform:scale(1.035);background:#ede9fe}100%{transform:scale(1);background:#fff}}.lv-pulse{animation:lvPulse .6s ease-out}
+            .lv-in{opacity:0;animation:acIn .38s cubic-bezier(.2,.8,.2,1) forwards}@media (prefers-reduced-motion:reduce){.lv-in{animation:none;opacity:1}}
+            .lv-card{position:relative;overflow:hidden}.lv-card.lv-dis{overflow:visible;animation:lvDis 3s ease-in forwards;pointer-events:none}
+            @keyframes lvDis{0%,33%{opacity:1;filter:none;transform:none}100%{opacity:0;filter:blur(7px);transform:scale(.97) translateY(4px)}}
+            .lv-stamp{position:absolute;left:50%;top:50%;padding:3px 12px;border:3px solid #dc2626;border-radius:8px;color:#dc2626;font-size:19px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;background:rgba(255,255,255,.55);transform:translate(-50%,-50%) rotate(-11deg);opacity:0;animation:lvStamp .16s ease-out .46s forwards;pointer-events:none;z-index:1}
+            @keyframes lvStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-11deg) scale(1.25)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-11deg) scale(1)}}
+            .lv-tool{position:absolute;left:50%;top:50%;width:76px;height:96px;margin:0;opacity:0;pointer-events:none;z-index:2;animation:lvTool 1.05s cubic-bezier(.5,0,.6,1) forwards;filter:drop-shadow(0 6px 5px rgba(15,23,42,.28))}
+            @keyframes lvTool{0%{opacity:0;transform:translate(-50%,-250%) rotate(-11deg) scale(1.45)}16%{opacity:1}44%{opacity:1;transform:translate(-50%,-80%) rotate(-11deg) scale(1)}50%{opacity:1;transform:translate(-50%,-74%) rotate(-11deg) scale(.95)}62%{opacity:1;transform:translate(-50%,-80%) rotate(-11deg) scale(1)}100%{opacity:0;transform:translate(-50%,-230%) rotate(-11deg) scale(1.35)}}
             .ac-dot{width:10px;height:10px;border-radius:50%;flex:none}
             .ac-n{flex:1;min-width:0}.ac-n b{font-size:13.5px;font-weight:700;display:block;color:#0f172a}.ac-n span.s{font-size:11px;color:#64748b;font-weight:600}
             .ac-v{text-align:right;font-weight:800;font-size:14px;white-space:nowrap}.ac-v small{display:block;font-size:10.5px;color:#64748b;font-weight:600}
@@ -3106,6 +3119,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             document.head.appendChild(st);
         }
         function renderAccounts() {
+            cvMigrate();
             const box = document.getElementById('accountsView'); if (!box) return;
             try { chocoCatchUp(); } catch (e) { }
             accInjectStyle(); accInit();
@@ -3133,7 +3147,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
-                    if (a.pts) { right = ptsRight(a.id, a.name); sub = ''; }
+                    if (a.vch) { right = vchRight(); sub = ''; }
+                    else if (a.pts) { right = ptsRight(a.id, a.name); sub = ''; }
                     else if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
                     else if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
                     else if (a.goal > 0) { right = '<div class="ac-v"' + gcs + '>' + accMoney(v) + '<small>of ' + accMoney(a.goal) + '</small></div>'; bar = '<div class="ac-bar"><i style="width:' + Math.min(100, Math.round(v / a.goal * 100)) + '%"></i></div>'; }
@@ -3149,6 +3164,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
                     html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub ? ' ac-sub' : '') + (chSub && window._chAnim ? ' ac-in' : '') + '" data-aid="' + a.id + '" style="' + (chSub && window._chAnim ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    if (a.vch && lvOpen()) html += lvBlock(!!window._lvEdit);
                 });
                 html += '</div></div>';
             });
@@ -3171,6 +3187,60 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function ptsGet(id) { try { const o = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}, r = o[id] || { p: 0, e: '' }, d = ptsDays(r.e); if (d !== null && d < 0 && r.p) { const z = Object.assign({}, r, { p: 0 }); o[id] = z; try { localStorage.setItem('loy_pts_v1', JSON.stringify(o)); } catch (x) { } return z; } return r; } catch (e) { return { p: 0, e: '' }; } }
         function ptsDays(e) { if (!/^\d{4}-\d{2}-\d{2}$/.test(e || '')) return null; return Math.round((new Date(e + 'T00:00:00') - new Date(getTodayStr() + 'T00:00:00')) / 864e5); }
         function ptsFmt(e) { return new Date(e + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+        function vchCount() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; return ['mall', 'rest', 'loy'].reduce((t, k) => t + (Array.isArray(o[k]) ? o[k].filter(x => x && x.n).length : 0), 0); } catch (e) { return 0; } }
+        function lvOpen() { try { return localStorage.getItem('lv_open') === '1'; } catch (e) { return false; } }
+        function lvToggle() { window._lvEdit = false; const op = !lvOpen(); try { localStorage.setItem('lv_open', op ? '1' : ''); } catch (e) { } window._lvAnim = op; renderAccounts(); window._lvAnim = false; }
+        function lvEditToggle() { window._lvEdit = lvOpen() ? !window._lvEdit : true; try { localStorage.setItem('lv_open', '1'); } catch (e) { } renderAccounts(); }
+        // Loyalty Vouchers drop-down: Mall and Restaurant vouchers listed under the account row
+        function lvBlock(edit) {
+            const o = vchLoad(), fm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const inp = 'padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;min-width:0;background:#fff;color:#0f172a;box-sizing:border-box';
+            let an = 0; const ai = () => window._lvAnim ? ' lv-in" style="animation-delay:' + (an++ * 60) + 'ms;' : '" style="';
+            let h = '<div style="margin:2px 0 8px 14px;padding:4px 0 0">';
+            VCH_SECTIONS.forEach(function (sc) {
+                const k = sc[0], list = o[k].map((x, i) => ({ x, i })).sort((a, b) => (a.x.d || '9999') < (b.x.d || '9999') ? -1 : 1);
+                h += '<div class="' + ai().replace(/^ /, '') + 'font-size:10.5px;font-weight:800;color:#7c3aed;text-transform:uppercase;letter-spacing:.05em;margin:4px 2px 6px">' + sc[1] + '</div>';
+                if (!list.length) h += '<div style="padding:8px;border-radius:10px;background:#fff;border:1px dashed #d8b4fe;color:#94a3b8;font-size:12px;font-weight:600;text-align:center;margin-bottom:6px">None yet</div>';
+                list.forEach(function (q) {
+                    const dl = vchDays(q.x.d), bad = dl !== null && dl < 0, soon = dl !== null && dl >= 0 && dl <= 30;
+                    const tag = dl === null ? 'No expiry' : bad ? 'Exp: ' + fm(q.x.d) + ' (expired)' : (dl === 0 ? 'Exp: today' : 'Exp: ' + fm(q.x.d));
+                    h += '<div data-lvc="1" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid ' + (bad ? '#fecdd3' : '#ede9fe') + ';border-radius:10px;padding:8px 10px;margin-bottom:5px"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(q.x.n) + '</div><div style="font-size:11px;font-weight:700;margin-top:1px;color:' + (bad ? '#be123c' : soon ? '#b45309' : '#64748b') + '">' + tag + '</div></div>' + (edit ? '<button type="button" onclick="lvDel(\'' + k + '\',' + q.i + ')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:800">\u2715</button>' : '<button type="button" onclick="lvRedeem(this,\'' + k + '\',' + q.i + ')" style="flex:none;border:0;background:#7c3aed;color:#fff;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800">Redeem</button>') + '</div>';
+                });
+                if (edit) h += '<div style="display:grid;grid-template-columns:1fr 118px auto;gap:5px;margin:2px 0 8px"><input id="lvn_' + k + '" type="text" placeholder="Voucher" aria-label="Voucher" style="' + inp + '"><input id="lvd_' + k + '" type="date" aria-label="Expiry date" style="' + inp + '"><button type="button" onclick="lvAdd(\'' + k + '\')" style="border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:800;font-size:12px;padding:0 12px">Add</button></div>';
+            });
+            return h + '</div>';
+        }
+        function lvAdd(k) {
+            const n = document.getElementById('lvn_' + k), d = document.getElementById('lvd_' + k), v = (n.value || '').trim();
+            if (!v) { showToast('Enter a name'); n.focus(); return; }
+            const o = vchLoad(); o[k].push({ n: v, d: d.value || '' }); vchSave(o); renderAccounts(); showToast('Added');
+        }
+        // Redeem: stamp REDEEMED across just that voucher, dissolve it over 3 seconds, then remove it
+        function lvRedeem(btn, k, i) {
+            const card = btn.closest('[data-lvc]'); if (!card || card._r) return; card._r = 1;
+            const o = vchLoad(), it = o[k] && o[k][i]; if (!it) return;
+            const nm = it.n, dd = it.d;
+            const st = document.createElement('div'); st.className = 'lv-stamp'; st.textContent = 'Redeemed'; card.appendChild(st);
+            const tl = document.createElement('div'); tl.className = 'lv-tool'; tl.innerHTML = '<svg viewBox="0 0 76 96" width="76" height="96" aria-hidden="true"><rect x="26" y="2" width="24" height="34" rx="12" fill="#7c3aed"/><rect x="32" y="30" width="12" height="26" fill="#5b21b6"/><rect x="8" y="54" width="60" height="14" rx="4" fill="#6d28d9"/><rect x="6" y="68" width="64" height="22" rx="4" fill="#dc2626"/><rect x="12" y="73" width="52" height="4" rx="2" fill="#fecaca" opacity=".7"/></svg>'; card.appendChild(tl);
+            card.classList.add('lv-dis'); btn.style.visibility = 'hidden';
+            try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) { }
+            setTimeout(function () {
+                const v = vchLoad(), j = v[k].findIndex(function (x) { return x.n === nm && (x.d || '') === (dd || ''); });
+                if (j >= 0) { v[k].splice(j, 1); vchSave(v); }
+                renderAccounts();
+            }, 3000);
+        }
+        function lvDel(k, i) { const o = vchLoad(); o[k].splice(i, 1); vchSave(o); renderAccounts(); }
+        function vchRight() { const n = vchCount(); return '<div class="ac-v" style="color:#7c3aed;font-weight:900">' + n + '<small style="display:inline;margin-left:3px;color:#64748b;font-weight:800">' + (n === 1 ? 'voucher' : 'vouchers') + '</small><span style="display:inline-block;margin-left:6px;color:#7c3aed;font-size:11px;transition:transform .2s;transform:rotate(' + (lvOpen() ? 180 : 0) + 'deg)">\u25BE</span></div>'; }
+        // The old Vouchers cash account is now Cash Vouchers: carry the name into past transactions (runs only while old names remain)
+        function cvMigrate() {
+            try {
+                const th = localStorage.getItem('tx_history_v1');
+                if (th && th.indexOf('"Vouchers"') >= 0) { const arr = JSON.parse(th); let ch = 0; arr.forEach(r => { if (!Array.isArray(r)) return; if (r[3] === 'Vouchers') { r[3] = 'Cash Vouchers'; ch++; } if (r[1] === 't' && r[4] === 'Vouchers') { r[4] = 'Cash Vouchers'; ch++; } }); if (ch) localStorage.setItem('tx_history_v1', JSON.stringify(arr)); }
+                const lg = localStorage.getItem('ledger_v1');
+                if (lg && lg.indexOf('"Vouchers"') >= 0) { const arr = JSON.parse(lg); let ch = 0; (Array.isArray(arr) ? arr : []).forEach(r => { if (!r) return; if (r.acc === 'Vouchers') { r.acc = 'Cash Vouchers'; ch++; } if (r.to === 'Vouchers') { r.to = 'Cash Vouchers'; ch++; } }); if (ch) localStorage.setItem('ledger_v1', JSON.stringify(arr)); }
+            } catch (e) { }
+        }
         function ptsTxt(id) { const o = ptsGet(id); return 'points: ' + (Number(o.p) || 0) + (/^\d{4}-\d{2}-\d{2}$/.test(o.e || '') ? ', expires ' + o.e : ''); }
         function ptsWrite(id, v) { let all = {}; try { all = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}; } catch (x) { } all[id] = v; try { localStorage.setItem('loy_pts_v1', JSON.stringify(all)); } catch (x) { } }
         function ptsRight(id, nm) {
@@ -3180,7 +3250,79 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (n !== null) { const col = n <= 7 ? '#be123c' : n <= 30 ? '#b45309' : '#047857'; h += '<small style="display:block;margin-top:2px;font-weight:800;color:' + col + '">' + (n < 0 ? 'Loyalty Year Over' : 'Expires ' + ptsFmt(o.e)) + '</small>'; }
             return h + '</div>';
         }
+        // Suggested conversions per programme: [voucher value, points needed]; vouchers last one month from redemption
+        const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 0, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']] };
+        function ptsSugFor(name) { return PTS_SUG[String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []; }
+        // A ticket carrying the voucher name flies from the popup to the Loyalty Vouchers account
+        function lvFly(name, from) {
+            try {
+                if (!from) return;
+                const el = document.createElement('div');
+                el.className = 'lv-fly'; el.innerHTML = '<b></b><i>Voucher</i>'; el.firstChild.textContent = name; document.body.appendChild(el);
+                const w = el.offsetWidth, h = el.offsetHeight;
+                const sx = from.left + from.width / 2 - w / 2, sy = from.top + from.height / 2 - h / 2;
+                el.style.left = sx + 'px'; el.style.top = sy + 'px';
+                const pop = el.animate([{ transform: 'translate(0,0) scale(.6) rotate(-6deg)', opacity: 0 }, { transform: 'translate(0,-22px) scale(1.08) rotate(-3deg)', opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+                const finish = () => { el.remove(); const t2 = document.querySelector('[data-aid="a41"]'); if (t2) { t2.classList.remove('lv-pulse'); void t2.offsetWidth; t2.classList.add('lv-pulse'); } };
+                // wait for the popup to finish closing (the page can jump back), then scroll to the account and fly
+                setTimeout(function () {
+                    try {
+                        const tgt = document.querySelector('[data-aid="a41"]'); if (!tgt) { finish(); return; }
+                        const r0 = tgt.getBoundingClientRect();
+                        if (r0.top < 90 || r0.bottom > innerHeight - 90) window.scrollTo({ top: window.pageYOffset + r0.top - innerHeight / 2 + r0.height / 2, behavior: 'instant' });
+                        const tr = tgt.getBoundingClientRect();
+                        const dx = tr.left + tr.width - 70 - (sx + w / 2), dy = tr.top + tr.height / 2 - (sy + h / 2);
+                        const an = el.animate([
+                            { transform: 'translate(0,-22px) scale(1.08) rotate(-3deg)', opacity: 1 },
+                            { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 50) + 'px) scale(.9) rotate(5deg)', opacity: 1, offset: .55 },
+                            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.28) rotate(0deg)', opacity: .9 }
+                        ], { duration: 900, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
+                        an.onfinish = finish; setTimeout(function () { if (el.parentNode) finish(); }, 1500);
+                    } catch (e) { el.remove(); }
+                }, 420);
+            } catch (e) { }
+        }
+        function ptsPlusMonth() { const d = new Date(getTodayStr() + 'T00:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        // Tap a points account: turn points into a voucher (points are deducted, voucher goes to Restaurant Vouchers)
         function ptsEdit(id) {
+            closeAccModal();
+            const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
+            const o = ptsGet(id), lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a;box-sizing:border-box';
+            const w = document.createElement('div'); w.id = 'accModal';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><div><b style="font-size:16px;color:#0f172a">' + accEsc(a.name) + '</b><div style="font-size:12px;font-weight:800;color:#7c3aed;margin-top:2px">' + (Number(o.p) || 0).toLocaleString('en-SG') + ' pts</div></div><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>'
+                + ptsSugFor(a.name).map(function (q, i) { return '<div data-sg="' + i + '" style="display:flex;align-items:center;gap:10px;margin-top:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:#0f172a">' + q[0] + '</div><div data-sgt style="font-size:12px;font-weight:700;color:#7c3aed;margin-top:1px">' + q[1] + ' points</div></div><button type="button" data-sgb="' + i + '" aria-label="Redeem" style="width:38px;height:38px;border:0;border-radius:50%;background:#ede9fe;color:#7c3aed;font-size:18px;font-weight:900">\u2713</button></div>'; }).join('')
+                + '<label style="' + lbl + '">Voucher name</label><input id="pvN" type="text" style="' + inp + '">'
+                + '<label style="' + lbl + '">Points required</label><input id="pvP" type="number" inputmode="numeric" step="1" min="1" style="' + inp + '">'
+                + '<label style="' + lbl + '">Voucher expiry date</label><input id="pvE" type="date" style="' + inp + '">'
+                + '<button type="button" id="acSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#7c3aed;color:#fff;font-weight:800;font-size:14px">Save</button>'
+                + '</div>';
+            document.body.appendChild(w);
+            w.querySelector('#acX').onclick = closeAccModal;
+            w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
+            w.querySelectorAll('[data-sgb]').forEach(function (bt) {
+                bt.onclick = function () {
+                    const q = ptsSugFor(a.name)[+bt.getAttribute('data-sgb')], cur = ptsGet(id), row = bt.closest('[data-sg]'), tx = row.querySelector('[data-sgt]');
+                    if (!q) return;
+                    if (q[1] > (Number(cur.p) || 0)) { tx.textContent = 'Not enough points'; tx.style.color = '#be123c'; clearTimeout(row._t); row._t = setTimeout(function () { tx.textContent = q[1] + ' points'; tx.style.color = '#7c3aed'; }, 2200); return; }
+                    ptsWrite(id, { p: (Number(cur.p) || 0) - q[1], e: cur.e || '', n: a.name });
+                    const v = vchLoad(); v.rest.push({ n: q[3] + ' ' + q[0], d: q[2] ? ptsPlusMonth() : '' }); vchSave(v);
+                    const fr = bt.getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(q[3] + ' ' + q[0], fr);
+                };
+            });
+            w.querySelector('#acSave').onclick = () => {
+                const nm = w.querySelector('#pvN').value.trim(), need = Math.round(parseFloat(w.querySelector('#pvP').value) || 0), ex = w.querySelector('#pvE').value || '';
+                if (!nm) { showToast('Enter a voucher name'); return; }
+                if (need < 1) { showToast('Enter the points required'); return; }
+                const cur = ptsGet(id);
+                if (need > (Number(cur.p) || 0)) { showToast('Not enough points. You have ' + (Number(cur.p) || 0)); return; }
+                ptsWrite(id, { p: (Number(cur.p) || 0) - need, e: cur.e || '', n: a.name });
+                const v = vchLoad(); v.rest.push({ n: nm, d: ex }); vchSave(v);
+                const fr = w.querySelector('#acSave').getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(nm, fr);
+            };
+        }
+        function ptsEditRaw(id) {
             closeAccModal();
             const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
             const o = ptsGet(id), lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
@@ -3206,7 +3348,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accEditBal(id) {
             closeAccModal();
             const d = accLoad(), a = d.accounts.find(x => x.id === id); if (!a) return;
-            if (a.pts) { ptsEdit(id); return; }
+            if (a.vch) { lvEditToggle(); return; }
+            if (a.pts) { ptsEditRaw(id); return; }
             const g = d.groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt', delta = accDelta(id);
             const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a';
             let bl = null, inst = null;
@@ -3375,6 +3518,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.target.closest('[data-chp]')) { try { const on = localStorage.getItem('choco_open') !== '1'; localStorage.setItem('choco_open', on ? '1' : ''); window._chAnim = on; } catch (x) { } renderAccounts(); window._chAnim = false; return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
+                { const pa = accLoad().accounts.find(x => x.id === rid); if (pa && pa.vch) { if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; lvEditToggle(); } else { if (box._dt) clearTimeout(box._dt.timer); box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; lvToggle(); }, 320) }; } return; } if (pa && pa.pts) { ptsEdit(rid); return; } }
                 // Others Owe: no double tap (a tap lists transactions), except Mother, whose double tap opens her page
                 if (ACC_OWE.indexOf(rid) >= 0 && rid !== 'a20') { accTxList(rid, 0); return; }
                 if (rid === 'a20' || ACC_LINKS[rid]) {
@@ -3388,7 +3532,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         const ACC_OWE = ['a19', 'a20', 'a21'];
         // double tap on the Family Trip account opens the trip tracker inside the app
-        const ACC_LINKS = { a36: 1, a2: 2, a5: 3, a101: 3, a102: 3, a103: 3 };
+        const ACC_LINKS = { a36: 1, a5: 3, a101: 3, a102: 3, a103: 3 };
         function accOpenLink(u, id) { if (u === 3) chocoOpen(id); else if (u === 2) vchOpen(); else openTripView(); }
 
         // ===== Chocolate Finance daily returns (private synced key 'choco_v1'; double tap a sub-account to view, hold a day to edit) =====
@@ -3480,8 +3624,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             };
         }
         // ===== Vouchers: double tap the Vouchers account. Saved in the private synced key 'vouchers_v1' =====
-        const VCH_SECTIONS = [['mall', 'Mall Vouchers', 'Voucher', 'e.g. Takashimaya $50'], ['rest', 'Restaurant Vouchers', 'Voucher', 'e.g. Din Tai Fung $30'], ['loy', 'Restaurant Loyalty Points', 'Loyalty type', 'e.g. Paradise Dynasty points']];
-        function vchLoad() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; VCH_SECTIONS.forEach(s => { if (!Array.isArray(o[s[0]])) o[s[0]] = []; }); return o; } catch (e) { return { mall: [], rest: [], loy: [] }; } }
+        const VCH_SECTIONS = [['mall', 'Mall Vouchers', 'Voucher', 'e.g. Takashimaya $50'], ['rest', 'Restaurant Vouchers', 'Voucher', 'e.g. Din Tai Fung $30']];
+        function vchLoad() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; VCH_SECTIONS.forEach(s => { if (!Array.isArray(o[s[0]])) o[s[0]] = []; }); if (Array.isArray(o.loy) && o.loy.length) { o.rest = o.rest.concat(o.loy); o.loy = []; try { localStorage.setItem('vouchers_v1', JSON.stringify(o)); } catch (x) { } } return o; } catch (e) { return { mall: [], rest: [], loy: [] }; } }
         function vchSave(o) { try { localStorage.setItem('vouchers_v1', JSON.stringify(o)); } catch (e) { } }
         function vchClose() { const e = document.getElementById('vchView'); if (e) e.remove(); }
         function vchDays(d) { if (!d) return null; const a = new Date(d + 'T00:00:00'), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); }
@@ -3497,7 +3641,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const o = vchLoad(), keep = {}; w.querySelectorAll('input').forEach(i => { keep[i.id] = i.value; });
             const inp = 'padding:10px 11px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:600;min-width:0;background:#fff;color:#0f172a';
             const fm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-            let h = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 24px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Vouchers</b><button type="button" onclick="vchClose()" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>';
+            let h = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 24px"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Loyalty Vouchers</b><button type="button" onclick="vchClose()" aria-label="Close" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:800;color:#475569">\u2715</button></div>';
             VCH_SECTIONS.forEach(s => {
                 const k = s[0], list = o[k].map((x, i) => ({ x, i })).sort((a, b) => (a.x.d || '9999') < (b.x.d || '9999') ? -1 : 1);
                 h += '<div style="margin-top:16px"><div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:0 4px 6px">' + s[1] + '</div>';
@@ -10979,7 +11123,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         try {
             var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             accLoad().accounts.forEach(function (a) {
-                if (!a.pts) return; var o = ptsGet(a.id); if (!/^\d{4}-\d{2}-\d{2}$/.test(o.e || '')) return;
+                if (!a.pts || a.vch) return; var o = ptsGet(a.id); if (!/^\d{4}-\d{2}-\d{2}$/.test(o.e || '')) return;
                 var dt = new Date(o.e + 'T00:00:00'), n = Math.round((dt - today()) / 864e5); if (isNaN(n) || n < 0 || n > 30) return;
                 out.push({ n: n, urgent: n <= 7, t: a.name + ' \u00B7 ' + (Number(o.p) || 0).toLocaleString('en-SG') + ' pts\nExpiring ' + ('0' + dt.getDate()).slice(-2) + ' ' + M[dt.getMonth()] });
             });
@@ -13048,7 +13192,7 @@ var ANIM=[
                 if (x.type === 'expense') row2 = merHtml(x) + row2 + splitHtml(x); row2 += '<div class="r2"><button type="button" class="btn sec" data-act="form" style="margin:0">Open in form</button></div>';
             } else if (isAuto(x)) { row2 = autoHtml(x); } else if (x.type === 'miles') { row2 = milesHtml(x); } else if (x.type === 'bill') row2 = '<div class="r2">' + debtSel(x.acc) + '<label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label><label>Due<input type="date" class="dt" data-k="date" value="' + x.date + '"></label></div>';
             else row2 = '<div class="r2">' + (x.type === 'voucher' ? '<label>$<input type="number" step="0.01" class="am" data-k="amt" value="' + (x.amt == null ? '' : x.amt) + '" placeholder="Amount"></label>' : '') + '<label>' + (x.type === 'voucher' ? 'Expires' : 'On') + '<input type="date" class="dt" data-k="date" value="' + x.date + '"></label></div>';
-            if (x.type === 'voucher' && !x.vedit) { var vk = x.vkind || vchKey(x.name); row2 += '<div class="r2"><select data-k="vkind">' + [['mall', 'Mall voucher'], ['rest', 'Restaurant voucher'], ['loy', 'Loyalty points']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === vk ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }
+            if (x.type === 'voucher' && !x.vedit) { var vk = x.vkind || vchKey(x.name); row2 += '<div class="r2"><select data-k="vkind">' + [['mall', 'Mall voucher'], ['rest', 'Restaurant voucher']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === vk ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; }
             return '<div class="it' + (x.on ? '' : ' off') + '" data-i="' + x.id + '"><input type="checkbox" ' + (x.on ? 'checked' : '') + ' data-k="on" aria-label="Include"><div class="tp"><select class="ty ' + x.type + '" data-k="type">' + TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (x.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select><input type="text" class="nm" data-k="name" value="' + esc(x.name || '') + '" placeholder="' + nl + '"></div>' + row2 + (x.type === 'reminder' ? (x.edit ? '<div class="sr">Editing: ' + esc(x.edit) + '</div>' : '') + '<div class="r2"><button type="button" class="btn sec" data-act="form" style="margin:0">Open in form</button></div>' : '') + (fl.length && x.on ? '<div class="fl">' + fl.join(' \u00b7 ') + '</div>' : '') + '<div class="sr">Read from: ' + hi(x.raw, x.hits || []) + '</div></div>';
         }).join('');
         var flagged = items.filter(function (x) { return x.on && problems(x).length; });
@@ -13075,7 +13219,7 @@ var ANIM=[
     var sampleP = null; function getSample() { if (!sampleP) sampleP = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; }) : Promise.resolve(null); return sampleP; }
     function sfx() { var rl = remList().slice(0, 40).map(function (t, i) { return (i + 1) + '. ' + t.replace(/\n/g, ' / ').slice(0, 500); }).join(' | '); return SFX0 + ' The note may contain typos, spelling mistakes, nicknames or mixed English and Chinese; as long as the meaning is clear, treat it as correct and use the right account, merchant, category, voucher or reminder. For a reminder you may add "edit" (the NUMBER of the existing reminder in the list below) when the note is about something an existing reminder already tracks, such as adding spend to a promotion total, and then "name" is the full new text of that reminder, keeping everything else exactly as listed and only the asked change made (do the arithmetic). Example: existing 1. "Dining Promotion [Total Spent: $100.00]", the note says additional $20 spent to the dining promo, gives edit 1 and name "Dining Promotion [Total Spent: $120.00]". Existing reminders: ' + (rl || 'none') + '. Points accounts (loyalty programmes that hold points): ' + (ptl() || 'none') + '. Existing vouchers and loyalty points: ' + (vcl() || 'none') + '. When the user says the expiry of one of these changed or was extended, use type voucher with "edit" the NUMBER of the voucher in its list and "date" the new expiry date. If an existing reminder also mentions it, add a second item of type reminder with "edit" the reminder number and "name" the full new reminder text with only the date changed. When the user says SimplyGo fares were billed or charged to a card use type simplygo with account the card (Maybank Family & Friends or KrisFlyer UOB) and amount what was billed. When the user says a credit card bill was paid, settled or cleared use type paybill with account the card and amount what was paid or null. Use type bill only for a new statement amount with a due date. For airline miles use type miles with "kind" log earn, convert or redeem, "source" one of kf_flights, kf_krisplus, kf_chope, kf_creditcards, kf_yuu, kf_others (KrisFlyer) or max_chocolate, max_atome, max_voucher, max_heymax, max_others (Max Miles) for earn, "convert" choco (Chocolate Finance returns in dollars become Max Miles) or max (Max Miles become KrisFlyer miles) for convert, "amount" the miles (dollars for convert choco), "flightCost" the dollar value of the flight for redeem or null, and "name" a short note.'; }
     var SFX0 = ' For an expense you may also add "merchant" (the shop or restaurant name only), "mcc" (a 4 digit merchant category code only if the user wrote one, else empty) and "split" (a list of {"who":"Mother|Father|Others","amount":number} for what other people owe the user; the user\'s own share is not listed and amount stays the total charged). Example: Lunch at Yakiniku Like (MCC 5812) total $50 on XL, mom $20, dad $20, me $10 gives one expense, name Lunch at Yakiniku Like, amount 50, account Maybank XL Rewards Card, merchant Yakiniku Like, mcc 5812, category Meals, split Mother 20 and Father 20. When any part is for or with Mother (an expense split or a transfer to her), also add "label", the one pill that fits best, whether the note is in English or Chinese: \u65e9\u9910 (breakfast), \u5348\u9910 (lunch), \u665a\u9910 (dinner or supper), \u7cd5\u70b9 (pastries, cakes, bread, snacks, dessert, drinks, bubble tea, coffee), \u5fb7\u58eb (taxi, Grab, Gojek, any ride), 4D, TOTO, \u8d85\u5e02\u8d2d\u7269 (supermarket, groceries, household shopping) or \u5176\u4ed6 (anything else, then also add "labelOther", a short Chinese description such as \u836f\u8d39 for medicine). Meals that are not clearly a time of day follow the time of day now. For any public transport fare (MRT, LRT, bus, train, tram, ferry, EZ-Link, SimplyGo) the merchant is SimplyGo, mcc 4111 and category Transport; taxis, Grab and Gojek are not public transport. For a new reminder leave "date" empty unless the user states a date, deadline or expiry, or a relative one such as 15 days before 8 June, tomorrow or next Friday; then work out the real date as YYYY-MM-DD (an offset counts from the stated date, and a date without a year is the next upcoming one) and keep "name" to the task alone, with no date written in it (for an expiry end the name with the word expires). Example: Remind me to purchase China Train Tickets 15 days before 8 June gives name Purchase China Train Tickets and date 24 May of the next year it falls in. A reminder with no date is fine and stays without one. If the note is a question or a request to look something up, show, list, total, compare, check or explain something about the user\'s own money, accounts, cards, spending, miles, reminders or vouchers (for example how much did I spend on dining last month, what is my net worth, when does my voucher expire, which card has the most owed) and does not ask to log, change or add anything, reply with exactly [{"type":"ask"}] and nothing else. If the note asks to change or recategorise several existing logs at once (for example change all my Grab logs to Transport, move the Dine out logs to Meals) and does not add a new log, reply with exactly [{"type":"bulk","find":"words to look for in the log note, written in lowercase, alternatives separated by |, or empty","fromCat":"the category the logs are in now if the user named one, else empty","to":"the new category, written exactly as listed with its sub category if one fits","since":"YYYY-MM-DD or empty","until":"YYYY-MM-DD or empty"}] and nothing else; a month with no year is the current year, and this month means from its first day to today. If the note is about a loyalty programme that appears in the list of points accounts below (earning points, using or redeeming points, stating a new points total, or changing or extending the expiry date of the points), give an item of type points: "account" the programme name as listed, "op" add for earned points, sub for points used or redeemed, or set when the user states the new total, "points" the number (or null when only the expiry changes), "expiry" the new expiry date as YYYY-MM-DD (work out the real date from the current expiry shown in the list when the user says extend by some months; empty when the expiry is not mentioned), and "create" true only when the user says to add a new loyalty programme that is not in the list. Use type points instead of voucher for these programmes. Only add "note" when the user wrote it after the word note (for example note: no onions), exactly as written; otherwise leave note empty, never copy the title or merchant into it.';
-    function sysPrompt() { return 'You turn short personal notes into entries for a finance app. Today is ' + iso(now0()) + '. Reply with a JSON array only, no other text. Each item: {"type":"voucher|bill|reminder|expense|income|transfer","name":"","amount":number|null,"date":"YYYY-MM-DD","repeat":"monthly|","account":"","to":"","category":""}. Accounts: ' + accs().map(function (a) { return a.name; }).join(', ') + '. Expense categories: ' + catPrompt(EXPENSE_CATS) + '. Income sources: ' + catPrompt(INCOME_SOURCES) + '. Use "category" for the expense category or income source, always the full form with its sub category when one fits, written exactly as listed (for example Meals \u203A Dine out/Takeaway, Transport \u203A Public Transport, Transport \u203A Taxi/PHV). Dates without a year mean the next upcoming one, except spending which is today or earlier. For a voucher put its dollar value in amount and its expiry in date, and add "section" using your own knowledge of the brand: mall (shopping mall, department store, supermarket, retail or general gift vouchers such as Takashimaya, CapitaLand, NTUC FairPrice, Uniqlo), rest (restaurant, cafe, food and drink or dining vouchers such as Din Tai Fung, Paradise Dynasty, Starbucks drink vouchers, Toast Box) or loy (loyalty points, stars, miles or membership points, such as Starbucks Stars or restaurant points). Nicknames: XL = Maybank XL Rewards Card, F&F = Maybank Family & Friends, HSBC = HSBC Revolution, KF or KrisFlyer = KrisFlyer UOB, Citi = Citi Cashback+, DBS = DBS Multiplier, Choco = Chocolate Finance, Mum or Mom = Mother, Dad = Father. Meals out, kopi and bubble tea are Meals or Snacks, MRT, bus, Grab and Gojek rides are Transport. Name is a short title in sentence case without the amount. When the account is not stated leave it empty, never guess. Include one item per thing mentioned.' + sfx(); }
+    function sysPrompt() { return 'You turn short personal notes into entries for a finance app. Today is ' + iso(now0()) + '. Reply with a JSON array only, no other text. Each item: {"type":"voucher|bill|reminder|expense|income|transfer","name":"","amount":number|null,"date":"YYYY-MM-DD","repeat":"monthly|","account":"","to":"","category":""}. Accounts: ' + accs().map(function (a) { return a.name; }).join(', ') + '. Expense categories: ' + catPrompt(EXPENSE_CATS) + '. Income sources: ' + catPrompt(INCOME_SOURCES) + '. Use "category" for the expense category or income source, always the full form with its sub category when one fits, written exactly as listed (for example Meals \u203A Dine out/Takeaway, Transport \u203A Public Transport, Transport \u203A Taxi/PHV). Dates without a year mean the next upcoming one, except spending which is today or earlier. For a voucher put its dollar value in amount and its expiry in date, and add "section" using your own knowledge of the brand: mall (shopping mall, department store, supermarket, retail or general gift vouchers such as Takashimaya, CapitaLand, NTUC FairPrice, Uniqlo), rest (restaurant, cafe, food and drink or dining vouchers such as Din Tai Fung, Paradise Dynasty, Starbucks drink vouchers, Toast Box). Nicknames: XL = Maybank XL Rewards Card, F&F = Maybank Family & Friends, HSBC = HSBC Revolution, KF or KrisFlyer = KrisFlyer UOB, Citi = Citi Cashback+, DBS = DBS Multiplier, Choco = Chocolate Finance, Mum or Mom = Mother, Dad = Father. Meals out, kopi and bubble tea are Meals or Snacks, MRT, bus, Grab and Gojek rides are Transport. Name is a short title in sentence case without the amount. When the account is not stated leave it empty, never guess. Include one item per thing mentioned.' + sfx(); }
     async function run() { var txt = document.getElementById('sfIn').value; if (txt.trim() && !busy) { var hasTok = !!getTok(), smp = hasTok ? null : await getSample(); if (hasTok || smp) { items = []; ai = null; askAI(txt); return; } } items = parse(txt); ai = txt.trim() ? 'Claude was not available, so this is the basic reading.' : null; if (!items.length) { document.getElementById('sfOut').innerHTML = '<div class="note" style="text-align:center;padding:14px">Nothing found.</div>'; return; } render(); }
     /* ---------- Claude (through the private Supabase function) ---------- */
     var PIN = 0.1 / 1e6, POUT = 0.5 / 1e6; // Haiku 5.5: $0.10 in / $0.50 out per million tokens (prompts under 100K)
@@ -13156,7 +13300,7 @@ var ANIM=[
         out.push('TODAY ' + T + ', Singapore, amounts in S$.');
         try { var t = accTotals(); out.push('NET WORTH ' + n2(t.net) + '; spendable cash and current accounts ' + n2(t.spend) + '; credit card balances ' + n2(t.bills) + ' (negative means owed); owed to me ' + n2(t.owed) + '; investments and savings ' + n2(t.inv)); } catch (e) { }
         out.push('\nACCOUNTS (group | name | balance; a negative card balance is what is owed):');
-        D.accounts.forEach(function (a) { try { out.push((gn[a.g] || a.g) + ' | ' + a.name + ' | ' + (a.pts ? ptsTxt(a.id) : n2(accValue(a))) + (a.cur ? ' (' + a.amt + ' in foreign currency at rate ' + a.rate + ')' : '')); } catch (e) { } });
+        D.accounts.forEach(function (a) { try { out.push((gn[a.g] || a.g) + ' | ' + a.name + ' | ' + (a.vch ? vchCount() + ' vouchers' : a.pts ? ptsTxt(a.id) : n2(accValue(a))) + (a.cur ? ' (' + a.amt + ' in foreign currency at rate ' + a.rate + ')' : '')); } catch (e) { } });
         var bj = J('acc_bill_v1', {}), bl = Object.keys(bj).filter(function (k) { return bj[k] && bj[k][0] > 0; }).map(function (k) { return (an[k] || k) + ' bill ' + n2(bj[k][0]) + ' due ' + bj[k][1]; });
         if (bl.length) out.push('\nCARD BILLS: ' + bl.join('; '));
         var ins = J('acc_inst_v1', {}), il = Object.keys(ins).map(function (k) { return (an[k] || k) + ' monthly ' + n2(ins[k].amt) + ' paid from ' + (an[ins[k].to] || ins[k].to); });
@@ -13249,7 +13393,7 @@ var ANIM=[
         };
     }
     /* ---------- loyalty points: add, use, set, change the expiry ---------- */
-    function ptsAccs() { try { return accLoad().accounts.filter(function (a) { return a.pts; }); } catch (e) { return []; } }
+    function ptsAccs() { try { return accLoad().accounts.filter(function (a) { return a.pts && !a.vch; }); } catch (e) { return []; } }
     function ptl() { return ptsAccs().map(function (a) { var o = ptsGet(a.id); return a.name + ': ' + (Number(o.p) || 0) + ' points' + (o.e ? ', expires ' + o.e : ', no expiry date'); }).join(' | '); }
     function ptsCreate(name) {
         var cfg = {}; try { cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {}; } catch (e) { }
@@ -13343,7 +13487,7 @@ var ANIM=[
         if (type === 'paybill') { x.acc = /^a(7|8|9|10|11|12)$/.test(acc) ? acc : ''; }
         if (type === 'miles') { x.mk = ['earn', 'convert', 'redeem'].indexOf(o.kind) >= 0 ? o.kind : 'earn'; var ms = ''; try { ms = MILES_SOURCES.some(function (m) { return m.id === o.source; }) ? o.source : 'kf_others'; } catch (e) { } x.msrc = ms; x.conv = o.convert === 'max' ? 'max' : 'choco'; x.flight = typeof o.flightCost === 'number' && o.flightCost > 0 ? o.flightCost : null; }
         if (type === 'reminder' && o.edit) { var rl = remList(), hit = remPick(rl, o.edit); x.edit = hit || ''; if (hit && hit.indexOf('\n') >= 0) x.name = String(x.name || '').replace(/ \/ /g, '\n'); }
-        if (type === 'voucher') x.vkind = ['mall', 'rest', 'loy'].indexOf(o.section) >= 0 ? o.section : vchKey(nm);
+        if (type === 'voucher') x.vkind = ['mall', 'rest'].indexOf(o.section) >= 0 ? o.section : vchKey(nm);
         if (type === 'voucher' && o.edit) { var vh = vfind(o.edit); if (vh) { x.vedit = vh.n; x.vsec = vh.sec; x.name = vh.n; } }
         if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a14'; }
         x.note = String(o.note || '').trim().slice(0, 120);
@@ -13537,7 +13681,7 @@ var ANIM=[
         } catch (e) { console.error(e); return { err: String(e.message || e) }; }
     }
     /* ---------- saving ---------- */
-    function vchKey(n) { return /points?|loyalty/i.test(n) ? 'loy' : /restaurant|dining|dine|food|kopitiam|cafe|buffet|din tai fung|meal/i.test(n) ? 'rest' : 'mall'; }
+    function vchKey(n) { return /restaurant|dining|dine|food|kopitiam|cafe|buffet|din tai fung|meal/i.test(n) ? 'rest' : 'mall'; }
     function logCard(x, merName, mccCode) {
         var card = LG_TRACKER[x.acc], m = mccAll().find(function (q) { return q.name === merName; }); if (!m && mccCode) m = { name: merName, mcc: String(mccCode), isNew: true }; if (!card || !m) return false;
         var spendEl = document.getElementById('mccSpend'), expEl = document.getElementById('lgExpAcc'), codeEl = document.getElementById('mccCodeInput'); if (!spendEl || !expEl || !codeEl) return false;
