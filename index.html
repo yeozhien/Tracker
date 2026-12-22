@@ -3280,7 +3280,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         // Suggested conversions per programme: [voucher value, points needed]; vouchers last one month from redemption
         const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'resgroup': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 1, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']], 'nex': [['$5 voucher', 1000, 'm6e', 'NEX', 'mall']], 'lmalls': [['$5 voucher', 5000, 'y1', 'L Malls', 'mall']] };
-        function ptsSugFor(name) { return PTS_SUG[String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []; }
+        function ptsSugFor(name) {
+            const raw = String(name || '').toLowerCase(), k = raw.replace(/[^a-z0-9]/g, '');
+            if (PTS_SUG[k]) return PTS_SUG[k];
+            // tolerant matching so renamed accounts keep their suggestions
+            if (/^res\b|\bre&s\b/.test(raw) || /^res(group)?$/.test(k)) return PTS_SUG.res;
+            if (/starbucks\s*stars?/.test(raw)) return PTS_SUG.starbucksstars;
+            if (/paris\s*baguette/.test(raw)) return PTS_SUG.parisbaguette;
+            if (/\bnex\b/.test(raw)) return PTS_SUG.nex;
+            if (/privileg|priviledg|^l\s*malls?$/.test(raw)) return PTS_SUG.lmalls;
+            return [];
+        }
         // A ticket carrying the voucher name flies from the popup to the Loyalty Vouchers account
         function lvFly(name, from, pts) {
             try {
