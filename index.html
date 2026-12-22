@@ -3231,7 +3231,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (!list.length) h += '<div style="padding:8px;border-radius:10px;background:#fff;border:1px dashed #d8b4fe;color:#94a3b8;font-size:12px;font-weight:600;text-align:center;margin-bottom:6px">None yet</div>';
                 list.forEach(function (q) {
                     const dl = vchDays(q.x.d), bad = dl !== null && dl < 0, soon = dl !== null && dl >= 0 && dl <= 30;
-                    const tag = dl === null ? 'No expiry' : bad ? 'Exp: ' + fm(q.x.d) + ' (expired)' : (dl === 0 ? 'Exp: today' : 'Exp: ' + fm(q.x.d));
+                    const tag = dl === null ? 'No Expiry Date' : bad ? 'Exp: ' + fm(q.x.d) + ' (expired)' : (dl === 0 ? 'Exp: today' : 'Exp: ' + fm(q.x.d));
                     h += '<div data-lvc="1" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid ' + (bad ? '#fecdd3' : '#ede9fe') + ';border-radius:10px;padding:8px 10px;margin-bottom:5px"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(q.x.n) + '</div><div style="font-size:11px;font-weight:700;margin-top:1px;color:' + (bad ? '#be123c' : soon ? '#b45309' : '#64748b') + '">' + tag + '</div></div>' + (edit ? '<button type="button" onclick="lvDel(\'' + k + '\',' + q.i + ')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:800">\u2715</button>' : '<button type="button" onclick="lvRedeem(this,\'' + k + '\',' + q.i + ')" style="flex:none;border:0;background:#7c3aed;color:#fff;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800">Redeem</button>') + '</div>';
                 });
                 if (edit) h += '<div style="display:grid;grid-template-columns:1fr 118px auto;gap:5px;margin:2px 0 8px"><input id="lvn_' + k + '" type="text" placeholder="Voucher" aria-label="Voucher" style="' + inp + '"><input id="lvd_' + k + '" type="date" aria-label="Expiry date" style="' + inp + '"><button type="button" onclick="lvAdd(\'' + k + '\')" style="border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:800;font-size:12px;padding:0 12px">Add</button></div>';
@@ -3276,6 +3276,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (nm && o.n !== nm && (o.p || o.e)) ptsWrite(id, { p: o.p, e: o.e, n: nm });
             let h = '<div class="ac-v" style="color:#7c3aed;font-weight:900">' + (Number(o.p) || 0).toLocaleString('en-SG') + '<small style="display:inline;margin-left:3px;color:#64748b;font-weight:800">pts</small>';
             if (n !== null) { const col = n <= 7 ? '#be123c' : n <= 30 ? '#b45309' : '#047857'; h += '<small style="display:block;margin-top:2px;font-weight:800;color:' + col + '">' + (n < 0 ? 'Loyalty Year Over' : 'Expires ' + ptsFmt(o.e)) + '</small>'; }
+            else h += '<small style="display:block;margin-top:2px;font-weight:800;color:#94a3b8">No Expiry Date</small>';
             return h + '</div>';
         }
         // Suggested conversions per programme: [voucher value, points needed]; vouchers last one month from redemption
