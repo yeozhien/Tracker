@@ -10790,7 +10790,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', sfView: 'sfClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', sfView: 'sfClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -12543,6 +12543,7 @@ var ANIM=[
         ['database-backup', 'Device storage and backup', 'Copy, download or restore your data', 'openBackupModal()'],
         ['pencil', 'Edit accounts and categories', 'Rename, add, remove and reorder', 'openEditManager()'],
         ['palette', 'Interface settings', 'Appearance and start animation', 'openInterfaceSettings()'],
+        ['bell', 'Reminder alerts', 'Daily phone notification and time', 'openAlerts()'],
         ['log-out', 'Sign out of sync', 'Switch to a different account', 'window._sbc&&window._sbc.auth.signOut().then(function(){location.reload()})']
     ];
     window.openSettings = function () {
@@ -13447,6 +13448,95 @@ var ANIM=[
     }
     window.__recatDine = run;
     [3000, 9000, 20000].forEach(function (ms) { setTimeout(run, ms); });
+})();
+</script>
+<script>
+// Reminder alerts: a daily phone notification for reminders and vouchers due within 7 days (or overdue), at a time you choose.
+(function () {
+    var FN = 'https://emavwpfstxueporrhbct.supabase.co/functions/v1/push-daily';
+    var SUPPORT = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    function el(id) { return document.getElementById(id); }
+    function icons() { try { if (window.lucide && lucide.createIcons) lucide.createIcons(); } catch (e) { } }
+    function b64(s) { var p = '='.repeat((4 - s.length % 4) % 4), r = (s + p).replace(/-/g, '+').replace(/_/g, '/'), raw = atob(r), o = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) o[i] = raw.charCodeAt(i); return o; }
+    function call(q, body) {
+        var sb = window._sbc;
+        return fetch(FN + (q || ''), { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', apikey: sb.supabaseKey, authorization: 'Bearer ' + sb.supabaseKey }, body: body ? JSON.stringify(body) : undefined })
+            .then(function (r) { if (!r.ok) throw new Error('The alert service is not set up yet'); return r.json(); });
+    }
+    function reg() { return Promise.race([navigator.serviceWorker.ready, new Promise(function (_, rj) { setTimeout(function () { rj(new Error('The app is still starting, try again')); }, 5000); })]); }
+    function say(t, bad) { var s = el('alSt'); if (s) { s.textContent = t; s.className = 'text-xs font-bold ' + (bad ? 'text-rose-600' : 'text-slate-500'); } }
+    function view(on) {
+        var sw = el('alSw'); if (!sw) return;
+        sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        sw.className = 'relative w-12 h-7 rounded-full transition shrink-0 ' + (on ? 'bg-emerald-500' : 'bg-slate-300');
+        sw.firstChild.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
+        var t = el('alTest'); if (t) t.disabled = !on;
+    }
+    var cur = { sub: null };
+    async function refresh() {
+        var sb = window._sbc;
+        if (!SUPPORT) { say('This browser can\u2019t receive alerts. On iPhone, add the app to your Home Screen first.', true); view(false); return; }
+        if (!sb || !window._sbUid) { say('Sign in to sync to turn on alerts.', true); view(false); return; }
+        if (Notification.permission === 'denied') { say('Notifications are blocked in your phone settings.', true); view(false); return; }
+        try {
+            var r = await reg(), s = await r.pushManager.getSubscription();
+            cur.sub = s;
+            if (s) {
+                var q = await sb.from('push_subs').select('at_time').eq('endpoint', s.endpoint).maybeSingle();
+                if (q.data) { el('alTime').value = q.data.at_time; view(true); say('On \u00B7 every day at ' + q.data.at_time); return; }
+            }
+            view(false); say('Off');
+        } catch (e) { view(false); say(e.message || 'Could not check alerts', true); }
+    }
+    async function turnOn() {
+        var sb = window._sbc;
+        var perm = await Notification.requestPermission();
+        if (perm !== 'granted') { say('Notifications are blocked in your phone settings.', true); return; }
+        var r = await reg(), k = await call('?action=key');
+        var s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.key) });
+        var res = await sb.from('push_subs').upsert({ endpoint: s.endpoint, user_id: window._sbUid, sub: s.toJSON(), at_time: el('alTime').value || '07:00' }, { onConflict: 'endpoint' });
+        if (res.error) { try { await s.unsubscribe(); } catch (e) { } throw res.error; }
+        cur.sub = s;
+    }
+    async function turnOff() {
+        var s = cur.sub; if (!s) return;
+        await window._sbc.from('push_subs').delete().eq('endpoint', s.endpoint);
+        try { await s.unsubscribe(); } catch (e) { }
+        cur.sub = null;
+    }
+    window.openAlerts = function () {
+        if (el('alertView')) return;
+        var w = document.createElement('div'); w.id = 'alertView'; w.style.zIndex = '60';
+        w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
+        w.innerHTML = '<div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">'
+            + '<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-extrabold text-slate-900">Reminder alerts</h3>'
+            + '<button type="button" data-x class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>'
+            + '<div class="space-y-3">'
+            + '<div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="bell-ring" class="w-5 h-5"></i></span><span class="flex-1 text-sm font-extrabold text-slate-900">Daily alerts</span>'
+            + '<button type="button" id="alSw" role="switch" aria-checked="false" class="relative w-12 h-7 rounded-full transition shrink-0 bg-slate-300"><span class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition"></span></button></div>'
+            + '<div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="clock" class="w-5 h-5"></i></span><span class="flex-1 text-sm font-extrabold text-slate-900">Time</span>'
+            + '<input id="alTime" type="time" value="07:00" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-extrabold text-slate-900"></div>'
+            + '<button type="button" id="alTest" disabled class="w-full py-3 rounded-2xl bg-slate-900 text-white text-sm font-extrabold disabled:opacity-40 active:scale-[0.99] transition">Send a test</button>'
+            + '<div id="alSt" class="text-xs font-bold text-slate-500 min-h-[1rem]"></div></div></div>';
+        w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) window.alertClose(); });
+        document.body.appendChild(w); icons();
+        el('alSw').onclick = async function () {
+            var on = el('alSw').getAttribute('aria-checked') === 'true';
+            try { say('Working\u2026'); if (on) await turnOff(); else await turnOn(); await refresh(); } catch (e) { say((e && e.message) || 'Something went wrong', true); view(on); }
+        };
+        el('alTime').onchange = async function () {
+            var v = el('alTime').value || '07:00';
+            if (!cur.sub) return;
+            var res = await window._sbc.from('push_subs').update({ at_time: v }).eq('endpoint', cur.sub.endpoint);
+            if (res.error) say('Could not save the time', true); else say('On \u00B7 every day at ' + v);
+        };
+        el('alTest').onclick = async function () {
+            if (!cur.sub) return;
+            try { say('Sending\u2026'); var r = await call('', { test: true, endpoint: cur.sub.endpoint }); say(r.sent ? 'Sent. Check your notifications.' : 'Could not send. Turn alerts off and on again.', !r.sent); } catch (e) { say(e.message, true); }
+        };
+        refresh();
+    };
+    window.alertClose = function () { var w = el('alertView'); if (w) w.remove(); };
 })();
 </script>
 </body>
