@@ -4711,7 +4711,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 // year to date: income less expenses from 1 Jan of the chosen year up to today (the whole year for past years)
                 const yr = mk.slice(0, 4), td = getTodayStr(); let ytd = 0;
                 allItems.forEach(it => { if (it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) { if (it.ty === 'i') ytd += it.amt; else if (it.ty === 'e') ytd -= it.amt; } });
-                sm.innerHTML += '<div style="grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year-to-date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px" data-cu="' + ytd + '" data-cuk="led:ytd" data-cuf="s">' + m$(ytd) + '</div></div>';
+                { const ym = {}; allItems.forEach(it => { if (it.t.slice(0, 4) === yr && it.t.slice(0, 10) <= td) { const q = it.t.slice(5, 7); ym[q] = ym[q] || { i: 0, e: 0 }; if (it.ty === 'i') ym[q].i += it.amt; else if (it.ty === 'e') ym[q].e += it.amt; } }); window.__ytdD = { yr: yr, ym: ym, td: td }; }
+                sm.innerHTML += '<div role="button" onclick="txbYtdOpen()" style="cursor:pointer;grid-column:1/-1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:16px;padding:10px 12px"><div style="font-size:10.5px;font-weight:800;color:#0369a1;text-transform:uppercase;letter-spacing:.03em">Total Savings (year-to-date)</div><div style="font-size:17px;font-weight:800;color:#0369a1;margin-top:2px" data-cu="' + ytd + '" data-cuk="led:ytd" data-cuf="s">' + m$(ytd) + '</div></div>';
             }
             txbMonthItems = monthItems;
             const dayAll = {};
@@ -10790,7 +10791,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', sfView: 'sfClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -13632,6 +13633,51 @@ var ANIM=[
     }
     window.__recatSnacks = run;
     [3500, 9500, 21000].forEach(function (ms) { setTimeout(run, ms); });
+})();
+</script>
+<script>
+// Total savings year to date: tap the card for each month's savings, animated
+(function () {
+    var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    function money(n) { return (n < -0.004 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function sgn(n) { return (n > 0.004 ? '+' : '') + money(n); }
+    function esc2(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function count(el, to, ms, delay, fmt) {
+        if (!el) return; var st = null;
+        function tick(t) { if (st === null) st = t; var p = Math.min(1, (t - st) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(tick); else el.textContent = fmt(to); }
+        el.textContent = fmt(0); setTimeout(function () { requestAnimationFrame(tick); }, delay);
+    }
+    window.txbYtdOpen = function () {
+        var D = window.__ytdD; if (!D || document.getElementById('ytdView')) return;
+        var now = new Date(), last = String(D.yr) === String(now.getFullYear()) ? now.getMonth() + 1 : 12, rows = [], tot = 0, mx = 1;
+        for (var m = 1; m <= last; m++) { var q = D.ym[('0' + m).slice(-2)] || { i: 0, e: 0 }, sv = q.i - q.e; tot += sv; mx = Math.max(mx, Math.abs(sv)); rows.push({ m: m, i: q.i, e: q.e, s: sv }); }
+        var reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+        var w = document.createElement('div'); w.id = 'ytdView'; w.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,23,.6);opacity:0;transition:opacity .2s';
+        var tc = tot >= 0 ? '#0369a1' : '#be123c';
+        w.innerHTML = '<style>#ytdView .yr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;opacity:0;transform:translateY(14px)}#ytdView .yr.in{opacity:1;transform:none;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.9,.3,1.2)}#ytdView .yb{height:6px;border-radius:3px;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}@keyframes ytdP{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}</style>'
+            + '<div style="background:#fff;width:100%;max-width:448px;max-height:88vh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(40px);transition:transform .35s cubic-bezier(.2,.9,.3,1)" id="ytdSheet">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div><div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#64748b">Total savings \u00B7 ' + esc2(D.yr) + '</div><div id="ytdTot" style="font-size:28px;font-weight:900;color:' + tc + '">' + (reduce ? money(tot) : money(0)) + '</div></div><button type="button" data-x style="border:0;border-radius:999px;padding:10px;background:#f1f5f9;color:#475569;font-weight:900;line-height:1;width:40px;height:40px;font-size:16px">\u2715</button></div>'
+            + '<div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:4px">' + rows.map(function (r, i) {
+                var c = r.s >= 0 ? '#047857' : '#be123c', bg = r.s >= 0 ? '#10b981' : '#f43f5e', cur = String(D.yr) === String(now.getFullYear()) && r.m === now.getMonth() + 1;
+                return '<div class="yr" data-i="' + i + '"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:800;color:#0f172a">' + MN[r.m - 1] + (cur ? ' <span style="font-size:10px;font-weight:800;color:#0369a1;background:#e0f2fe;border-radius:8px;padding:1px 7px;vertical-align:1px">so far</span>' : '') + '</span><span class="yv" data-v="' + r.s + '" style="font-size:15px;font-weight:900;color:' + c + '">' + (reduce ? sgn(r.s) : sgn(0)) + '</span></div>'
+                    + '<div style="height:6px;border-radius:3px;background:#e2e8f0;margin:7px 0 5px;overflow:hidden"><div class="yb" data-w="' + Math.round(Math.abs(r.s) / mx * 100) + '" style="background:' + bg + (reduce ? ';width:' + Math.round(Math.abs(r.s) / mx * 100) + '%;transition:none' : '') + '"></div></div>'
+                    + '<div style="font-size:11.5px;font-weight:700;color:#64748b">Income ' + money(r.i) + ' \u00B7 Expenses ' + money(r.e) + '</div></div></div>';
+            }).join('') + '</div></div>';
+        w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) window.ytdClose(); });
+        document.body.appendChild(w);
+        requestAnimationFrame(function () { w.style.opacity = '1'; document.getElementById('ytdSheet').style.transform = 'none'; });
+        var els = w.querySelectorAll('.yr');
+        if (reduce) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+        els.forEach(function (el, i) {
+            var d = 280 + i * 90;
+            setTimeout(function () { el.classList.add('in'); var b = el.querySelector('.yb'); if (b) b.style.width = b.getAttribute('data-w') + '%'; }, d);
+            var v = el.querySelector('.yv'); count(v, parseFloat(v.getAttribute('data-v')), 650, d + 120, sgn);
+        });
+        var end = 280 + els.length * 90 + 300;
+        count(document.getElementById('ytdTot'), tot, 900, 200, money);
+        setTimeout(function () { var t = document.getElementById('ytdTot'); if (t) t.style.animation = 'ytdP .45s ease'; }, Math.max(1100, end));
+    };
+    window.ytdClose = function () { var w = document.getElementById('ytdView'); if (!w) return; w.style.opacity = '0'; setTimeout(function () { if (w.parentNode) w.remove(); }, 180); };
 })();
 </script>
 </body>
