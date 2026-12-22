@@ -3076,7 +3076,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             .ac-gi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex:none}
             .ac-gt{flex:1;min-width:0}.ac-gt b{font-size:14px;font-weight:800;display:block;color:#0f172a}.ac-gt span{font-size:11px;color:#64748b;font-weight:600}
             .ac-tot{font-weight:800;font-size:15px;text-align:right}.ac-tot small{display:block;font-size:10px;color:#64748b;font-weight:600}
-            .ac-chev{color:#64748b;font-size:12px;transition:transform .2s}.ac-grp.closed .ac-chev{transform:rotate(-90deg)}.ac-grp.closed .ac-rows{display:none}
+            .ac-chev{color:#64748b;font-size:14px;transition:transform .2s;margin-left:4px}.ac-grp.closed .ac-chev{transform:rotate(-90deg)}.ac-grp.closed .ac-rows{display:none}.ac-gh:active{background:#f8fafc}
             .ac-rows{border-top:1px solid #e2e8f0}
             .ac-row{display:flex;align-items:center;gap:11px;padding:11px 14px 11px 16px;border-bottom:1px solid #e2e8f0;cursor:pointer}
             .ac-row.ac-in{opacity:0;animation:acIn .38s cubic-bezier(.2,.8,.2,1) forwards}@keyframes acIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.ac-row.ac-in{animation:none;opacity:1}}
@@ -3140,15 +3140,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
             d.groups.forEach(g => {
                 const rows = d.accounts.filter(a => a.g === g.id);
-                html += '<div class="ac-grp"><div class="ac-gh" style="cursor:default"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
-                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '</div><div class="ac-rows">';
+                const gOp = !!(window._gOpen && window._gOpen[g.id]);
+                html += '<div class="ac-grp' + (gOp ? '' : ' closed') + '"><div class="ac-gh" data-gh="' + g.id + '"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
+                    + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '<span class="ac-chev">\u25BE</span></div><div class="ac-rows">';
+                if (!gOp) { html += '</div></div>'; return; }
                 const CHI = ['a5', 'a101', 'a102', 'a103'], chM = g.id === 'cur' ? rows.filter(a => CHI.indexOf(a.id) >= 0) : [];
                 if (!window._chInit) { window._chInit = 1; try { localStorage.setItem('choco_open', '0'); } catch (e) { } }
                 let chOpen = false, chDone = false, chN = 0; try { chOpen = localStorage.getItem('choco_open') === '1'; } catch (e) { }
                 rows.forEach(a => {
-                    const chSub = chM.length > 1 && CHI.indexOf(a.id) >= 0;
+                    const chSub = chM.length > 1 && CHI.indexOf(a.id) >= 0, gA = window._gAnim === g.id;
                     if (chSub) {
-                        if (!chDone) { chDone = true; const cs = chM.reduce((s, x) => s + accValue(x), 0); html += '<div class="ac-row" data-chp="1" style="--c:#78350f;cursor:pointer;-webkit-user-select:none;user-select:none"><span class="ac-dot" style="background:#78350f"></span><div class="ac-n"><b>Chocolate Finance</b></div><div class="ac-v ' + cls(cs) + '">' + accMoney(cs) + '</div></div>'; }
+                        if (!chDone) { chDone = true; const cs = chM.reduce((s, x) => s + accValue(x), 0); html += '<div class="ac-row' + (gA ? ' ac-in' : '') + '" data-chp="1" style="' + (gA ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:#78350f;cursor:pointer;-webkit-user-select:none;user-select:none"><span class="ac-dot" style="background:#78350f"></span><div class="ac-n"><b>Chocolate Finance</b></div><div class="ac-v ' + cls(cs) + '">' + accMoney(cs) + '</div></div>'; }
                         if (!chOpen) return;
                     }
                     const v = accValue(a), isCard = g.kind === 'debt', c = a.color || '#64748b';
@@ -3170,14 +3172,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const dot = (!isCard && a.color && !chSub) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
                     const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub ? ' ac-sub' : '') + (chSub && window._chAnim ? ' ac-in' : '') + '" data-aid="' + a.id + '" style="' + (chSub && window._chAnim ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub ? ' ac-sub' : '') + ((chSub && window._chAnim) || gA ? ' ac-in' : '') + '" data-aid="' + a.id + '" style="' + ((chSub && window._chAnim) || gA ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                     if (a.vch && lvOpen()) html += lvBlock(!!window._lvEdit);
                 });
                 html += '</div></div>';
             });
             box.innerHTML = html;
         }
-        function accToggleGroup(id) { const g = accLoad().groups.find(x => x.id === id); if (!g) return; g.open = g.open ? 0 : 1; accSave(); renderAccounts(); }
+        function accToggleGroup(id) { window._gOpen = window._gOpen || {}; window._gOpen[id] = !window._gOpen[id]; window._gAnim = window._gOpen[id] ? id : null; renderAccounts(); window._gAnim = null; }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
         function setOverviewView(v) {
             try { localStorage.setItem('ov_view', v); } catch (e) { }
@@ -3264,6 +3266,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function lvFly(name, from, pts) {
             try {
                 if (!from) return;
+                if (!(window._gOpen && window._gOpen.cash)) { window._gOpen = window._gOpen || {}; window._gOpen.cash = true; window._gAnim = 'cash'; renderAccounts(); window._gAnim = null; }
                 const el = document.createElement('div');
                 el.className = 'lv-tk'; el.innerHTML = '<div class="m"><em>Admit one \u00b7 Voucher</em><b></b><span class="p"></span></div><div class="st">\uD83C\uDF9F\uFE0F</div><div class="sh"></div>';
                 el.querySelector('b').textContent = name; el.querySelector('.p').textContent = pts ? 'Redeemed with ' + pts.toLocaleString('en-SG') + ' points' : 'Redeemed';
@@ -3541,6 +3544,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
             box.addEventListener('click', e => {
                 if (e.target.closest('[role=button]')) return;
+                { const gh = e.target.closest('[data-gh]'); if (gh) { accToggleGroup(gh.getAttribute('data-gh')); return; } }
                 if (box._skip) { box._skip = false; return; }
                 if (e.target.closest('[data-chp]')) { try { const on = localStorage.getItem('choco_open') !== '1'; localStorage.setItem('choco_open', on ? '1' : ''); window._chAnim = on; } catch (x) { } renderAccounts(); window._chAnim = false; return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
