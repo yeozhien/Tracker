@@ -4614,6 +4614,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
             if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
             const fxPick = (function () { const kindOf = c => c === 'Gift/Treat/Donation' || String(c).indexOf('Gift/Treat/Donation \u203A ') === 0 ? 'gf' : c === 'Shopping' || String(c).indexOf('Shopping \u203A ') === 0 ? 'sh' : c === 'Others \u203A Gaming' ? 'gm' : /^(Lottery[^\u203A]*\u203A\s*)?4D$/.test(c) ? 'ld' : /^(Lottery[^\u203A]*\u203A\s*)?TOTO$/.test(c) ? 'lt' : /^(Lottery[^\u203A]*\u203A\s*)?Mahjong$/.test(c) ? 'lm' : /^(Meals|Food)( \u203A |$)/.test(c) ? 'ml' : /^Groceries\/Snacks( \u203A |$)/.test(c) ? 'gs' : /^Groceries( \u203A |$)/.test(c) ? 'gr' : /^Snacks( \u203A |$)/.test(c) ? 'sn' : c === 'Transport \u203A Public Transport' ? 'pt' : c === 'Transport \u203A Taxi/PHV' ? 'tx' : c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : String(c).indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null; const rows = [[(document.getElementById('lgExpCat') || {}).value || '', lgCat1()]].concat(lgCatXVals().map(r => [r.cat, r.amt])); let first = null; const sum = {}; rows.forEach(r => { const k = kindOf(r[0]); if (!k || !(r[1] > 0)) return; if (!first) first = k; sum[k] = (sum[k] || 0) + r[1]; }); return first ? [first, sum[first]] : null; })();
+            try { if (mccSelected && mccSelected.isNew) mccRememberNew(mccSelected.name, mccSelected.mcc, mccLocation === 'overseas'); } catch (e) { }
             if (lgHey.on) { if (!lgHeySave()) return; if (fxPick) { try { expenseFx(fxPick[0], fxPick[1]); } catch (e) { } } lgBackToTx(); return; }
             const card = lgExpCard();
             if (card) {
@@ -8636,10 +8637,13 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             if (Object.keys(mccLoggedSig).some(n => mccLoggedSig[n] && mccLoggedSig[n].sig === ctx.sig)) return;
             if (mccSelected && mccSelected.isNew) {
                 mccLoadCustom();
-                const ent = { name: mccSelected.name, mcc: mccSelected.mcc };
-                if (mccLocation === 'overseas') ent.overseas = true;
-                mccCustom.push(ent);
-                try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { }
+                let ent = mccCustom.find(m => String(m.name).toLowerCase() === String(mccSelected.name).toLowerCase());
+                if (!ent) {
+                    ent = { name: mccSelected.name, mcc: mccSelected.mcc };
+                    if (mccLocation === 'overseas') ent.overseas = true;
+                    mccCustom.push(ent);
+                    try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { }
+                }
                 mccSelected = ent;
             }
             const date = lgDateVal();
@@ -9408,7 +9412,40 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             try {
                 localStorage.setItem(SAVED_MERCHANTS_KEY, JSON.stringify(savedMerchants));
             } catch (e) {}
+            try { const mm = String(key).match(/^(ff|xl|hsbc|kfuob)_(.+)$/); if (mm) mccRememberNew(clean, mccGuess(mm[2])); } catch (e) {}
         }
+
+        // keep every merchant (with its MCC) in the Log Transaction merchant list
+        function mccRememberNew(name, mcc, overseas) {
+            name = String(name || '').trim(); mcc = String(mcc || '');
+            if (!name || name.length > 60 || !/^\d{4}$/.test(mcc) || /^MCC \d{4}$/i.test(name)) return false;
+            mccLoadCustom();
+            if (mccAll().some(m => String(m.name).toLowerCase() === name.toLowerCase())) return false;
+            const ent = { name, mcc }; if (overseas) ent.overseas = true; mccCustom.push(ent);
+            try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { }
+            return true;
+        }
+        // best guess of the MCC from a tracker category (used only when a merchant was typed straight into a tracker)
+        function mccGuess(cat) {
+            const c = String(cat || '').toLowerCase();
+            if (/din|food|restaurant/.test(c)) return '5812';
+            if (/groc/.test(c)) return '5411';
+            if (/commute|transport|travel|transit/.test(c)) return '4111';
+            if (/telco|stream/.test(c)) return '4814';
+            if (/online|shop/.test(c)) return '5999';
+            return '';
+        }
+        function mccBackfill() {
+            try {
+                const d = new Date(), pre = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), add = [];
+                [transactions, xlTransactions, hsbcTransactions, kfUobTransactions].forEach(arr => (arr || []).forEach(t => {
+                    if (!t || !t.note || String(t.date || '').slice(0, 7) !== pre) return;
+                    const g = mccGuess(t.category); if (mccRememberNew(t.note, g)) add.push(String(t.note).trim() + ' (' + g + ')');
+                }));
+                if (add.length) actToast([['Merchants', add.length + ' added to the log list: ' + add.slice(0, 4).join(', ') + (add.length > 4 ? ' and ' + (add.length - 4) + ' more' : '')]]);
+            } catch (e) { }
+        }
+        setTimeout(mccBackfill, 4000); setTimeout(mccBackfill, 15000);
 
         function getMerchantsForKey(key) {
             const custom = Array.isArray(savedMerchants[key]) ? savedMerchants[key] : [];
