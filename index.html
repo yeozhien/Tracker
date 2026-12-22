@@ -3202,14 +3202,29 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function ptsFmt(e) { return new Date(e + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
         function vchCount() { try { const o = JSON.parse(localStorage.getItem('vouchers_v1') || '{}') || {}; return ['mall', 'rest', 'loy'].reduce((t, k) => t + (Array.isArray(o[k]) ? o[k].filter(x => x && x.n).length : 0), 0); } catch (e) { return 0; } }
         function lvOpen() { try { return localStorage.getItem('lv_open') === '1'; } catch (e) { return false; } }
-        function lvToggle() { window._lvEdit = false; const op = !lvOpen(); try { localStorage.setItem('lv_open', op ? '1' : ''); } catch (e) { } window._lvAnim = op; renderAccounts(); window._lvAnim = false; }
-        function lvEditToggle() { window._lvEdit = lvOpen() ? !window._lvEdit : true; try { localStorage.setItem('lv_open', '1'); } catch (e) { } renderAccounts(); }
+        function lvSetOpen(on) { try { localStorage.setItem('lv_open', on ? '1' : ''); } catch (e) { } }
+        // Update only the Loyalty Vouchers row and its list (no full redraw of the Accounts page, so it opens instantly)
+        function lvApply(anim) {
+            const row = document.querySelector('#accountsView [data-aid="a41"]'); if (!row) { renderAccounts(); return; }
+            const nx = row.nextElementSibling; if (nx && nx.hasAttribute('data-lvb')) nx.remove();
+            const v = row.querySelector('.ac-v'); if (v) v.outerHTML = vchRight();
+            if (lvOpen()) { window._lvAnim = !!anim; const t = document.createElement('div'); t.innerHTML = lvBlock(!!window._lvEdit); window._lvAnim = false; row.after(t.firstElementChild); }
+        }
+        function lvToggle() { window._lvEdit = false; const op = !lvOpen(); lvSetOpen(op); lvApply(op); }
+        function lvEditToggle() { window._lvEdit = lvOpen() ? !window._lvEdit : true; lvSetOpen(true); lvApply(false); }
+        // One tap opens or closes at once; a second quick tap switches to the editing panel (or back to the plain list)
+        function lvTap(box) {
+            const now = Date.now(), t0 = box._lvT;
+            if (t0 && now - t0.t < 340) { box._lvT = null; window._lvEdit = !(t0.pre.open && t0.pre.edit); lvSetOpen(true); lvApply(false); return; }
+            box._lvT = { t: now, pre: { open: lvOpen(), edit: !!window._lvEdit } };
+            lvToggle();
+        }
         // Loyalty Vouchers drop-down: Mall and Restaurant vouchers listed under the account row
         function lvBlock(edit) {
             const o = vchLoad(), fm = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
             const inp = 'padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;min-width:0;background:#fff;color:#0f172a;box-sizing:border-box';
             let an = 0; const ai = () => window._lvAnim ? ' lv-in" style="animation-delay:' + (an++ * 60) + 'ms;' : '" style="';
-            let h = '<div style="margin:2px 0 8px 14px;padding:4px 0 0">';
+            let h = '<div data-lvb="1" style="margin:2px 0 8px 14px;padding:4px 0 0">';
             VCH_SECTIONS.forEach(function (sc) {
                 const k = sc[0], list = o[k].map((x, i) => ({ x, i })).sort((a, b) => (a.x.d || '9999') < (b.x.d || '9999') ? -1 : 1);
                 h += '<div class="' + ai().replace(/^ /, '') + 'font-size:10.5px;font-weight:800;color:#7c3aed;text-transform:uppercase;letter-spacing:.05em;margin:4px 2px 6px">' + sc[1] + '</div>';
@@ -3226,7 +3241,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function lvAdd(k) {
             const n = document.getElementById('lvn_' + k), d = document.getElementById('lvd_' + k), v = (n.value || '').trim();
             if (!v) { showToast('Enter a name'); n.focus(); return; }
-            const o = vchLoad(); o[k].push({ n: v, d: d.value || '' }); vchSave(o); renderAccounts(); showToast('Added');
+            const o = vchLoad(); o[k].push({ n: v, d: d.value || '' }); vchSave(o); lvApply(false); showToast('Added');
         }
         // Redeem: stamp REDEEMED across just that voucher, dissolve it over 3 seconds, then remove it
         function lvRedeem(btn, k, i) {
@@ -3240,10 +3255,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             setTimeout(function () {
                 const v = vchLoad(), j = v[k].findIndex(function (x) { return x.n === nm && (x.d || '') === (dd || ''); });
                 if (j >= 0) { v[k].splice(j, 1); vchSave(v); }
-                renderAccounts();
+                lvApply(false);
             }, 3000);
         }
-        function lvDel(k, i) { const o = vchLoad(); o[k].splice(i, 1); vchSave(o); renderAccounts(); }
+        function lvDel(k, i) { const o = vchLoad(); o[k].splice(i, 1); vchSave(o); lvApply(false); }
         function vchRight() { const n = vchCount(); return '<div class="ac-v" style="color:#7c3aed;font-weight:900">' + n + '<small style="display:inline;margin-left:3px;color:#64748b;font-weight:800">' + (n === 1 ? 'voucher' : 'vouchers') + '</small><span style="display:inline-block;margin-left:6px;color:#7c3aed;font-size:11px;transition:transform .2s;transform:rotate(' + (lvOpen() ? 180 : 0) + 'deg)">\u25BE</span></div>'; }
         // The old Vouchers cash account is now Cash Vouchers: carry the name into past transactions (runs only while old names remain)
         function cvMigrate() {
@@ -3562,7 +3577,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.target.closest('[data-chp]')) { try { const on = localStorage.getItem('choco_open') !== '1'; localStorage.setItem('choco_open', on ? '1' : ''); window._chAnim = on; } catch (x) { } renderAccounts(); window._chAnim = false; return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
-                { const pa = accLoad().accounts.find(x => x.id === rid); if (pa && pa.vch) { if (box._dt && box._dt.id === rid) { clearTimeout(box._dt.timer); box._dt = null; lvEditToggle(); } else { if (box._dt) clearTimeout(box._dt.timer); box._dt = { id: rid, timer: setTimeout(() => { box._dt = null; lvToggle(); }, 320) }; } return; } if (pa && pa.pts) { ptsEdit(rid); return; } }
+                { const pa = accLoad().accounts.find(x => x.id === rid); if (pa && pa.vch) { lvTap(box); return; } if (pa && pa.pts) { ptsEdit(rid); return; } }
                 // Others Owe: no double tap (a tap lists transactions), except Mother, whose double tap opens her page
                 if (ACC_OWE.indexOf(rid) >= 0 && rid !== 'a20') { accTxList(rid, 0); return; }
                 if (rid === 'a20' || ACC_LINKS[rid]) {
