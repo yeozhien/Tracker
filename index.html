@@ -13037,9 +13037,17 @@ var ANIM=[
     // ----- pending transactions of one card -----
     function row(c, t) {
         var amt = Number(t.amount) || 0, bonus = t.category && String(t.category).indexOf('bonus') === 0, cat = null, label, icon = 'receipt', st = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES.slate) || { bg: 'bg-slate-100', text: 'text-slate-600' };
-        try { cat = CATEGORIES.filter(function (x) { return x.id === t.category; })[0]; } catch (e) { }
-        if (cat) { label = cat.name; icon = cat.icon; st = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES[cat.color]) || st; }
-        else { label = (c.k === 'xl' || c.k === 'hsbc') ? (bonus ? 'Bonus Category Spend' : 'Non-Bonus Spend') : pretty(t.category); icon = bonus ? 'sparkles' : 'layers'; }
+        // same label, icon and colour as the card's own tracker
+        var XLL = { bonus: 'Bonus Category Spend', bonus_dining: 'Dining', bonus_shopping: 'Shopping', bonus_travel: 'Travel', bonus_play: 'Play', bonus_foreign: 'Foreign Spend', base: 'Non-Bonus Spend' },
+            XLI = { bonus: 'sparkles', bonus_dining: 'utensils', bonus_shopping: 'shopping-bag', bonus_travel: 'plane', bonus_play: 'gamepad-2', bonus_foreign: 'globe', base: 'layers' },
+            HSL = { bonus: 'Bonus Category Spend', bonus_dining: 'Dining', bonus_shopping: 'Shopping', bonus_travel: 'Travel', base: 'Other Spend' },
+            HSI = { bonus: 'sparkles', bonus_dining: 'utensils', bonus_shopping: 'shopping-bag', bonus_travel: 'plane', base: 'layers' };
+        try {
+            if (c.k === 'xl') { label = XLL[t.category] || (bonus ? 'Bonus Category Spend' : 'Non-Bonus Spend'); icon = XLI[t.category] || (bonus ? 'sparkles' : 'layers'); st = bonus ? { bg: 'bg-purple-50', text: 'text-purple-600' } : { bg: 'bg-slate-100', text: 'text-slate-600' }; }
+            else if (c.k === 'hsbc') { label = HSL[t.category] || (bonus ? 'Bonus Category Spend' : 'Other Spend'); icon = HSI[t.category] || (bonus ? 'sparkles' : 'layers'); st = bonus ? { bg: 'bg-rose-50', text: 'text-rose-600' } : { bg: 'bg-slate-100', text: 'text-slate-600' }; }
+            else if (c.k === 'kfuob') { cat = KFUOB_CATEGORIES.filter(function (x) { return x.id === t.category; })[0] || KFUOB_CATEGORIES[KFUOB_CATEGORIES.length - 1]; label = cat.name; icon = cat.icon; st = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES[cat.color]) || st; }
+            else { cat = CATEGORIES.filter(function (x) { return x.id === t.category; })[0] || CATEGORIES[CATEGORIES.length - 1]; label = cat.name; icon = cat.icon; st = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES[cat.color]) || st; }
+        } catch (e) { label = pretty(t.category); }
         var nd = new Date(t.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), aL = typeof amountLabel === 'function' ? amountLabel(amt) : ('$' + Math.abs(amt).toFixed(2)), rp = typeof refundPill === 'function' ? refundPill(amt) : '';
         return '<div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="' + c.ok + '(' + t.id + ')" data-left-fn="' + c.del + '(' + t.id + ')" data-edit-fn="' + c.edit + '(' + t.id + ')" data-can-confirm="true" data-left-is-unconfirm="false">'
             + '<div class="swipe-action-backdrop bg-emerald-500 text-white"><span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill><i data-lucide="check" class="w-4 h-4"></i><span>Confirm</span></span>'
@@ -13053,7 +13061,10 @@ var ANIM=[
     }
     function mrow(c, t) {
         var amt = Number(t.amount) || 0, src = (typeof MILES_SOURCES !== 'undefined' ? MILES_SOURCES : []).filter(function (x) { return x.id === t.source; })[0], neg = t.source === 'max_conversion' || t.source === 'kf_redemption';
-        var label = t.source === 'max_conversion' ? 'Converted to KrisFlyer' : t.source === 'kf_redemption' ? 'Redemption' : (src ? src.label : pretty(t.source));
+        var isC = t.source === 'max_conversion', isR = t.source === 'kf_redemption';
+        if (!src) src = { label: isC ? 'Max Miles \u2192 KrisFlyer' : (isR ? 'KrisFlyer Redemption' : 'Miles'), color: isC ? 'teal' : (isR ? 'rose' : 'sky'), icon: isC ? 'repeat' : (isR ? 'plane-takeoff' : 'plane') };
+        var mst = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES[src.color]) || { bg: 'bg-sky-50', text: 'text-sky-700' };
+        var label = src.label;
         var fm = c.miles === 'max' ? formatMaxMilesNumber : formatMilesNumber, nd = '';
         try { if (t.date) nd = new Date(String(t.date).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { }
         var canEdit = t.source !== 'max_conversion' && t.source !== 'kf_redemption';
@@ -13061,7 +13072,7 @@ var ANIM=[
             + '<div class="swipe-action-backdrop bg-emerald-500 text-white"><span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill><i data-lucide="check" class="w-4 h-4"></i><span>Confirm</span></span>'
             + '<span class="swipe-action-label bg-rose-600 text-white ml-auto" data-swipe-left-pill><i data-lucide="trash-2" class="w-4 h-4"></i><span>Delete</span></span></div>'
             + '<div class="swipe-log-card bg-amber-50 border-amber-300 border rounded-2xl p-3"><div class="flex items-start justify-between gap-2.5"><div class="flex items-start gap-2.5 min-w-0 flex-1">'
-            + '<div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="' + (src ? src.icon : 'plane') + '" class="w-4 h-4"></i></div>'
+            + '<div class="w-9 h-9 rounded-xl ' + (src.logo ? 'overflow-hidden' : mst.bg + ' ' + mst.text) + ' flex items-center justify-center shrink-0 mt-0.5">' + (src.logo ? '<img src="' + src.logo + '" alt="" class="w-full h-full object-cover">' : '<i data-lucide="' + src.icon + '" class="w-4 h-4"></i>') + '</div>'
             + '<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 flex-wrap"><p class="text-sm font-bold text-slate-900 leading-snug break-words">' + esc(t.note || label) + '</p><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 shrink-0">Pending</span></div>'
             + '<p class="text-[11px] text-slate-600 font-semibold leading-snug break-words mt-0.5">' + esc(label) + '</p>'
             + (nd ? '<p class="text-[11px] text-slate-400 font-medium leading-snug break-words mt-0.5">' + nd + '</p>' : '') + '</div></div>'
