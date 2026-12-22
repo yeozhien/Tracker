@@ -2996,6 +2996,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'a41', g: 'cash', name: 'Loyalty Vouchers', bal: 0, pts: 1, vch: 1 },
             { id: 'a42', g: 'loy', name: 'Starbucks Stars', bal: 0, pts: 1 },
             { id: 'a43', g: 'loy', name: 'Paris Baguette', bal: 0, pts: 1 },
+            { id: 'a44', g: 'loy', name: 'NEX', bal: 0, pts: 1 },
+            { id: 'a45', g: 'loy', name: 'L Malls', bal: 0, pts: 1 },
             { id: 'a26', g: 'inv', name: 'AIA Investment Portfolio', bal: 0 },
             { id: 'a27', g: 'inv', name: 'Endowus Stable Income', bal: 0 },
             { id: 'a28', g: 'inv', name: 'AIA Savings Portfolio', bal: 0 },
@@ -3262,7 +3264,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             return h + '</div>';
         }
         // Suggested conversions per programme: [voucher value, points needed]; vouchers last one month from redemption
-        const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'resgroup': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 1, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']] };
+        const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'resgroup': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 1, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']], 'nex': [['$5 voucher', 1000, 'm6e', 'NEX', 'mall']], 'lmalls': [['$5 voucher', 5000, 'y1', 'L Malls', 'mall']] };
         function ptsSugFor(name) { return PTS_SUG[String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []; }
         // A ticket carrying the voucher name flies from the popup to the Loyalty Vouchers account
         function lvFly(name, from, pts) {
@@ -3313,6 +3315,15 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 }, 900);
             } catch (e) { }
         }
+        // Voucher expiry rules: 1 = one month after redemption, 'm6e' = last day of the month six months after the month of issue, 'y1' = one year after redemption
+        function ptsExp(rule) {
+            if (!rule) return '';
+            if (rule === 1) return ptsPlusMonth();
+            const t = new Date(getTodayStr() + 'T00:00:00'), f = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            if (rule === 'm6e') return f(new Date(t.getFullYear(), t.getMonth() + 7, 0));
+            if (rule === 'y1') { const d = new Date(t.getFullYear() + 1, t.getMonth(), 1), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(t.getDate(), last)); return f(d); }
+            return '';
+        }
         function ptsN(x) { return Math.round((Number(x) || 0) * 100) / 100; }
         function ptsPlusMonth() { const d = new Date(getTodayStr() + 'T00:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
         // Tap a points account: turn points into a voucher (points are deducted, voucher goes to Restaurant Vouchers)
@@ -3339,7 +3350,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     if (!q) return;
                     if (q[1] > (Number(cur.p) || 0)) { tx.textContent = 'Not enough points'; tx.style.color = '#be123c'; clearTimeout(row._t); row._t = setTimeout(function () { tx.textContent = q[1] + ' points'; tx.style.color = '#7c3aed'; }, 2200); return; }
                     ptsWrite(id, { p: ptsN((Number(cur.p) || 0) - q[1]), e: cur.e || '', n: a.name });
-                    const v = vchLoad(); v.rest.push({ n: q[3] + ' ' + q[0], d: q[2] ? ptsPlusMonth() : '' }); vchSave(v);
+                    const v = vchLoad(); v[q[4] || 'rest'].push({ n: q[3] + ' ' + q[0], d: ptsExp(q[2]) }); vchSave(v);
                     const fr = bt.getBoundingClientRect(); closeAccModal(); renderAccounts(); lvFly(q[3] + ' ' + q[0], fr, q[1]);
                 };
             });
