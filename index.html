@@ -3179,6 +3179,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             });
             box.innerHTML = html;
         }
+        // Open the groups that hold these accounts (used before animations that zoom in on account rows)
+        function accOpenFor(ids) { try { window._gOpen = window._gOpen || {}; const d = accLoad(); ids.forEach(id => { const a = d.accounts.find(x => x.id === id); if (a) window._gOpen[a.g] = true; }); } catch (e) { } }
         function accToggleGroup(id) { window._gOpen = window._gOpen || {}; window._gOpen[id] = !window._gOpen[id]; window._gAnim = window._gOpen[id] ? id : null; renderAccounts(); window._gAnim = null; }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
         function setOverviewView(v) {
@@ -3821,7 +3823,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accVal(id) { const a = accLoad().accounts.find(x => x.id === id); return a ? accValue(a) : 0; }
         function lgAnimateAcc(id, before) {
             try {
-                switchMainTab('overview'); setOverviewView('acc'); renderAccounts();
+                switchMainTab('overview'); accOpenFor([id]); setOverviewView('acc'); renderAccounts();
                 const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
                 const row = document.querySelector('#accountsView [data-aid="' + id + '"]'); if (!row) return;
                 const g = accLoad().groups.find(x => x.id === a.g), isCard = g && g.kind === 'debt';
@@ -12964,7 +12966,7 @@ var ANIM=[
     async function play(t) {
         var f = acct(t.acc), to = acct(t.to); if (!f || !to) return;
         var fNew = accValue(f), tNew = accValue(to), fOld = fNew + t.amt, tOld = tNew - t.amt;
-        switchMainTab('overview'); setOverviewView('acc'); renderAccounts();
+        switchMainTab('overview'); accOpenFor([t.acc, t.to]); setOverviewView('acc'); renderAccounts();
         var view = document.getElementById('accountsView'), rf = rowOf(t.acc), rt = rowOf(t.to); if (!view || !rf || !rt || rf === rt) return;
         var mk = function (row, a) { var cur = a.cur && a.id !== 'a101', box = cur ? row.querySelector('.ac-v small') : row.querySelector('.ac-v'), card = isCardAcc(a); return { box: box, lab: cur ? '\u2248 ' : '', fmt: function (v) { return accMoney(card ? Math.abs(v) : v); } }; };
         var F = mk(rf, f), T = mk(rt, to), amt = '$' + t.amt.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
