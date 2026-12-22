@@ -3126,6 +3126,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function renderAccounts() {
             cvMigrate();
+            if (!window._lvInit) { window._lvInit = 1; window._lvEdit = false; try { localStorage.setItem('lv_open', ''); } catch (e) { } }
             const box = document.getElementById('accountsView'); if (!box) return;
             try { chocoCatchUp(); } catch (e) { }
             accInjectStyle(); accInit();
