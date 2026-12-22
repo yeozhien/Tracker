@@ -3251,7 +3251,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             return h + '</div>';
         }
         // Suggested conversions per programme: [voucher value, points needed]; vouchers last one month from redemption
-        const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 0, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']] };
+        const PTS_SUG = { 'res': [['$25 voucher', 250, 1, 'RE&S'], ['$60 voucher', 500, 1, 'RE&S']], 'starbucksstars': [['1 Grande drink', 60, 1, 'Starbucks']], 'parisbaguette': [['$5 voucher', 300, 0, 'Paris Baguette'], ['$10 voucher', 600, 0, 'Paris Baguette']] };
         function ptsSugFor(name) { return PTS_SUG[String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []; }
         // A ticket carrying the voucher name flies from the popup to the Loyalty Vouchers account
         function lvFly(name, from) {
@@ -10841,7 +10841,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
