@@ -13181,7 +13181,7 @@ var ANIM=[
     function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
     function live() { var t = today(); return CARDS.filter(function (c) { return !c.until || t <= c.until; }); }
     function done(s) { return live().every(function (c) { return s.ok[c.id]; }); }
-    function due() { return now().getHours() >= 6 && !done(load()); }
+    function due() { return !done(load()); }
     function acct(id) {
         if (id === 'm_kf' || id === 'm_max') { try { var d0 = new Date(), mm = calculateMilesMetrics(d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0')), kf = id === 'm_kf'; return { name: kf ? 'KrisFlyer Miles' : 'Max Miles', color: kf ? '#0ea5e9' : '#92400e', miles: true, txt: kf ? formatMilesNumber(mm.cumulativeKfOnly) : formatMaxMilesNumber(mm.cumulativeMaxOnly), pend: kf ? mm.pendingKfTotal : mm.pendingMaxTotal, pendTxt: kf ? formatMilesNumber(mm.pendingKfTotal) : formatMaxMilesNumber(mm.pendingMaxTotal) }; } catch (e) { return { name: id === 'm_kf' ? 'KrisFlyer Miles' : 'Max Miles', color: '#64748b', miles: true, txt: '-', pend: 0 }; } }
         try { var d = accLoad(), a = d.accounts.filter(function (x) { return x.id === id; })[0]; if (!a) return null; var g = d.groups.filter(function (x) { return x.id === a.g; })[0]; var v = accValue(a); return { name: a.name, color: a.color || '#64748b', v: (g && g.kind === 'debt') ? Math.abs(v) : v, plus: !!(g && g.kind === 'debt' && v > 0.004), last: a.last || '' }; } catch (e) { return null; } }
