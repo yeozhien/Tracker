@@ -38,6 +38,13 @@
         var ts = {};
         try { ts = JSON.parse(ls.getItem(TS_KEY) || '{}') || {}; } catch (e) { ts = {}; }
         var saveTs = function () { try { origSet.call(ls, TS_KEY, JSON.stringify(ts)); } catch (e) {} };
+        // base = the cloud version this device last received or sent, per key. A device may only overwrite the cloud when the cloud still holds the version it knows; otherwise the cloud wins and this device's copy is kept in Saved copies.
+        var BASE_KEY = 'tracker_sync_base', base = null;
+        try { base = JSON.parse(ls.getItem(BASE_KEY) || 'null'); } catch (e) { base = null; }
+        if (!base || typeof base !== 'object') { base = {}; Object.keys(ts).forEach(function (k) { base[k] = ts[k]; }); }
+        var saveBase = function () { try { origSet.call(ls, BASE_KEY, JSON.stringify(base)); } catch (e) {} };
+        // used by deliberate restores and imports: this device's copy is meant to replace the cloud
+        window.__syncForce = function (keys) { (keys || []).forEach(function (k) { base[k] = 9e15; }); saveBase(); };
         var col = null, applying = false, dirty = {}, timer = null, firstDone = false;
         var CHUNK = 60000;
 
@@ -65,8 +72,9 @@
             Promise.all(keys.map(function (k) {
                 var v = ls.getItem(k), parts = [];
                 if (v !== null) for (var i = 0; i < v.length; i += CHUNK) parts.push(v.slice(i, i + CHUNK));
-                return col.doc(k).set({ k: k, t: ts[k] || Date.now(), del: v === null, parts: parts });
-            })).then(function () { setStatus('ok', 'Synced across devices'); })
+                var tt = ts[k] || Date.now();
+                return col.doc(k).set({ k: k, t: tt, del: v === null, parts: parts }).then(function () { base[k] = tt; });
+            })).then(function () { saveBase(); setStatus('ok', 'Synced across devices'); })
               .catch(function (e) { if (!lastErr) lastErr = String(e && e.message || e); keys.forEach(function (k) { dirty[k] = 1; }); setStatus('off', 'Sync failed, will retry'); setTimeout(schedule, 8000); });
         }
         function touch(k) {
@@ -120,14 +128,14 @@
                 if (!isSynced(k)) return;
                 seen[k] = 1;
                 var local = ts[k] || 0, remote = x.t || 0;
-                if (remote > local) {
+                if (remote > local || (local > remote && (base[k] || 0) < remote)) {
                     try { var cur0 = ls.getItem(k), nv0 = x.del ? null : (x.parts || []).join(''); if (local > 0 && cur0 && cur0.length > 2 && cur0 !== nv0 && cur0.length < 700000) guardSave(k, cur0, local); } catch (e) { }
                     applying = true;
                     try {
                         if (x.del) origRem.call(ls, k); else origSet.call(ls, k, (x.parts || []).join(''));
                     } finally { applying = false; }
-                    ts[k] = remote; changed = true;
-                } else if (local > remote) { dirty[k] = 1; }
+                    ts[k] = remote; base[k] = remote; changed = true;
+                } else if (local > remote) { dirty[k] = 1; } else { base[k] = remote; }
             });
             if (!firstDone) {
                 // first full snapshot: push local keys the cloud has never seen
@@ -137,7 +145,7 @@
                 }
                 firstDone = true;
             }
-            saveTs();
+            saveTs(); saveBase();
             if (Object.keys(dirty).length) flush(); else setStatus('ok', 'Synced across devices');
             if (changed) reloadWhenIdle();
         }
@@ -193,8 +201,13 @@
             if (!session || !session.user) return;
             uid = session.user.id; window._sbc = sb; window._sbUid = uid;
             col = { doc: function (k) { return { set: function (o) {
-                return sb.from('kv').upsert({ user_id: uid, k: k, t: o.t, del: !!o.del, v: (o.parts || []).join('') }, { onConflict: 'user_id,k' })
-                    .then(function (r) { if (r.error) { lastErr = (r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.details || ''); throw r.error; } });
+                // never overwrite cloud data this device has not seen
+                return sb.from('kv').select('t').eq('k', k).then(function (c) {
+                    var ct = c && c.data && c.data[0] ? Number(c.data[0].t) || 0 : 0;
+                    if (ct > (base[k] || 0)) { lastErr = 'newer data in the cloud'; setTimeout(pull, 0); throw new Error('newer data in the cloud'); }
+                    return sb.from('kv').upsert({ user_id: uid, k: k, t: o.t, del: !!o.del, v: (o.parts || []).join('') }, { onConflict: 'user_id,k' })
+                        .then(function (r) { if (r.error) { lastErr = (r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.details || ''); throw r.error; } });
+                });
             } }; } };
             setStatus('busy', 'Syncing…');
             pull();
@@ -262,6 +275,7 @@
                     var d = JSON.parse(document.getElementById('bkIn').value.trim());
                     if (!d || !d.keys) throw new Error('x');
                     var n = 0;
+                    window.__syncForce(Object.keys(d.keys));
                     Object.keys(d.keys).forEach(function (k) { if (isSynced(k) && typeof d.keys[k] === 'string') { ls.setItem(k, d.keys[k]); n++; } });
                     m.style.color = '#16a34a'; m.textContent = 'Imported ' + n + ' items. Reloading…';
                     setTimeout(function () { location.reload(); }, 1200);
@@ -278,6 +292,7 @@
             var d = JSON.parse(String(text).trim());
             if (!d || !d.keys) throw new Error('not a full backup');
             var n = 0;
+            window.__syncForce(Object.keys(d.keys));
             Object.keys(d.keys).forEach(function (k) { if (isSynced(k) && typeof d.keys[k] === 'string') { ls.setItem(k, d.keys[k]); n++; } });
             setTimeout(function () { location.reload(); }, 1200);
             return n;
@@ -13269,6 +13284,7 @@ var ANIM=[
             b.onclick = function () {
                 if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again'; b.style.background = '#fecdd3'; b.style.color = '#9f1239'; return; }
                 var g = G[+b.getAttribute('data-g')]; if (!g) return;
+                try { window.__syncForce([g.k]); } catch (e) { }
                 try { localStorage.setItem(g.k, g.v); } catch (e) { return; }
                 try { actToast([['Restored', 'Copy of ' + (NM[g.k] || g.k)]]); } catch (e) { }
                 setTimeout(function () { location.reload(); }, 600);
