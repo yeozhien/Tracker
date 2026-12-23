@@ -13658,9 +13658,10 @@ var ANIM=[
         });
         if (rows.length) { try { renderAccounts(); } catch (e) { } ptsUndo = undo; try { rows.forEach(function (r) { if (r.b > r.a && window.ptsGain) window.ptsGain(r.id, r.a, r.b); }); } catch (e) { } }
         var line = function (r) { return r.n + ': ' + (r.a !== r.b ? r.a.toLocaleString('en-SG') + ' \u2192 ' : '') + r.b.toLocaleString('en-SG') + ' pts' + (r.e ? ' \u00B7 Expires ' + fmtD(r.e) : ''); };
-        if (!card || !out) {
+        if (!card || !out || rows.length) {
             try { if (rows.length) actToast(rows.map(function (r) { return ['Points', line(r)]; })); } catch (e) { }
             if (miss.length) { try { actToast([['Points', 'No points account called ' + miss.join(', ')]]); } catch (e) { } }
+            if (card && out && rows.length) { try { window.sfClose(); } catch (e) { } }
             return;
         }
         if (!rows.length) { out.innerHTML = '<div class="note" style="text-align:center;padding:14px">' + esc(miss.length ? 'I could not find a points account called ' + miss.join(', ') + '. Say add new loyalty programme and its name to create it.' : 'Nothing changed.') + '</div>'; return; }
