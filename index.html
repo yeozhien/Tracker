@@ -13034,7 +13034,8 @@ var ANIM=[
             + '<input id="rbSince" type="date" style="width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a">'
             + '<div id="rbList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>'
             + '<button type="button" id="rbGo" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Restore ticked entries</button>'
-            + '<div style="font-size:12px;font-weight:800;color:#64748b;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Copies kept before a sync replaced your data</div><div id="rbSaved" style="display:flex;flex-direction:column;gap:8px"></div></div>';
+            + '<div style="font-size:12px;font-weight:800;color:#64748b;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Copies kept before a sync replaced your data</div><div id="rbSaved" style="display:flex;flex-direction:column;gap:8px"></div>'
+            + '<div style="font-size:12px;font-weight:800;color:#be123c;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Start today clean</div><div id="rbWipeN" style="font-size:12px;font-weight:700;color:#64748b;margin:0 2px 8px"></div><button type="button" id="rbWipe" style="width:100%;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Delete everything dated today</button></div>';
         document.body.appendChild(w);
         document.getElementById('rbSince').value = getTodayStr();
         document.getElementById('rbSince').onchange = draw;
@@ -13058,8 +13059,34 @@ var ANIM=[
             try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
             window.rbClose(); try { actToast([['Restored', n + ' card ' + (n === 1 ? 'entry' : 'entries') + ' to Transactions']]); } catch (e) { }
         };
-        draw(); drawSaved();
+        document.getElementById('rbWipe').onclick = function () {
+            var b = this; if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to delete ' + wipeCount().total + ' entries'; b.style.background = '#9f1239'; return; }
+            wipeToday(); window.rbClose();
+        };
+        draw(); drawSaved(); try { document.getElementById('rbWipeN').textContent = wipeCount().text; } catch (e) { }
     };
+    var TRK = function () { return [['Maybank F&F', STORAGE_KEY, function () { return transactions; }, function (a) { transactions = a; saveTransactions(); }], ['Maybank XL', XL_STORAGE_KEY, function () { return xlTransactions; }, function (a) { xlTransactions = a; saveXlTransactions(); }], ['HSBC Revolution', HSBC_STORAGE_KEY, function () { return hsbcTransactions; }, function (a) { hsbcTransactions = a; saveHsbcTransactions(); }], ['KrisFlyer UOB', KFUOB_STORAGE_KEY, function () { return kfUobTransactions; }, function (a) { kfUobTransactions = a; saveKfUobTransactions(); }]]; };
+    var dOf = function (v) { return String(v || '').slice(0, 10); };
+    // automatic rows (daily returns) and Mum's repayments are not entries you typed, so they stay
+    var lgToday = function (e, td) { return e && dOf(e.date || e.t) === td && e.note !== 'Daily returns' && !e.momRef; };
+    function wipeCount() {
+        var td = getTodayStr(), parts = [], tot = 0;
+        TRK().forEach(function (t) { var n = (t[2]() || []).filter(function (x) { return dOf(x.date) === td; }).length; if (n) { parts.push(n + ' ' + t[0]); tot += n; } });
+        var m = (milesEntries || []).filter(function (x) { return dOf(x.date) === td; }).length; if (m) { parts.push(m + ' miles'); tot += m; }
+        var l = lgLoad().filter(function (e) { return lgToday(e, td); }).length; if (l) { parts.push(l + ' Transactions'); tot += l; }
+        return { total: tot, text: tot ? 'Will delete: ' + parts.join(', ') : 'Nothing is dated today' };
+    }
+    function keepCopy(key, val) {
+        try { var G = JSON.parse(localStorage.getItem('sync_guard_local') || '[]') || []; if (!val || val.length > 700000) return; G.push({ k: key, at: Date.now(), lts: 0, v: val }); var n = 0; for (var i = G.length - 1; i >= 0; i--) { if (G[i].k === key && ++n > 3) G.splice(i, 1); } while (JSON.stringify(G).length > 2400000 && G.length > 1) G.shift(); localStorage.setItem('sync_guard_local', JSON.stringify(G)); } catch (e) { }
+    }
+    function wipeToday() {
+        var td = getTodayStr(), tot = 0;
+        TRK().forEach(function (t) { keepCopy(t[1], localStorage.getItem(t[1])); var a = t[2]() || [], k = a.filter(function (x) { return dOf(x.date) !== td; }); if (k.length !== a.length) { tot += a.length - k.length; t[3](k); } });
+        keepCopy(MILES_STORAGE_KEY, localStorage.getItem(MILES_STORAGE_KEY)); var mk = (milesEntries || []).filter(function (x) { return dOf(x.date) !== td; }); if (mk.length !== milesEntries.length) { tot += milesEntries.length - mk.length; milesEntries = mk; saveMilesEntries(); }
+        keepCopy('ledger_v1', localStorage.getItem('ledger_v1')); var L = lgLoad(), lk = L.filter(function (e) { return !lgToday(e, td); }); if (lk.length !== L.length) { tot += L.length - lk.length; L.splice(0, L.length); lk.forEach(function (e) { L.push(e); }); lgSave(); }
+        try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
+        try { actToast([['Deleted', tot + ' ' + (tot === 1 ? 'entry' : 'entries') + ' dated today']]); } catch (e) { }
+    }
     function drawSaved() {
         var box = document.getElementById('rbSaved'); if (!box) return;
         var G = []; try { G = JSON.parse(localStorage.getItem('sync_guard_local') || '[]') || []; } catch (e) { G = []; }
