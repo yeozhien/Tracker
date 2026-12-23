@@ -4431,10 +4431,16 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         let _momT = null, _momBusy = false, _momSig = '', _momChk = null;
         function momSyncSoon() { clearTimeout(_momT); _momT = setTimeout(momSync, 1500); }
         function momRowsFromLedger(uid) {
-            const rows = [];
-            lgLoad().forEach(e => {
+            const rows = [], last = {};
+            lgLoad().slice().sort((a, b) => a.id - b.id).forEach(e => {
                 if (e.type !== 'transfer' || !(e.amt > 0)) return;
-                if (e.to === 'a20' && e.acc !== 'a20' && e.ml) rows.push({ id: 'e' + e.id, owner_id: uid, date: e.date, note: e.ml, amt: e.amt, st: 'c', ts: e.id });
+                if (e.to === 'a20' && e.acc !== 'a20' && e.ml) {
+                    // payments saved together for the same item (e.g. one order paid with two methods) show as one entry for Mum
+                    const k = e.date + '|' + e.ml, l = last[k];
+                    if (l && e.id - l.lastId <= 20) { l.row.amt = Math.round((l.row.amt + e.amt) * 100) / 100; l.lastId = e.id; return; }
+                    const row = { id: 'e' + e.id, owner_id: uid, date: e.date, note: e.ml, amt: e.amt, st: 'c', ts: e.id };
+                    rows.push(row); last[k] = { row: row, lastId: e.id };
+                }
                 else if (e.acc === 'a20' && e.to !== 'a20' && !e.momRef && e.date >= '2026-12-21') rows.push({ id: 'l' + e.id, owner_id: uid, date: e.date, note: '\u8fd8\u6b3e', amt: e.amt, st: 'p', ts: e.id, confirmed: true });
             });
             return rows;
