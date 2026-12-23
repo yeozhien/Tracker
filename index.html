@@ -1312,11 +1312,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
     <div id="mccModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60" onclick="if (event.target === this) closeMccModal()">
         <div class="w-full max-w-md max-h-[92dvh] bg-slate-100 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-5 py-3 bg-blue-800 text-white shrink-0">
-                <h3 class="text-base font-extrabold">Log Transaction</h3>
+                <h3 id="lgModalTitle" class="text-base font-extrabold">Log Transaction</h3>
                 <button type="button" onclick="closeMccModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-blue-700 hover:bg-blue-600 text-lg font-bold leading-none flex items-center justify-center">&times;</button>
             </div>
             <main id="mccMainContent" class="px-4 pt-4 pb-8 space-y-4 overflow-y-auto flex-1">
-            <div class="flex bg-slate-200/80 rounded-2xl p-1 gap-1">
+            <div id="lgTabs" class="flex bg-slate-200/80 rounded-2xl p-1 gap-1">
                 <button type="button" id="lgTabIncome" onclick="lgSetType('income')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Income</button>
                 <button type="button" id="lgTabExpense" onclick="lgSetType('expense')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Expense</button>
                 <button type="button" id="lgTabTransfer" onclick="lgSetType('transfer')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transfer</button>
@@ -4340,6 +4340,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }, 0);
         }
         function lgSaveIncome() {
+            if (window._lgEdit) { lgEdSave(); return; }
             const src = document.getElementById('lgIncSrc').value.trim(), amt = lgNum('lgIncAmt'), acc = document.getElementById('lgIncAcc').value;
             if (!src) { showToast('Select a source'); return; }
             if (!(amt > 0)) { showToast('Enter an amount'); return; }
@@ -4504,6 +4505,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }).catch(e => console.error('mom repay', e));
         }
         function lgSaveTransfer() {
+            if (window._lgEdit) { lgEdSave(); return; }
             if (momTrNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
             const from = document.getElementById('lgTrFrom').value, to = document.getElementById('lgTrTo').value, amt = lgNum('lgTrAmt');
             if (!from || !to) { showToast('Select both accounts'); return; }
@@ -4539,7 +4541,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // Expense: only the card trackers need merchant / MCC / the card comparison
         const LG_TRACKER = { a7: 'Maybank F&F', a8: 'Maybank XL', a9: 'HSBC Revolution', a10: 'KrisFlyer UOB', a5: 'Chocolate Visa' };
         function lgExpCard() { const e = document.getElementById('lgExpAcc'); return e ? (LG_TRACKER[e.value] || '') : ''; }
-        function lgExpPlain() { const e = document.getElementById('lgExpAcc'); return !!(e && e.value && !LG_TRACKER[e.value]); }
+        function lgExpPlain() { if (window._lgEdit) return true; const e = document.getElementById('lgExpAcc'); return !!(e && e.value && !LG_TRACKER[e.value]); }
         function lgExpApply() {
             const w = document.getElementById('mccExpenseWrap'); if (!w) return;
             w.classList.toggle('lgx-plain', lgExpPlain());
@@ -4637,6 +4639,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             return true;
         }
         function lgSaveExpense() {
+            if (window._lgEdit) { lgEdSave(); return; }
             const acc = document.getElementById('lgExpAcc').value, amt = lgNum('mccSpend');
             if (momSplNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
             if (!acc && !lgHey.on) { showToast(mccLogCtx && mccLogCtx.spend > 0 ? 'Choose a card or select an account' : 'Select an account'); return; }
@@ -4765,8 +4768,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             lgSplitRender(); lgCatXRender(); lgAccXRender();
         }
         // records the expense per category, plus one transfer per person. Each piece is charged to the accounts in order: the first account covers the rest after the extra accounts. Returns the ledger ids.
-        function lgAddSplit(note, tMs) {
-            const sp = lgSplitVals(), xs = lgCatXVals(), c1 = lgCat1(), c1cat = (document.getElementById('lgExpCat') || {}).value || '', ids = [];
+        function lgBuildEntries(note) {
+            const sp = lgSplitVals(), xs = lgCatXVals(), c1 = lgCat1(), c1cat = (document.getElementById('lgExpCat') || {}).value || '', out = [];
             const items = [];
             // the category amounts add up to the total charged; the people's shares come out of it, so each category is reduced in proportion
             const cl = []; if (c1 > 0) cl.push({ amt: c1, cat: c1cat.trim() }); xs.forEach(x => cl.push({ amt: x.amt, cat: x.cat }));
@@ -4775,17 +4778,22 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             sp.forEach(x => items.push(Object.assign({ type: 'transfer', amt: x.amt, to: x.to, note: ('Split ' + (note || '')).trim() }, x.to === 'a20' ? { ml: momLabel() } : {})));
             const total = lgR2(items.reduce((t, x) => t + x.amt, 0)), ax = lgAccXVals();
             const accs = [{ acc: document.getElementById('lgExpAcc').value, amt: lgR2(total - lgAccXSum()) }].concat(ax).filter(a => a.amt > 0.004);
-            if (!accs.length || !items.length) return ids;
-            let ai = 0, rem = accs[0].amt, k = 0;
+            if (!accs.length || !items.length) return out;
+            let ai = 0, rem = accs[0].amt;
             items.forEach(it => {
                 let need = it.amt;
                 while (need > 0.004 && ai < accs.length) {
                     const take = lgR2(Math.min(need, rem));
-                    if (take > 0.004) { const e = Object.assign({ id: tMs + (k++), date: lgDateVal(), acc: accs[ai].acc }, it, { amt: take }); ids.push(lgAdd(e)); }
+                    if (take > 0.004) out.push(Object.assign({ acc: accs[ai].acc }, it, { amt: take }));
                     need = lgR2(need - take); rem = lgR2(rem - take);
                     if (rem <= 0.004) { ai++; rem = ai < accs.length ? accs[ai].amt : 0; }
                 }
             });
+            return out;
+        }
+        function lgAddSplit(note, tMs) {
+            const es = lgBuildEntries(note), ids = [], dt = lgDateVal();
+            es.forEach((it, k) => ids.push(lgAdd(Object.assign({ id: tMs + k, date: dt, grp: tMs }, it))));
             return ids;
         }
         function lgFromCard(ctx) {
@@ -5268,7 +5276,174 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }; });
             host.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { inp.value = b.getAttribute('data-v'); again(); }; });
         }
+        // ===== Editing: the Transactions page reopens the new-transaction form with the saved values; linked entries (splits, several payment accounts, the card tracker) are edited together =====
+        window._lgEdit = null;
+        function lgEdChrome(on) {
+            const h = document.getElementById('lgModalTitle'); if (h) h.textContent = on ? 'Edit Transaction' : 'Log Transaction';
+            const tabs = document.getElementById('lgTabs'); if (tabs) tabs.style.display = on ? 'none' : '';
+            let sc = document.getElementById('lgTimeSec');
+            if (!sc && on) {
+                const d = document.getElementById('lgDate'); if (!d) return;
+                sc = document.createElement('section'); sc.id = 'lgTimeSec'; sc.className = 'space-y-2';
+                sc.innerHTML = '<label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1" for="lgTime">Time</label><input id="lgTime" type="time" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 outline-none focus:border-blue-500">';
+                d.parentNode.parentNode.insertBefore(sc, d.parentNode.nextSibling);
+            }
+            if (sc) sc.style.display = on ? '' : 'none';
+        }
+        // all the ledger entries that one save created
+        function lgEdGroup(e) {
+            const L = lgLoad(), byId = (a, b) => a.id - b.id;
+            if (e.cardTx) {
+                const t = xlnkArr(e.cardTx.k).find(x => x.id === e.cardTx.id), g = t && t.lg ? t.lg.map(id => L.find(x => x.id === id)).filter(Boolean) : [];
+                if (g.indexOf(e) >= 0) return g.sort(byId);
+                return [e];
+            }
+            if (e.kfTx != null || e.inst || e.momRef || e.chd || e.hide) return [e];
+            if (e.grp != null) { const g = L.filter(x => x.grp === e.grp); return g.length ? g.sort(byId) : [e]; }
+            if (!(e.type === 'expense' || (e.type === 'transfer' && /^split\b/i.test(e.note || '')))) return [e];
+            // older entries: the same save made consecutive ids with the same note on the same day
+            const nt = x => x.type === 'expense' ? String(x.note || '') : String(x.note || '').replace(/^split\s*/i, '');
+            const ok = x => !x.t && !x.cardTx && x.kfTx == null && !x.inst && !x.momRef && !x.chd && !x.hide && x.grp == null && x.date === e.date && nt(x) === nt(e) && (x.type === 'expense' || (x.type === 'transfer' && /^split\b/i.test(x.note || '')));
+            const s = L.filter(ok).sort(byId); let i = s.indexOf(e); if (i < 0) return [e];
+            let a = i, b = i; while (a > 0 && s[a].id - s[a - 1].id <= 1) a--; while (b < s.length - 1 && s[b + 1].id - s[b].id <= 1) b++;
+            return s.slice(a, b + 1);
+        }
+        function lgEdParent(list, c) { const par = String(c || '').split(' \u203A ')[0], o = list.find(x => x.n === par); return o && o.sub ? par : null; }
+        function lgEdFillExpense(G) {
+            const r2 = lgR2, ex = G.filter(x => x.type === 'expense'), tr = G.filter(x => x.type === 'transfer');
+            const total = r2(G.reduce((s, x) => s + (+x.amt || 0), 0)), mine = r2(ex.reduce((s, x) => s + x.amt, 0));
+            const aO = [], aS = {}; G.forEach(x => { if (!(x.acc in aS)) { aO.push(x.acc); aS[x.acc] = 0; } aS[x.acc] = r2(aS[x.acc] + x.amt); });
+            const pO = [], pS = {}; tr.forEach(x => { if (!(x.to in pS)) { pO.push(x.to); pS[x.to] = 0; } pS[x.to] = r2(pS[x.to] + x.amt); });
+            const cats = [], cm = {}; ex.forEach(x => { const c = x.cat || ''; if (!(c in cm)) { cm[c] = { cat: c, amt: 0 }; cats.push(cm[c]); } cm[c].amt = r2(cm[c].amt + x.amt); });
+            if (r2(total - mine) > 0.004 && mine > 0.004) { let left = total; cats.forEach((c, i) => { const a = i === cats.length - 1 ? left : r2(c.amt * total / mine); left = r2(left - a); c.amt = a; }); }
+            else if (!cats.length) cats.push({ cat: '', amt: total });
+            const sel = document.getElementById('lgExpAcc'); sel.value = aO[0] || ''; sel._pend = null; lgPicker(sel);
+            document.getElementById('lgExpCat').value = cats[0].cat; lgCatExp = lgEdParent(EXPENSE_CATS, cats[0].cat); lgCatOpen = false; lgCatPicker();
+            document.getElementById('lgCat1Amt').value = cats[0].amt.toFixed(2);
+            lgCatXs = cats.slice(1).map(c => ({ cat: c.cat, amt: c.amt.toFixed(2), open: false, exp: lgEdParent(EXPENSE_CATS, c.cat) })); lgCatXRender();
+            lgAccXs = aO.slice(1).map(a => ({ acc: a, amt: aS[a].toFixed(2) })); lgAccXRender();
+            const ml = (tr.find(x => x.to === 'a20' && x.ml) || {}).ml;
+            if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } }
+            if (pO.length) {
+                lgSplSel = pO.slice(); const bx = document.getElementById('lgSplitBox'); if (bx) bx.classList.remove('hidden'); const sb = document.getElementById('lgSplitBtn'); if (sb) sb.classList.add('spl-on');
+                lgSplitRender(); pO.forEach(id => { const i = document.querySelector('#lgSplRows input[data-spl="' + id + '"]'); if (i) i.value = pS[id].toFixed(2); });
+            }
+            document.getElementById('lgExpNote').value = (ex[0] && ex[0].note) || (tr[0] ? String(tr[0].note || '').replace(/^split\s*/i, '') : '');
+            lgSplitUpdate(); lgExpApply();
+        }
+        function lgEditOpen(k) {
+            const it = txbFind(k); if (!it) return false;
+            const ed = { k: k, ty: it.ty, sec: it.t.slice(17, 19) || '00', ids: [], hist: null }, v = id => document.getElementById(id);
+            let G = null;
+            if (it.lid == null) {
+                const d = accLoad().accounts, idOf = n => { const a = d.find(q => accMatches(q, n)); return a ? a.id : ''; };
+                ed.hist = it; ed.accId = idOf(it.acc); ed.toId = it.ty === 't' ? idOf(it.to) : '';
+                if (!ed.accId || (it.ty === 't' && !ed.toId)) return false;
+                ed.origCat = edPlain(it.ty, it.raw);
+            } else {
+                const e = lgLoad().find(x => x.id === it.lid); if (!e) return false;
+                G = lgEdGroup(e); ed.ids = G.map(x => x.id);
+                if (G.some(x => x.type === 'expense') || (e.type === 'transfer' && e.grp != null && /^split\b/i.test(e.note || ''))) ed.ty = 'e';
+            }
+            const ty = ed.ty;
+            openMccModal(); window._lgEdit = ed; lgEdChrome(true);
+            v('lgDate').value = it.t.slice(0, 10); v('lgTime').value = it.t.slice(11, 16);
+            const one = G ? G[0] : null;
+            if (ty === 'i') {
+                const src = ed.hist ? ed.origCat : one.src, acc = ed.hist ? ed.accId : one.acc;
+                v('lgIncSrc').value = src; lgSrcExp = lgEdParent(INCOME_SOURCES, src); lgSrcOpen = false; lgSrcPicker();
+                v('lgIncAmt').value = String(it.amt); v('lgIncAcc').value = acc;
+                const par = String(src).split(' \u203A ')[0], lst = INCOME_ACCOUNTS[par] || [];
+                lgIncOthers = !lst.some(n => { const a = n !== '*' && lgAccByName(n); return a && a.id === acc; }); lgIncAccRender();
+                v('lgIncNote').value = ed.hist ? '' : (one.note || '');
+            } else if (ty === 't') {
+                const from = ed.hist ? ed.accId : one.acc, to = ed.hist ? ed.toId : one.to;
+                v('lgTrFrom').value = from; v('lgTrTo').value = to; ['lgTrFrom', 'lgTrTo'].forEach(i => lgPicker(v(i)));
+                v('lgTrAmt').value = String(it.amt); v('lgTrNote').value = ed.hist ? '' : (one.note || '');
+                const ml = one && one.ml; if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } }
+            } else if (ed.hist) {
+                const sel = v('lgExpAcc'); sel.value = ed.accId; sel._pend = null; lgPicker(sel);
+                v('lgExpCat').value = ed.origCat; lgCatExp = lgEdParent(EXPENSE_CATS, ed.origCat); lgCatOpen = false; lgCatPicker();
+                v('lgCat1Amt').value = Number(it.amt).toFixed(2); v('lgExpNote').value = ''; lgSplitUpdate(); lgExpApply();
+            } else lgEdFillExpense(G);
+            lgSetType(ty === 'i' ? 'income' : ty === 't' ? 'transfer' : 'expense');
+            return true;
+        }
+        function lgEdSave() {
+            const ed = window._lgEdit; if (!ed) return;
+            const g = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+            const date = lgDateVal(), tm = g('lgTime');
+            if (!/^\d\d:\d\d$/.test(tm)) { showToast('Enter the time'); return; }
+            const t = date + 'T' + tm + ':' + ed.sec, ty = ed.ty;
+            let built = [];
+            if (ty === 'i') {
+                const src = g('lgIncSrc').trim(), amt = lgR2(lgNum('lgIncAmt')), acc = g('lgIncAcc');
+                if (!src) { showToast('Select a source'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; } if (!acc) { showToast('Select an account'); return; }
+                built = [{ type: 'income', amt: amt, acc: acc, src: src, note: g('lgIncNote').trim() }];
+            } else if (ty === 't') {
+                if (momTrNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
+                const from = g('lgTrFrom'), to = g('lgTrTo'), amt = lgR2(lgNum('lgTrAmt'));
+                if (!from || !to) { showToast('Select both accounts'); return; } if (from === to) { showToast('Choose two different accounts'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; }
+                const b = { type: 'transfer', amt: amt, acc: from, to: to, note: g('lgTrNote').trim() }; if (to === 'a20' && from !== 'a20') b.ml = momLabel(); built = [b];
+            } else {
+                const acc = g('lgExpAcc'), amt = lgNum('mccSpend');
+                if (momSplNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
+                if (!acc) { showToast('Select an account'); return; }
+                if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
+                if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
+                if (!g('lgExpCat').trim()) { showToast('Select a category'); return; }
+                built = lgBuildEntries(g('lgExpNote').trim()); if (!built.length) { showToast('Enter the spending amount'); return; }
+            }
+            if (ed.hist) {
+                if (built.length !== 1 || lgCatXs.length || lgAccXs.length) { showToast('Imported entries cannot be split'); return; }
+                lgEdHist(ed, t, built[0]);
+            } else lgEdApply(ed, built, date, t);
+            closeMccModal(); showToast('Transaction updated');
+            try { renderLedger(); } catch (x) { } try { renderAccounts(); } catch (x) { }
+            try { if (document.getElementById('accTx') && window._accTxCur) accTxList(window._accTxCur.id, window._accTxCur.page); } catch (x) { }
+        }
+        function lgEdApply(ed, built, date, t) {
+            const L = lgLoad(), old = ed.ids.map(id => L.find(x => x.id === id)).filter(Boolean).sort((a, b) => a.id - b.id);
+            const ck = (old.find(x => x.cardTx) || {}).cardTx || null, grp = (old[0] && old[0].grp != null) ? old[0].grp : (old[0] ? old[0].id : Date.now());
+            let nid = old.reduce((m, x) => Math.max(m, x.id), 0) + 1; const out = [];
+            built.forEach((b, i) => {
+                let e = old[i];
+                if (!e) { while (L.some(x => x.id === nid)) nid++; e = { id: nid++ }; L.push(e); }
+                ['cat', 'to', 'src', 'ml', 'note', 'cardTx'].forEach(kk => { delete e[kk]; });
+                Object.assign(e, b, { date: date, t: t }); if (built.length > 1 || e.grp != null) e.grp = grp;
+                out.push(e);
+            });
+            old.slice(built.length).forEach(e => { const j = L.indexOf(e); if (j >= 0) L.splice(j, 1); });
+            old.slice(0, built.length).forEach(e => { if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } });
+            if (ck) {
+                const arr = xlnkArr(ck.k), tr = arr.find(x => x.id === ck.id), cardAcc = Object.keys(LG_TRACKER).find(a => XLNK[LG_TRACKER[a]] === ck.k), mainAcc = (document.getElementById('lgExpAcc') || {}).value;
+                if (tr && out.length && mainAcc === cardAcc && ed.ty === 'e') {
+                    const tot = lgR2(out.reduce((s, x) => s + x.amt, 0));
+                    tr.lg = out.map(x => x.id); tr.amount = tot; tr.note = out[0].type === 'expense' ? out[0].note : (tr.note || ''); tr.date = date;
+                    out[0].cardTx = { k: ck.k, id: ck.id }; lgSave(); xlnkPut(ck.k, arr);
+                } else if (tr) { xlnkPut(ck.k, arr.filter(x => x.id !== ck.id)); }
+            }
+            lgSave(); try { renderApp(); } catch (x) { }
+        }
+        function lgEdHist(ed, t, b) {
+            const it = ed.hist, ty = it.ty, a = txHistory(), r = a[it.hi]; if (!r) return;
+            const lab = id => { const x = accLoad().accounts.find(q => q.id === id); return x ? x.name + (x.last ? ' [' + x.last + ']' : '') : ''; };
+            let cat = ty === 'i' ? b.src : ty === 'e' ? b.cat : ''; if (cat === ed.origCat) cat = it.raw; else if (cat && edPlain(ty, cat) === cat) cat = edEmoji(ty, cat);
+            // imported rows are already inside the saved balances, so only the change is applied to them
+            const eff = (ty2, an, tn, am) => { const m = {}, idOf = n => { const x = accLoad().accounts.find(q => accMatches(q, n)); return x && !x.cur ? x.id : null; }, A = idOf(an), T = idOf(tn); if (ty2 === 'i') { if (A) m[A] = am; } else if (ty2 === 'e') { if (A) m[A] = -am; } else { if (A) m[A] = -am; if (T) m[T] = (m[T] || 0) + am; } return m; };
+            const effOld = eff(ty, r[3], r[4], Number(r[5]) || 0);
+            r[0] = t; r[2] = cat; r[3] = lab(b.acc); r[4] = ty === 't' ? lab(b.to) : ''; r[5] = lgR2(b.amt);
+            const effNew = eff(ty, r[3], r[4], r[5]);
+            try { localStorage.setItem('tx_history_v1', JSON.stringify(a)); } catch (e) { }
+            try {
+                let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
+                let chg = false;
+                Object.keys(Object.assign({}, effOld, effNew)).forEach(id => { const df = (effNew[id] || 0) - (effOld[id] || 0); if (Math.abs(df) < 0.004) return; const ac = accLoad().accounts.find(q => q.id === id); if (!ac) return; ov[id] = Math.round(((Number(ac.bal) || 0) + df) * 100) / 100; chg = true; });
+                if (chg) { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); accData = null; }
+            } catch (e) { }
+        }
         function txbEdit(k) {
+            try { if (lgEditOpen(k)) return; } catch (e) { console.error(e); try { closeMccModal(); } catch (x) { } }
             const it = txbFind(k); if (!it) return;
             const old = document.getElementById('txEdit'); if (old) old.remove();
             const names = { i: 'Income', e: 'Expense', t: 'Transfer' }, lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:12px 4px 4px', inp = 'width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:600;background:#fff;color:#0f172a';
@@ -5943,7 +6118,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const confirmedCardCls = confirmedCatCardMap[cat.color] || confirmedCatCardMap.slate;
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmCashbackTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmCashbackTransaction(${tx.id})` : `deleteTransaction(${tx.id})`}" data-edit-fn="openEditModal(${tx.id})" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmCashbackTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmCashbackTransaction(${tx.id})` : `deleteTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -6269,7 +6444,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     }
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmXlTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmXlTransaction(${tx.id})` : `deleteXlTransaction(${tx.id})`}" data-edit-fn="openEditXlModal(${tx.id})" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmXlTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmXlTransaction(${tx.id})` : `deleteXlTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -6553,7 +6728,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const kfMilesColor = !isConfirmed ? 'text-amber-600' : (isSpecialCat ? 'text-cyan-700' : 'text-slate-500');
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmKfUobTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmKfUobTransaction(${tx.id})` : `deleteKfUobTransaction(${tx.id})`}" data-edit-fn="openEditKfUobModal(${tx.id})" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmKfUobTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmKfUobTransaction(${tx.id})` : `deleteKfUobTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -6848,7 +7023,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     }
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmHsbcTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmHsbcTransaction(${tx.id})` : `deleteHsbcTransaction(${tx.id})`}" data-edit-fn="openEditHsbcModal(${tx.id})" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmHsbcTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmHsbcTransaction(${tx.id})` : `deleteHsbcTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -8513,6 +8688,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             onMccSearch();
         }
         function openMccModal() {
+            window._lgEdit = null; try { lgEdChrome(false); } catch (e) { }
             resetMcc();
             try { lgOpen(); } catch (e) { console.error(e); }
             const m = document.getElementById('mccModal');
@@ -8520,6 +8696,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             document.getElementById('mccMainContent').scrollTop = 0;
         }
         function closeMccModal() {
+            window._lgEdit = null;
             const m = document.getElementById('mccModal');
             m.classList.add('hidden'); m.classList.remove('flex');
         }
@@ -13264,7 +13441,7 @@ var ANIM=[
             else { cat = CATEGORIES.filter(function (x) { return x.id === t.category; })[0] || CATEGORIES[CATEGORIES.length - 1]; label = cat.name; icon = cat.icon; st = (typeof COLOR_STYLES !== 'undefined' && COLOR_STYLES[cat.color]) || st; }
         } catch (e) { label = pretty(t.category); }
         var nd = new Date(t.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), aL = typeof amountLabel === 'function' ? amountLabel(amt) : ('$' + Math.abs(amt).toFixed(2)), rp = typeof refundPill === 'function' ? refundPill(amt) : '';
-        return '<div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="' + c.ok + '(' + t.id + ')" data-left-fn="' + c.del + '(' + t.id + ')" data-edit-fn="' + c.edit + '(' + t.id + ')" data-can-confirm="true" data-left-is-unconfirm="false">'
+        return '<div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="' + c.ok + '(' + t.id + ')" data-left-fn="' + c.del + '(' + t.id + ')" data-can-confirm="true" data-left-is-unconfirm="false">'
             + '<div class="swipe-action-backdrop bg-emerald-500 text-white"><span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill><i data-lucide="check" class="w-4 h-4"></i><span>Confirm</span></span>'
             + '<span class="swipe-action-label bg-rose-600 text-white ml-auto" data-swipe-left-pill><i data-lucide="trash-2" class="w-4 h-4"></i><span>Delete</span></span></div>'
             + '<div class="swipe-log-card bg-amber-50 border-amber-300 border rounded-2xl p-3"><div class="flex items-start justify-between gap-2.5"><div class="flex items-start gap-2.5 min-w-0 flex-1">'
