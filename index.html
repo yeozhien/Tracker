@@ -1821,7 +1821,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             </p>
 
             <div class="space-y-3">
-                <button type="button" onclick="rbOpen()" class="w-full py-3 px-4 bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition mb-3"><span>Rebuild missing Transactions from card trackers</span></button>
+                <button type="button" onclick="rbOpen()" class="w-full py-3 px-4 bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition mb-3"><span>Saved copies of your data</span></button>
                 <button onclick="copyBackupData()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition">
                     <i data-lucide="copy" class="w-4 h-4 text-amber-400"></i>
                     <span>Copy Backup Data to Clipboard</span>
@@ -12979,49 +12979,9 @@ var ANIM=[
 })();
 </script>
 <script>
-// Rebuild missing Transactions entries from the card trackers (preview first, nothing is added until Restore is tapped)
+// Saved copies kept before a sync replaced data on this device, and a clean start for today
 (function () {
-    var ACC = { ff: ['a7', 'Maybank F&F'], xl: ['a8', 'Maybank XL'], hsbc: ['a9', 'HSBC Revolution'], kf: ['a10', 'KrisFlyer UOB'] };
-    function arrOf(k) { return k === 'ff' ? transactions : k === 'xl' ? xlTransactions : k === 'hsbc' ? hsbcTransactions : kfUobTransactions; }
     function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function guess(c) {
-        c = String(c || '').toLowerCase();
-        if (/din|food/.test(c)) return 'Meals \u203A Dine out/Takeaway';
-        if (/groc/.test(c)) return 'Groceries';
-        if (/commute|transport|transit/.test(c)) return 'Transport \u203A Public Transport';
-        if (/telco|stream/.test(c)) return 'Bills & Subscriptions';
-        if (/online|shop/.test(c)) return 'Shopping';
-        if (/travel/.test(c)) return 'Vacation Spendings';
-        return 'Others';
-    }
-    var found = [];
-    function scan(since) {
-        var L = lgLoad(), ids = {}, byCard = {}, out = [];
-        L.forEach(function (e) { ids[e.id] = 1; if (e.cardTx) byCard[e.cardTx.k + ':' + e.cardTx.id] = 1; });
-        Object.keys(ACC).forEach(function (k) {
-            (arrOf(k) || []).forEach(function (t) {
-                var amt = Number(t.amount) || 0, d = String(t.date || '').slice(0, 10);
-                if (!(amt > 0) || !d || d < since) return;
-                if (byCard[k + ':' + t.id]) return;
-                if (Array.isArray(t.lg) && t.lg.some(function (x) { return ids[x]; })) return;
-                if (L.some(function (e) { return e.type === 'expense' && e.acc === ACC[k][0] && Math.abs((Number(e.amt) || 0) - amt) < 0.005 && String(e.date || e.t || '').slice(0, 10) === d; })) return;
-                out.push({ k: k, t: t, amt: amt, d: d });
-            });
-        });
-        out.sort(function (a, b) { return b.d.localeCompare(a.d) || b.t.id - a.t.id; });
-        return out;
-    }
-    function draw() {
-        var w = document.getElementById('rbView'); if (!w) return;
-        var since = document.getElementById('rbSince').value || getTodayStr(); found = scan(since);
-        var box = document.getElementById('rbList');
-        box.innerHTML = found.length ? found.map(function (f, i) {
-            return '<label style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><input type="checkbox" data-i="' + i + '" checked style="width:20px;height:20px">'
-                + '<span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.t.note || 'Card spend') + '</b><span style="font-size:11px;color:#64748b;font-weight:700">' + esc(f.d) + ' \u00b7 ' + esc(ACC[f.k][1]) + '</span></span>'
-                + '<b style="font-size:14px;color:#0f172a">$' + f.amt.toFixed(2) + '</b></label>';
-        }).join('') : '<div style="text-align:center;padding:22px;font-size:13px;font-weight:700;color:#64748b">Nothing missing since this date</div>';
-        document.getElementById('rbGo').disabled = !found.length; document.getElementById('rbGo').style.opacity = found.length ? 1 : .4;
-    }
     window.rbClose = function () { var w = document.getElementById('rbView'); if (w) w.remove(); };
     window.rbOpen = function () {
         try { closeBackupModal(); } catch (e) { }
@@ -13029,41 +12989,17 @@ var ANIM=[
         var w = document.createElement('div'); w.id = 'rbView';
         w.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.6);display:flex;align-items:flex-end;justify-content:center';
         w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 24px">'
-            + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Rebuild from card trackers</b><button type="button" id="rbX" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
-            + '<div style="font-size:12px;font-weight:700;color:#64748b;margin:10px 2px 4px">Card spending since</div>'
-            + '<input id="rbSince" type="date" style="width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a">'
-            + '<div id="rbList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>'
-            + '<button type="button" id="rbGo" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Restore ticked entries</button>'
+            + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px;color:#0f172a">Saved copies</b><button type="button" id="rbX" style="border:0;background:#e2e8f0;width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
             + '<div style="font-size:12px;font-weight:800;color:#64748b;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Copies kept before a sync replaced your data</div><div id="rbSaved" style="display:flex;flex-direction:column;gap:8px"></div>'
             + '<div style="font-size:12px;font-weight:800;color:#be123c;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Start today clean</div><div id="rbWipeN" style="font-size:12px;font-weight:700;color:#64748b;margin:0 2px 8px"></div><button type="button" id="rbWipe" style="width:100%;padding:13px;border:0;border-radius:16px;background:#e11d48;color:#fff;font-weight:800;font-size:14px">Delete everything dated today</button></div>';
         document.body.appendChild(w);
-        document.getElementById('rbSince').value = getTodayStr();
-        document.getElementById('rbSince').onchange = draw;
         w.querySelector('#rbX').onclick = window.rbClose;
         w.addEventListener('click', function (e) { if (e.target === w) window.rbClose(); });
-        document.getElementById('rbGo').onclick = function () {
-            var on = [].slice.call(document.querySelectorAll('#rbList input[data-i]')).filter(function (c) { return c.checked; }).map(function (c) { return found[+c.getAttribute('data-i')]; });
-            if (!on.length) return;
-            var L = lgLoad(), used = {}; L.forEach(function (e) { used[e.id] = 1; });
-            var base = Date.now(), n = 0, put = {};
-            on.forEach(function (f, i) {
-                var id = Array.isArray(f.t.lg) && f.t.lg[0] != null && !used[f.t.lg[0]] ? f.t.lg[0] : base + i;
-                while (used[id]) id++;
-                used[id] = 1;
-                var e = { id: id, type: 'expense', date: f.d, acc: ACC[f.k][0], amt: Math.round(f.amt * 100) / 100, cat: guess(f.t.category), note: f.t.note || '', cardTx: { k: f.k, id: f.t.id } };
-                if (!(Array.isArray(f.t.lg) && f.t.lg[0] === id)) e.t = f.d + 'T12:00:00';
-                L.push(e); f.t.lg = [id]; put[f.k] = 1; n++;
-            });
-            Object.keys(put).forEach(function (k) { try { var a = arrOf(k); if (k === 'ff') saveTransactions(); else if (k === 'xl') saveXlTransactions(); else if (k === 'hsbc') saveHsbcTransactions(); else saveKfUobTransactions(); } catch (e) { } });
-            lgSave();
-            try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
-            window.rbClose(); try { actToast([['Restored', n + ' card ' + (n === 1 ? 'entry' : 'entries') + ' to Transactions']]); } catch (e) { }
-        };
         document.getElementById('rbWipe').onclick = function () {
             var b = this; if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to delete ' + wipeCount().total + ' entries'; b.style.background = '#9f1239'; return; }
             wipeToday(); window.rbClose();
         };
-        draw(); drawSaved(); try { document.getElementById('rbWipeN').textContent = wipeCount().text; } catch (e) { }
+        drawSaved(); try { document.getElementById('rbWipeN').textContent = wipeCount().text; } catch (e) { }
     };
     var TRK = function () { return [['Maybank F&F', STORAGE_KEY, function () { return transactions; }, function (a) { transactions = a; saveTransactions(); }], ['Maybank XL', XL_STORAGE_KEY, function () { return xlTransactions; }, function (a) { xlTransactions = a; saveXlTransactions(); }], ['HSBC Revolution', HSBC_STORAGE_KEY, function () { return hsbcTransactions; }, function (a) { hsbcTransactions = a; saveHsbcTransactions(); }], ['KrisFlyer UOB', KFUOB_STORAGE_KEY, function () { return kfUobTransactions; }, function (a) { kfUobTransactions = a; saveKfUobTransactions(); }]]; };
     var dOf = function (v) { return String(v || '').slice(0, 10); };
