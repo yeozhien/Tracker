@@ -13090,6 +13090,25 @@ var ANIM=[
         document.getElementById('sgpAcc').onchange = draw;
         document.getElementById('sgpAdd').onclick = add;
     }
+    // logs every new fare straight away: Transport > Public Transport, the card's SimplyGo account, the amount (no route text)
+    function accFor(card) { var c = String(card || '').toLowerCase(); if (/uob|krisflyer|kris flyer/.test(c)) return 'a14'; if (/maybank|f&f|family|friends/.test(c)) return 'a13'; return sgAcc(); }
+    function autoAdd() {
+        var L = lgLoad(), used = {}; L.forEach(function (e) { used[e.id] = 1; });
+        var base = Date.now(), n = 0, skip = 0, tot = 0, byAcc = {}, seen = {};
+        found.forEach(function (f, i) {
+            var acc = accFor(f.card), key = acc + '|' + f.date + '|' + f.time + '|' + f.amount;
+            if (isDup(f, acc) || seen[key]) { skip++; return; }
+            seen[key] = 1;
+            var id = base + i; while (used[id]) id++; used[id] = 1;
+            L.push({ id: id, type: 'expense', date: f.date, acc: acc, amt: f.amount, cat: 'Transport \u203A Public Transport', note: '', t: f.date + 'T' + (f.time || '12:00') + ':00' });
+            n++; tot += f.amount; byAcc[acc] = 1;
+        });
+        if (n) { lgSave(); try { localStorage.setItem('lg_sg_last', Object.keys(byAcc)[0]); } catch (e) { } try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { } }
+        var rows = n ? [['SimplyGo', n + ' fare' + (n === 1 ? '' : 's') + ' \u00b7 $' + tot.toFixed(2)]] : [['SimplyGo', 'Nothing new to add']];
+        if (n && skip) rows.push(['Skipped', skip + ' already logged']); else if (!n && skip) rows[0][1] = 'All ' + skip + ' already logged';
+        try { actToast(rows); } catch (e) { }
+        found = []; try { window.sfClose(); } catch (e) { }
+    }
     function add() {
         var acc = document.getElementById('sgpAcc').value;
         var on = [].slice.call(document.querySelectorAll('#sfOut input[data-i]')).filter(function (c) { return c.checked; }).map(function (c) { return found[+c.getAttribute('data-i')]; });
@@ -13112,15 +13131,15 @@ var ANIM=[
         try {
             var imgs = []; for (var i = 0; i < Math.min(files.length, 4); i++) imgs.push(await shrink(files[i]));
             var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            var sys = 'You read screenshots of a Singapore SimplyGo (public transport) trip history. Today is ' + today + '. List every trip with a fare charged. Reply with a JSON array only, no other text. Each item: {"date":"YYYY-MM-DD","time":"HH:MM" (24 hour, or "" if not shown),"desc":"short route, for example Bus 190 or Jurong East to Bishan","amount":number}. A date without a year means the most recent one that is not in the future. Skip refunds, top ups, balances and lines without a fare. Do not invent trips.';
+            var sys = 'You read screenshots of a Singapore SimplyGo (public transport) trip history. Today is ' + today + '. List every trip with a fare charged. Reply with a JSON array only, no other text. Each item: {"date":"YYYY-MM-DD","time":"HH:MM" (24 hour, or "" if not shown),"amount":number,"card":"the bank or card name or last digits shown for that trip, or empty if not shown"}. A date without a year means the most recent one that is not in the future. Skip refunds, top ups, balances and lines without a fare. Do not invent trips.';
             var r = await fetch(URL_FN, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ mode: 'image', images: imgs, system: sys, text: 'Read the trips in these screenshots.', today: today, accounts: [] }) });
             if (!r.ok) throw new Error(r.status === 401 ? 'Your sign-in has expired. Close and reopen the app, then try again.' : 'Claude could not be reached (' + r.status + ').');
             var j = await r.json(); if (j.error) throw new Error(j.error);
             if (!j.img) throw new Error('The Smart fill function needs the photo update first.');
             var m = /\[[\s\S]*\]/.exec(String(j.text || '')), arr = []; try { arr = JSON.parse(m ? m[0] : '[]'); } catch (e) { arr = []; }
-            found = arr.map(function (o) { return { date: dOf(o.date), time: /^\d{1,2}:\d{2}$/.test(o.time || '') ? String(o.time).padStart(5, '0') : '', desc: String(o.desc || '').slice(0, 60), amount: Math.round((Number(o.amount) || 0) * 100) / 100 }; }).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.amount > 0; });
+            found = arr.map(function (o) { return { date: dOf(o.date), time: /^\d{1,2}:\d{2}$/.test(o.time || '') ? String(o.time).padStart(5, '0') : '', card: String(o.card || ''), desc: '', amount: Math.round((Number(o.amount) || 0) * 100) / 100 }; }).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.amount > 0; });
             if (!found.length) { note('No fares found in these screenshots.'); busy = false; return; }
-            draw();
+            autoAdd();
         } catch (e) { note(String(e.message || e)); }
         busy = false;
     }
