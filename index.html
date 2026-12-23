@@ -102,6 +102,16 @@
             } catch (e) { console.error(e); location.reload(); }
         }
 
+        // safety copy: before a synced value from another device replaces what this device holds, keep this device's version (last 3 per key, kept on this device only)
+        function guardSave(k, cur, lts) {
+            try {
+                var G = []; try { G = JSON.parse(ls.getItem('sync_guard_local') || '[]') || []; } catch (e) { G = []; }
+                G.push({ k: k, at: Date.now(), lts: lts, v: cur });
+                var n = 0; for (var i = G.length - 1; i >= 0; i--) { if (G[i].k === k && ++n > 3) G.splice(i, 1); }
+                while (JSON.stringify(G).length > 2400000 && G.length > 1) G.shift();
+                origSet.call(ls, 'sync_guard_local', JSON.stringify(G));
+            } catch (e) { }
+        }
         function onSnap(snap) {
             if (snap.metadata && snap.metadata.fromCache) return;
             var changed = false, seen = {};
@@ -111,6 +121,7 @@
                 seen[k] = 1;
                 var local = ts[k] || 0, remote = x.t || 0;
                 if (remote > local) {
+                    try { var cur0 = ls.getItem(k), nv0 = x.del ? null : (x.parts || []).join(''); if (local > 0 && cur0 && cur0.length > 2 && cur0 !== nv0 && cur0.length < 700000) guardSave(k, cur0, local); } catch (e) { }
                     applying = true;
                     try {
                         if (x.del) origRem.call(ls, k); else origSet.call(ls, k, (x.parts || []).join(''));
@@ -194,6 +205,7 @@
             document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
         }
 
+        window.__onSnap = onSnap;
         // ---- Transfer: copy ALL tracker data out, or paste it in (moves data between the artifact and the website) ----
         function openTransfer() {
             if (document.getElementById('bkWrap')) return;
@@ -13021,7 +13033,8 @@ var ANIM=[
             + '<div style="font-size:12px;font-weight:700;color:#64748b;margin:10px 2px 4px">Card spending since</div>'
             + '<input id="rbSince" type="date" style="width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a">'
             + '<div id="rbList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>'
-            + '<button type="button" id="rbGo" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Restore ticked entries</button></div>';
+            + '<button type="button" id="rbGo" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Restore ticked entries</button>'
+            + '<div style="font-size:12px;font-weight:800;color:#64748b;margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.05em">Copies kept before a sync replaced your data</div><div id="rbSaved" style="display:flex;flex-direction:column;gap:8px"></div></div>';
         document.body.appendChild(w);
         document.getElementById('rbSince').value = getTodayStr();
         document.getElementById('rbSince').onchange = draw;
@@ -13045,8 +13058,27 @@ var ANIM=[
             try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
             window.rbClose(); try { actToast([['Restored', n + ' card ' + (n === 1 ? 'entry' : 'entries') + ' to Transactions']]); } catch (e) { }
         };
-        draw();
+        draw(); drawSaved();
     };
+    function drawSaved() {
+        var box = document.getElementById('rbSaved'); if (!box) return;
+        var G = []; try { G = JSON.parse(localStorage.getItem('sync_guard_local') || '[]') || []; } catch (e) { G = []; }
+        var NM = { ledger_v1: 'Transactions' };
+        box.innerHTML = G.length ? G.slice().reverse().map(function (g, i) {
+            var n = ''; try { var a = JSON.parse(g.v); if (Array.isArray(a)) n = ' \u00b7 ' + a.length + ' entries'; } catch (e) { }
+            return '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#0f172a">' + esc(NM[g.k] || g.k.replace(/_v1$/, '')) + '</b><span style="font-size:11px;color:#64748b;font-weight:700">' + esc(new Date(g.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + esc(n) + '</span></span>'
+                + '<button type="button" data-g="' + (G.length - 1 - i) + '" style="border:0;border-radius:12px;background:#e0e7ff;color:#3730a3;font-weight:800;font-size:12px;padding:9px 12px">Restore</button></div>';
+        }).join('') : '<div style="text-align:center;padding:14px;font-size:12px;font-weight:700;color:#94a3b8">None yet</div>';
+        box.querySelectorAll('[data-g]').forEach(function (b) {
+            b.onclick = function () {
+                if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again'; b.style.background = '#fecdd3'; b.style.color = '#9f1239'; return; }
+                var g = G[+b.getAttribute('data-g')]; if (!g) return;
+                try { localStorage.setItem(g.k, g.v); } catch (e) { return; }
+                try { actToast([['Restored', 'Copy of ' + (NM[g.k] || g.k)]]); } catch (e) { }
+                setTimeout(function () { location.reload(); }, 600);
+            };
+        });
+    }
 })();
 </script>
 <script>
