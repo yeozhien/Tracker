@@ -5331,6 +5331,60 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             document.getElementById('lgExpNote').value = (ex[0] && ex[0].note) || (tr[0] ? String(tr[0].note || '').replace(/^split\s*/i, '') : '');
             lgSplitUpdate(); lgExpApply();
         }
+        // a Grab Food order paid with a HeyMax voucher: shows the HeyMax form (voucher card and amount, Grab Food card), like when it was entered
+        function lgEdHeyFind(G) {
+            const ex = G.filter(x => x.type === 'expense'); if (!ex.length || ex[0].note !== 'Grab Food') return null;
+            const sum = {}, ord = []; G.forEach(x => { if (!(x.acc in sum)) { sum[x.acc] = 0; ord.push(x.acc); } sum[x.acc] = lgR2(sum[x.acc] + x.amt); });
+            if (!ord.length || ord.length > 2 || !ord.every(a => LG_HEY_CARDS.indexOf(a) >= 0)) return null;
+            const date = G[0].date, find = (acc, re, amt) => { const k = XLNK[LG_TRACKER[acc]]; if (!k) return null; const t = xlnkArr(k).find(x => x.date === date && re.test(x.note || '') && Math.abs(Number(x.amount) - amt) < 0.005); return t ? { k: k, id: t.id, confirmed: t.confirmed, postedDate: t.postedDate } : null; };
+            const tv = find(ord[0], /heymax/i, sum[ord[0]]); if (!tv) return null;
+            return { v: sum[ord[0]], vAcc: ord[0], f: ord[1] ? sum[ord[1]] : 0, fAcc: ord[1] || '', tv: tv, tf: ord[1] ? find(ord[1], /grab food/i, sum[ord[1]]) : null };
+        }
+        function lgEdHeyFill(ed, hy) {
+            ed.hey = hy; lgHey = { st: 'yes', on: true };
+            lgAccXs = []; lgAccXRender(); document.getElementById('lgExpAcc').value = '';
+            lgHeyShow();
+            document.getElementById('lgHeyVAcc').value = hy.vAcc; document.getElementById('lgHeyFAcc').value = hy.fAcc; lgHeyPills('lgHeyVAcc'); lgHeyPills('lgHeyFAcc');
+            document.getElementById('lgHeyVAmt').value = hy.v.toFixed(2); lgSplitUpdate();
+        }
+        function lgEdHeyBuilt(ed) {
+            const g = id => (document.getElementById(id) || {}).value || '';
+            const tot = lgNum('mccSpend'), v = lgR2(parseFloat(g('lgHeyVAmt')) || 0), vAcc = g('lgHeyVAcc'), fAcc = g('lgHeyFAcc'), f = lgR2(tot - v);
+            if (!(v > 0)) { const b = document.getElementById('lgHeyVAmtBox'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the voucher amount'); return null; }
+            if (v > tot + 0.004) { showToast('The voucher is more than the total'); return null; }
+            if (!vAcc) { showToast('Select the voucher account'); return null; }
+            if (f > 0.004 && !fAcc) { showToast('Select the Grab Food account'); return null; }
+            const expEl = document.getElementById('lgExpAcc'), keepAx = lgAccXs, keepAcc = expEl.value;
+            expEl.value = vAcc; lgAccXs = f > 0.004 ? [{ acc: fAcc, amt: String(f) }] : [];
+            let out = []; try { out = lgBuildEntries('Grab Food'); } finally { lgAccXs = keepAx; expEl.value = keepAcc; }
+            if (!out.length) { showToast('Enter the spending amount'); return null; }
+            ed.heyNew = { v: v, vAcc: vAcc, f: f > 0.004 ? f : 0, fAcc: f > 0.004 ? fAcc : '' };
+            return out;
+        }
+        // the voucher and the Grab Food order each have a card tracker entry: both are logged again from the edited values, keeping their confirmed state
+        function lgEdHeyTrackers(hy, nw) {
+            const snap = {}; ['ff', 'xl', 'hsbc', 'kf'].forEach(k => { snap[k] = xlnkArr(k).map(x => x.id); });
+            [hy.tv, hy.tf].filter(Boolean).forEach(o => { xlnkPut(o.k, xlnkArr(o.k).filter(x => x.id !== o.id)); });
+            const keepSel = mccSelected, keepV = mccVoucher, keepCode = document.getElementById('mccCodeInput').value, spendEl = document.getElementById('mccSpend'), keepSpend = spendEl.value, expEl = document.getElementById('lgExpAcc'), keepAcc = expEl.value, keepAx = lgAccXs;
+            lgAccXs = []; window._lgHeyLeg = true;
+            const leg = (name, amount, accId, voucher) => {
+                const card = LG_TRACKER[accId], m = mccAll().find(x => x.name === name); if (!card || !m) return;
+                mccSelected = m; mccVoucher = voucher; mccChannel = 'online'; mccSetCodeInput(m.mcc, true);
+                spendEl.value = amount.toFixed(2); mccLoggedSig = {}; mccFrozen = null; expEl.value = accId;
+                renderMccResults(true); logMccTransaction(card);
+            };
+            try { leg('HeyMax Vouchers', nw.v, nw.vAcc, 'grab'); } catch (e) { console.error(e); }
+            try { if (nw.f > 0.004) leg('Grab Food', nw.f, nw.fAcc, null); } catch (e) { console.error(e); }
+            window._lgHeyLeg = false; mccSelected = keepSel; mccVoucher = keepV; document.getElementById('mccCodeInput').value = keepCode; spendEl.value = keepSpend; mccLoggedSig = {}; mccFrozen = null; lgAccXs = keepAx; expEl.value = keepAcc;
+            ['ff', 'xl', 'hsbc', 'kf'].forEach(k => {
+                const arr = xlnkArr(k); let ch = false;
+                arr.filter(x => snap[k].indexOf(x.id) < 0).forEach(x => {
+                    const o = /heymax/i.test(x.note || '') ? hy.tv : hy.tf; if (!o) return;
+                    x.confirmed = !!o.confirmed; x.postedDate = o.postedDate == null ? null : o.postedDate; ch = true;
+                });
+                if (ch) xlnkPut(k, arr);
+            });
+        }
         function lgEditOpen(k) {
             const it = txbFind(k); if (!it) return false;
             const ed = { k: k, ty: it.ty, sec: it.t.slice(17, 19) || '00', ids: [], hist: null }, v = id => document.getElementById(id);
@@ -5365,7 +5419,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const sel = v('lgExpAcc'); sel.value = ed.accId; sel._pend = null; lgPicker(sel);
                 v('lgExpCat').value = ed.origCat; lgCatExp = lgEdParent(EXPENSE_CATS, ed.origCat); lgCatOpen = false; lgCatPicker();
                 v('lgCat1Amt').value = Number(it.amt).toFixed(2); v('lgExpNote').value = ''; lgSplitUpdate(); lgExpApply();
-            } else lgEdFillExpense(G);
+            } else { lgEdFillExpense(G); const hy = lgEdHeyFind(G); if (hy) lgEdHeyFill(ed, hy); }
             lgSetType(ty === 'i' ? 'income' : ty === 't' ? 'transfer' : 'expense');
             return true;
         }
@@ -5388,16 +5442,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             } else {
                 const acc = g('lgExpAcc'), amt = lgNum('mccSpend');
                 if (momSplNeeded() && !momLabel()) { showToast('Select a category for Mother'); return; }
-                if (!acc) { showToast('Select an account'); return; }
+                if (!acc && !(ed.hey && lgHey.on)) { showToast('Select an account'); return; }
                 if (!(amt > 0)) { const b = document.getElementById('lgCat1Box'); if (b) b.style.borderColor = '#e11d48'; showToast('Enter the spending amount'); return; }
                 if (lgCatXBad() || lgAccXBad() || lgAccRem() < -0.004 || lgPeopleSum() > lgCatAllSum() + 0.004) { document.querySelectorAll('#lgCat2 > div, #lgAcc2 > div').forEach(d => { d._flag = true; }); lgSplitUpdate(); return; }
                 if (!g('lgExpCat').trim()) { showToast('Select a category'); return; }
-                built = lgBuildEntries(g('lgExpNote').trim()); if (!built.length) { showToast('Enter the spending amount'); return; }
+                if (ed.hey && lgHey.on) { built = lgEdHeyBuilt(ed); if (!built) return; }
+                else { built = lgBuildEntries(g('lgExpNote').trim()); if (!built.length) { showToast('Enter the spending amount'); return; } }
             }
             if (ed.hist) {
                 if (built.length !== 1 || lgCatXs.length || lgAccXs.length) { showToast('Imported entries cannot be split'); return; }
                 lgEdHist(ed, t, built[0]);
-            } else lgEdApply(ed, built, date, t);
+            } else { lgEdApply(ed, built, date, t); if (ed.hey && ed.heyNew) { try { lgEdHeyTrackers(ed.hey, ed.heyNew); } catch (x) { console.error(x); } } }
             closeMccModal(); showToast('Transaction updated');
             try { renderLedger(); } catch (x) { } try { renderAccounts(); } catch (x) { }
             try { if (document.getElementById('accTx') && window._accTxCur) accTxList(window._accTxCur.id, window._accTxCur.page); } catch (x) { }
@@ -8696,6 +8751,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             document.getElementById('mccMainContent').scrollTop = 0;
         }
         function closeMccModal() {
+            if (window._lgEdit && window._lgEdit.hey) { try { lgHeyReset(); } catch (e) { } }
             window._lgEdit = null;
             const m = document.getElementById('mccModal');
             m.classList.add('hidden'); m.classList.remove('flex');
