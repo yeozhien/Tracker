@@ -4438,7 +4438,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (n) { const was = undoRestoring; undoRestoring = true; try { lgSave(); } finally { undoRestoring = was; } try { renderApp(); } catch (x) { } }
             } catch (e) { }
         }
-        setTimeout(momRenameCat, 3500); setTimeout(momRenameCat, 14000);
+        // (automatic rename switched off: it must never rewrite the ledger on its own)
         function momRowsFromLedger(uid) {
             const rows = [], last = {};
             lgLoad().slice().sort((a, b) => a.id - b.id).forEach(e => {
