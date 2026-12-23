@@ -4323,10 +4323,33 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             t.lg = lids.slice(); xlnkPut(k, xlnkArr(k));
             const e = lgLoad().find(x => x.id === lids[0]); if (e) { e.cardTx = { k: k, id: txId }; lgSave(); }
         }
+        // miles earned from a card spend (Kris+ and HeyMax voucher bonuses) sit next to the tracker entry's id
+        function xlnkMilesDrop(tid) {
+            const n = milesEntries.length;
+            milesEntries = milesEntries.filter(e => !((e.id === tid + 1 && e.source === 'kf_krisplus') || (e.id === tid + 2 && e.source === 'max_voucher')));
+            if (milesEntries.length !== n) saveMilesEntries();
+        }
+        // the Transactions list is the master: deleting an entry there also removes what it earned or logged elsewhere
+        function lgDropLinked(gone) {
+            if (!gone) return;
+            if (gone.mIds && gone.mIds.length) { const n = milesEntries.length; milesEntries = milesEntries.filter(e => gone.mIds.indexOf(e.id) < 0); if (milesEntries.length !== n) saveMilesEntries(); }
+            else if (gone.acc === 'a5' && gone.type === 'expense' && !gone.cardTx) {
+                const c = milesEntries.filter(e => e.source === 'max_chocolate' && e.date === gone.date && String(e.note || '') === String(gone.note || ''));
+                if (c.length === 1) { milesEntries = milesEntries.filter(e => e !== c[0]); saveMilesEntries(); }
+            }
+            // a Grab Food order paid with a HeyMax voucher: the voucher and the order each have a tracker entry
+            if (gone.type === 'expense' && gone.note === 'Grab Food' && !gone.cardTx && LG_HEY_CARDS.indexOf(gone.acc) >= 0) {
+                const k = XLNK[LG_TRACKER[gone.acc]]; if (!k) return;
+                if (lgLoad().some(x => x !== gone && x.grp != null && x.grp === gone.grp && x.acc === gone.acc && x.type === 'expense')) return;
+                const arr = xlnkArr(k), c = arr.filter(t => !t.lg && t.date === gone.date && /heymax|grab food/i.test(t.note || '') && Number(t.amount) >= gone.amt - 0.005).sort((a, b) => Math.abs(a.amount - gone.amt) - Math.abs(b.amount - gone.amt));
+                if (c.length) { xlnkPut(k, arr.filter(x => x.id !== c[0].id)); xlnkMilesDrop(c[0].id); try { renderApp(); } catch (e) { } }
+            }
+        }
         function xlnkFromLedger(gone) {
             const c = gone && gone.cardTx; if (!c) return;
             const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id); if (!t) return;
             const sib = (t.lg || []).filter(x => x !== gone.id);
+            xlnkMilesDrop(c.id);
             xlnkPut(c.k, arr.filter(x => x.id !== c.id));
             sib.forEach(x => lgRemove(x, true));
             try { renderApp(); } catch (e) { }
@@ -4335,7 +4358,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const t = xlnkArr(k).find(x => x.id === id); if (!t || !t.lg || !t.lg.length) return;
             t.lg.forEach(x => lgRemove(x, true));
         }
-        function lgRemove(id, skipCard) { const gone = lgLoad().find(e => e.id === id); if (gone && !skipCard) { try { xlnkFromLedger(gone); } catch (x) { console.error(x); } } if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
+        function lgRemove(id, skipCard) { const gone = lgLoad().find(e => e.id === id); if (gone && !skipCard) { try { lgDropLinked(gone); } catch (x) { console.error(x); } try { xlnkFromLedger(gone); } catch (x) { console.error(x); } } if (gone && gone.kfTx != null) { try { sgTrkRemove(gone.trk || 'kf', gone.kfTx); } catch (x) { } } ledger = lgLoad().filter(e => e.id !== id); lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         function lgNum(id) { const n = parseFloat(document.getElementById(id).value); return isNaN(n) ? 0 : n; }
         // when the notification toast ends, a logged transaction takes you back to the Transactions page (unless you are in the middle of something)
         let lgTxTimer = null;
@@ -4841,6 +4864,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         // edits: a changed amount or note on one side is copied to the other (single, unsplit logs only)
         function xlnkSyncAll() {
+            return; // one way: the Transactions list controls the trackers, never the other way round
             const L = lgLoad(); let ch = 0;
             ['ff', 'xl', 'hsbc', 'kf'].forEach(k => xlnkArr(k).forEach(t => {
                 if (!t.lg || t.lg.length < 1) return;
@@ -8971,7 +8995,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 saveMilesEntries();
                 milesMsg += ' + ' + ctx.voucherMiles.toFixed(1) + ' Max Miles (voucher)';
             }
-            try { const lids = lgFromCard(ctx); if (lids && lids.length) { rec.ledgerId = lids[0]; rec.ledgerIds = lids; xlnkSet(cardName, rec.txId, lids); } } catch (e) { console.error(e); }
+            try { const lids = lgFromCard(ctx); if (lids && lids.length) { rec.ledgerId = lids[0]; rec.ledgerIds = lids; xlnkSet(cardName, rec.txId, lids); const mi = [rec.chocId, rec.krisId, rec.voucherId].filter(x => x != null), e0 = lgLoad().find(x => x.id === lids[0]); if (mi.length && e0) { e0.mIds = mi; lgSave(); } } } catch (e) { console.error(e); }
             mccLoggedSig[cardName] = rec;
             renderApp();
             renderMccResults();
@@ -10163,7 +10187,6 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteTransaction(id) {
-            try { xlnkFromCard('ff', id); } catch (e) { console.error(e); }
             transactions = transactions.filter(t => t.id !== id);
             saveTransactions();
             renderApp();
@@ -10332,7 +10355,6 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteXlTransaction(id) {
-            try { xlnkFromCard('xl', id); } catch (e) { console.error(e); }
             xlTransactions = xlTransactions.filter(t => t.id !== id);
             saveXlTransactions();
             renderApp();
@@ -10504,7 +10526,6 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteKfUobTransaction(id) {
-            try { xlnkFromCard('kf', id); } catch (e) { console.error(e); }
             kfUobTransactions = kfUobTransactions.filter(t => t.id !== id);
             saveKfUobTransactions();
             renderApp();
@@ -10634,7 +10655,6 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function deleteHsbcTransaction(id) {
-            try { xlnkFromCard('hsbc', id); } catch (e) { console.error(e); }
             hsbcTransactions = hsbcTransactions.filter(t => t.id !== id);
             saveHsbcTransactions();
             renderApp();
