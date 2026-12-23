@@ -13045,6 +13045,99 @@ var ANIM=[
 })();
 </script>
 <script>
+// Smart fill photo: read SimplyGo trip screenshots, preview the fares, then add the ticked ones to a SimplyGo account
+(function () {
+    var URL_FN = 'https://emavwpfstxueporrhbct.supabase.co/functions/v1/smart-fill', busy = false, found = [];
+    function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function tok() { try { var k = Object.keys(localStorage).find(function (k) { return /^sb-.*-auth-token$/.test(k); }); return k ? JSON.parse(localStorage.getItem(k)).access_token || '' : ''; } catch (e) { return ''; } }
+    function shrink(file) {
+        return new Promise(function (res, rej) {
+            var u = URL.createObjectURL(file), im = new Image();
+            im.onload = function () {
+                var m = 1600, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas');
+                c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+                var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(u); res({ t: 'image/jpeg', d: c.toDataURL('image/jpeg', 0.82).split(',')[1] });
+            };
+            im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('That photo could not be opened.')); };
+            im.src = u;
+        });
+    }
+    function out(h) { var o = document.getElementById('sfOut'); if (o) o.innerHTML = h; }
+    function note(t) { out('<div class="note" style="text-align:center;padding:14px">' + esc(t) + '</div>'); }
+    function sgAcc() { var l = ''; try { l = localStorage.getItem('lg_sg_last') || ''; } catch (e) { } return l === 'a14' ? 'a14' : 'a13'; }
+    function dOf(v) { return String(v || '').slice(0, 10); }
+    function mins(t) { var m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+    function isDup(f, acc) {
+        return lgLoad().some(function (e) {
+            if (e.type !== 'expense' || e.acc !== acc || dOf(e.date || e.t) !== f.date || Math.abs((Number(e.amt) || 0) - f.amount) > 0.005) return false;
+            var a = mins(String(e.t || '').slice(11, 16)), b = mins(f.time);
+            if (a != null && b != null && String(e.t || '').slice(11, 16) !== '12:00') return Math.abs(a - b) <= 2;
+            return true;
+        });
+    }
+    function draw() {
+        var acc = (document.getElementById('sgpAcc') || {}).value || sgAcc();
+        found.forEach(function (f) { f.dup = isDup(f, acc); });
+        var rows = found.map(function (f, i) {
+            return '<label style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;' + (f.dup ? 'opacity:.6' : '') + '"><input type="checkbox" data-i="' + i + '" ' + (f.dup ? '' : 'checked') + ' style="width:20px;height:20px">'
+                + '<span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.desc || 'Trip') + '</b><span style="font-size:11px;color:#64748b;font-weight:700">' + esc(f.date) + (f.time ? ' \u00b7 ' + esc(f.time) : '') + (f.dup ? ' \u00b7 Already added' : '') + '</span></span>'
+                + '<b style="font-size:14px;color:#0f172a">$' + f.amount.toFixed(2) + '</b></label>';
+        }).join('');
+        var a = acc === 'a14' ? ' selected' : '';
+        out('<div style="display:flex;flex-direction:column;gap:8px"><select id="sgpAcc" style="padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:700;background:#fff;color:#0f172a"><option value="a13"' + (acc === 'a13' ? ' selected' : '') + '>SimplyGo Fares (Maybank F&amp;F)</option><option value="a14"' + a + '>SimplyGo Fares (KrisFlyer UOB)</option></select>'
+            + rows + '<button type="button" id="sgpAdd" style="width:100%;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Add ticked fares</button></div>');
+        document.getElementById('sgpAcc').onchange = draw;
+        document.getElementById('sgpAdd').onclick = add;
+    }
+    function add() {
+        var acc = document.getElementById('sgpAcc').value;
+        var on = [].slice.call(document.querySelectorAll('#sfOut input[data-i]')).filter(function (c) { return c.checked; }).map(function (c) { return found[+c.getAttribute('data-i')]; });
+        if (!on.length) return;
+        var L = lgLoad(), used = {}; L.forEach(function (e) { used[e.id] = 1; }); var base = Date.now(), tot = 0;
+        on.forEach(function (f, i) {
+            var id = base + i; while (used[id]) id++; used[id] = 1;
+            L.push({ id: id, type: 'expense', date: f.date, acc: acc, amt: Math.round(f.amount * 100) / 100, cat: 'Transport \u203A Public Transport', note: ('SimplyGo ' + (f.desc || '')).trim(), t: f.date + 'T' + (f.time || '12:00') + ':00' });
+            tot += f.amount;
+        });
+        lgSave(); try { localStorage.setItem('lg_sg_last', acc); } catch (e) { }
+        try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
+        try { actToast([['SimplyGo', on.length + ' fare' + (on.length === 1 ? '' : 's') + ' \u00b7 $' + tot.toFixed(2)]]); } catch (e) { }
+        found = []; try { window.sfClose(); } catch (e) { }
+    }
+    async function read(files) {
+        if (busy) return; var t = tok();
+        if (!t) { note('Photos work in the website app when you are signed in.'); return; }
+        busy = true; note('Reading your screenshots...');
+        try {
+            var imgs = []; for (var i = 0; i < Math.min(files.length, 4); i++) imgs.push(await shrink(files[i]));
+            var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            var sys = 'You read screenshots of a Singapore SimplyGo (public transport) trip history. Today is ' + today + '. List every trip with a fare charged. Reply with a JSON array only, no other text. Each item: {"date":"YYYY-MM-DD","time":"HH:MM" (24 hour, or "" if not shown),"desc":"short route, for example Bus 190 or Jurong East to Bishan","amount":number}. A date without a year means the most recent one that is not in the future. Skip refunds, top ups, balances and lines without a fare. Do not invent trips.';
+            var r = await fetch(URL_FN, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ mode: 'image', images: imgs, system: sys, text: 'Read the trips in these screenshots.', today: today, accounts: [] }) });
+            if (!r.ok) throw new Error(r.status === 401 ? 'Your sign-in has expired. Close and reopen the app, then try again.' : 'Claude could not be reached (' + r.status + ').');
+            var j = await r.json(); if (j.error) throw new Error(j.error);
+            if (!j.img) throw new Error('The Smart fill function needs the photo update first.');
+            var m = /\[[\s\S]*\]/.exec(String(j.text || '')), arr = []; try { arr = JSON.parse(m ? m[0] : '[]'); } catch (e) { arr = []; }
+            found = arr.map(function (o) { return { date: dOf(o.date), time: /^\d{1,2}:\d{2}$/.test(o.time || '') ? String(o.time).padStart(5, '0') : '', desc: String(o.desc || '').slice(0, 60), amount: Math.round((Number(o.amount) || 0) * 100) / 100 }; }).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.amount > 0; });
+            if (!found.length) { note('No fares found in these screenshots.'); busy = false; return; }
+            draw();
+        } catch (e) { note(String(e.message || e)); }
+        busy = false;
+    }
+    function inject(w) {
+        if (w.querySelector('#sfCam')) return;
+        var go = w.querySelector('.go'); if (!go) return;
+        var b = document.createElement('button'); b.type = 'button'; b.id = 'sfCam'; b.setAttribute('aria-label', 'Add photos'); b.className = 'go';
+        b.style.cssText = 'background:#e0e7ff;color:#3730a3'; b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+        var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; f.style.display = 'none'; f.id = 'sfFile';
+        b.onclick = function () { f.value = ''; f.click(); };
+        f.onchange = function () { if (f.files && f.files.length) read([].slice.call(f.files)); };
+        go.parentNode.insertBefore(b, go); go.parentNode.appendChild(f);
+    }
+    new MutationObserver(function () { var w = document.getElementById('sfView'); if (w) inject(w); }).observe(document.body, { childList: true });
+})();
+</script>
+<script>
 // Daily morning check-in: from 6 am a banner above the ticker asks you to verify each card's balance and confirm pending transactions.
 (function () {
     var KEY = 'checkin_v1';
@@ -13319,7 +13412,7 @@ var ANIM=[
     };
 })();
 </script>
-<style>#sfBtn{position:relative}#sfView .spl{grid-column:2;display:flex;flex-direction:column;gap:8px}#sfView .spl .r2{grid-column:auto}#sfView{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}#sfView .sfp{width:min(100%,520px);max-height:92vh;overflow-y:auto;background:#f1f5f9;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));color:#0f172a;font-family:inherit}#sfView h3{margin:0;font-size:17px;font-weight:800}#sfView .sub{color:#64748b;font-size:12px;margin:2px 0 12px}#sfView .x{position:absolute;right:14px;top:12px;border:0;background:#e2e8f0;border-radius:999px;width:30px;height:30px;font-size:16px;font-weight:800;color:#475569}#sfView textarea{width:100%;min-height:92px;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:#0f172a;line-height:1.45;resize:vertical}#sfView .btn{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;background:#4f46e5;color:#fff;margin-top:10px}#sfView .btn.sec{background:#fff;color:#0f172a;border:1px solid #e2e8f0}#sfView .btn:disabled{opacity:.45}#sfView .hd{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;font-size:13px;font-weight:800}#sfView .hd span{color:#64748b;font-weight:600;font-size:12px}#sfView .it{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:11px;margin-bottom:8px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}#sfView .it.off{opacity:.45}#sfView .it input[type=checkbox]{width:18px;height:18px;accent-color:#4f46e5}#sfView .tp{display:flex;gap:8px;align-items:center;min-width:0}#sfView select,#sfView input[type=text],#sfView input[type=date],#sfView input[type=number]{font:inherit;font-size:13px;border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px;background:#f8fafc;color:#0f172a;min-width:0}#sfView select.ty{font-weight:800;border:0;border-radius:999px;padding:5px 9px;font-size:11.5px}#sfView .ty.voucher,#sfView .ty.income{background:#ecfdf5;color:#059669}#sfView .ty.bill,#sfView .ty.expense{background:#fff1f2;color:#e11d48}#sfView .ty.reminder{background:#fffbeb;color:#b45309}#sfView .ty.transfer{background:#eef2ff;color:#4f46e5}#sfView .nm{flex:1}#sfView .r2{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sfView .r2 label{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;font-weight:700}#sfView .am{width:86px}#sfView .dt{width:140px}#sfView .fl{grid-column:2;font-size:11.5px;color:#d97706;font-weight:700}#sfView .sr{grid-column:2;font-size:11px;color:#64748b}#sfView .sr mark{background:#eef2ff;color:#4f46e5;border-radius:4px;padding:0 3px}#sfView .lg{grid-column:2;display:flex;gap:7px;align-items:flex-start;font-size:12px;background:#eef2ff;border-radius:10px;padding:8px 10px}#sfView .lg small{display:block;color:#64748b;font-size:11px;margin-top:2px}#sfView .note{font-size:11.5px;color:#64748b;margin:8px 2px 0}#sfView .ai{background:#fff;border:1px solid #c7d2fe;border-radius:12px;padding:10px;margin-top:10px;font-size:12.5px}html.dm #sfView .sfp{background:#0b1220;color:#e8edf5}html.dm #sfView .it,html.dm #sfView textarea,html.dm #sfView .ai{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView select,html.dm #sfView input[type=text],html.dm #sfView input[type=date],html.dm #sfView input[type=number]{background:#0b1220;color:#e8edf5;border-color:#243049}html.dm #sfView .btn.sec{background:#131c2e;color:#e8edf5;border-color:#243049}#sfView .sfp{background:transparent;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:visible}#sfView .sfp:has(#sfOut:not(:empty)){background:#f1f5f9;padding-top:14px;border-radius:22px 22px 0 0;overflow-y:auto}#sfView .sfh{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;background:#fff;border-radius:999px;padding:5px 6px 5px 12px;margin:0 0 8px;font-size:14px;font-weight:800;box-shadow:0 6px 16px -8px rgba(15,23,42,.5);color:#0f172a}#sfView .sfh .x{position:static;width:26px;height:26px;font-size:13px;display:grid;place-items:center;padding:0}#sfView .sfb{display:flex;align-items:flex-end;gap:8px;background:#fff;border-radius:26px;padding:8px 8px 8px 16px;box-shadow:0 14px 30px -14px rgba(15,23,42,.6)}#sfView .sfb textarea{flex:1;border:0;outline:0;background:transparent;min-height:66px;max-height:40vh;padding:8px 0;font-size:16px;line-height:1.4;resize:none;border-radius:0;min-width:0;color:#0f172a}#sfView .go{width:46px;height:46px;border-radius:50%;border:0;background:#16a34a;color:#fff;display:grid;place-items:center;flex:none;padding:0}#sfView .qr{background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;margin:2px 2px 0}#sfView .qrw{display:flex;align-items:center;gap:12px;padding:13px 14px}#sfView .qrw+.qrw{border-top:1px solid #e2e8f0}#sfView .qch{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}#sfView .qlb{flex:1;min-width:0;font-weight:700;font-size:14px;color:#0f172a}#sfView .qv{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;text-align:right;flex:none}#sfView .qnt{font-size:11.5px;color:#64748b;margin:6px 6px 0;text-align:center}html.dm #sfView .qr{background:#131c2e;border-color:#243049}html.dm #sfView .qrw{background:#131c2e!important}html.dm #sfView .qlb{color:#e8edf5}html.dm #sfView .qrw+.qrw{border-color:#243049}#sfView .ans{background:#fff;border:1px solid #c7d2fe;border-radius:18px 18px 18px 5px;padding:12px 14px;margin:2px 2px 0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:#0f172a}html.dm #sfView .ans{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView .x{background:#243049;color:#e8edf5}#sfView .go:disabled{opacity:.45}html.dm #sfView .sfh,html.dm #sfView .sfb{background:#131c2e;color:#e8edf5}html.dm #sfView .sfb textarea{background:transparent;color:#e8edf5}html.dm #sfView .sfp:has(#sfOut:not(:empty)){background:#0b1220}</style>
+<style>#sfBtn{position:relative}#sfView .cth{display:flex;flex-direction:column;gap:8px;padding:2px 2px 0}#sfView .cq{align-self:flex-end;max-width:85%;background:#4f46e5;color:#fff;border-radius:18px 18px 5px 18px;padding:9px 13px;font-size:14px;line-height:1.45;font-weight:600}#sfView .ca{align-self:flex-start;max-width:92%;background:#fff;border:1px solid #c7d2fe;border-radius:18px 18px 18px 5px;padding:10px 14px;font-size:14px;line-height:1.5;color:#0f172a}#sfView .spl{grid-column:2;display:flex;flex-direction:column;gap:8px}#sfView .spl .r2{grid-column:auto}#sfView{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}#sfView .sfp{width:min(100%,520px);max-height:92vh;overflow-y:auto;background:#f1f5f9;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));color:#0f172a;font-family:inherit}#sfView h3{margin:0;font-size:17px;font-weight:800}#sfView .sub{color:#64748b;font-size:12px;margin:2px 0 12px}#sfView .x{position:absolute;right:14px;top:12px;border:0;background:#e2e8f0;border-radius:999px;width:30px;height:30px;font-size:16px;font-weight:800;color:#475569}#sfView textarea{width:100%;min-height:92px;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:#0f172a;line-height:1.45;resize:vertical}#sfView .btn{width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;background:#4f46e5;color:#fff;margin-top:10px}#sfView .btn.sec{background:#fff;color:#0f172a;border:1px solid #e2e8f0}#sfView .btn:disabled{opacity:.45}#sfView .hd{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;font-size:13px;font-weight:800}#sfView .hd span{color:#64748b;font-weight:600;font-size:12px}#sfView .it{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:11px;margin-bottom:8px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}#sfView .it.off{opacity:.45}#sfView .it input[type=checkbox]{width:18px;height:18px;accent-color:#4f46e5}#sfView .tp{display:flex;gap:8px;align-items:center;min-width:0}#sfView select,#sfView input[type=text],#sfView input[type=date],#sfView input[type=number]{font:inherit;font-size:13px;border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px;background:#f8fafc;color:#0f172a;min-width:0}#sfView select.ty{font-weight:800;border:0;border-radius:999px;padding:5px 9px;font-size:11.5px}#sfView .ty.voucher,#sfView .ty.income{background:#ecfdf5;color:#059669}#sfView .ty.bill,#sfView .ty.expense{background:#fff1f2;color:#e11d48}#sfView .ty.reminder{background:#fffbeb;color:#b45309}#sfView .ty.transfer{background:#eef2ff;color:#4f46e5}#sfView .nm{flex:1}#sfView .r2{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sfView .r2 label{display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;font-weight:700}#sfView .am{width:86px}#sfView .dt{width:140px}#sfView .fl{grid-column:2;font-size:11.5px;color:#d97706;font-weight:700}#sfView .sr{grid-column:2;font-size:11px;color:#64748b}#sfView .sr mark{background:#eef2ff;color:#4f46e5;border-radius:4px;padding:0 3px}#sfView .lg{grid-column:2;display:flex;gap:7px;align-items:flex-start;font-size:12px;background:#eef2ff;border-radius:10px;padding:8px 10px}#sfView .lg small{display:block;color:#64748b;font-size:11px;margin-top:2px}#sfView .note{font-size:11.5px;color:#64748b;margin:8px 2px 0}#sfView .ai{background:#fff;border:1px solid #c7d2fe;border-radius:12px;padding:10px;margin-top:10px;font-size:12.5px}html.dm #sfView .sfp{background:#0b1220;color:#e8edf5}html.dm #sfView .it,html.dm #sfView textarea,html.dm #sfView .ai{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView select,html.dm #sfView input[type=text],html.dm #sfView input[type=date],html.dm #sfView input[type=number]{background:#0b1220;color:#e8edf5;border-color:#243049}html.dm #sfView .btn.sec{background:#131c2e;color:#e8edf5;border-color:#243049}#sfView .sfp{background:transparent;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:visible}#sfView .sfp:has(#sfOut:not(:empty)){background:#f1f5f9;padding-top:14px;border-radius:22px 22px 0 0;overflow-y:auto}#sfView .sfh{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;background:#fff;border-radius:999px;padding:5px 6px 5px 12px;margin:0 0 8px;font-size:14px;font-weight:800;box-shadow:0 6px 16px -8px rgba(15,23,42,.5);color:#0f172a}#sfView .sfh .x{position:static;width:26px;height:26px;font-size:13px;display:grid;place-items:center;padding:0}#sfView .sfb{display:flex;align-items:flex-end;gap:8px;background:#fff;border-radius:26px;padding:8px 8px 8px 16px;box-shadow:0 14px 30px -14px rgba(15,23,42,.6)}#sfView .sfb textarea{flex:1;border:0;outline:0;background:transparent;min-height:66px;max-height:40vh;padding:8px 0;font-size:16px;line-height:1.4;resize:none;border-radius:0;min-width:0;color:#0f172a}#sfView .go{width:46px;height:46px;border-radius:50%;border:0;background:#16a34a;color:#fff;display:grid;place-items:center;flex:none;padding:0}#sfView .qr{background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;margin:2px 2px 0}#sfView .qrw{display:flex;align-items:center;gap:12px;padding:13px 14px}#sfView .qrw+.qrw{border-top:1px solid #e2e8f0}#sfView .qch{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}#sfView .qlb{flex:1;min-width:0;font-weight:700;font-size:14px;color:#0f172a}#sfView .qv{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;text-align:right;flex:none}#sfView .qnt{font-size:11.5px;color:#64748b;margin:6px 6px 0;text-align:center}html.dm #sfView .qr{background:#131c2e;border-color:#243049}html.dm #sfView .qrw{background:#131c2e!important}html.dm #sfView .qlb{color:#e8edf5}html.dm #sfView .qrw+.qrw{border-color:#243049}#sfView .ans{background:#fff;border:1px solid #c7d2fe;border-radius:18px 18px 18px 5px;padding:12px 14px;margin:2px 2px 0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:#0f172a}html.dm #sfView .ans{background:#131c2e;color:#e8edf5;border-color:#243049}html.dm #sfView .x{background:#243049;color:#e8edf5}#sfView .go:disabled{opacity:.45}html.dm #sfView .sfh,html.dm #sfView .sfb{background:#131c2e;color:#e8edf5}html.dm #sfView .sfb textarea{background:transparent;color:#e8edf5}html.dm #sfView .sfp:has(#sfOut:not(:empty)){background:#0b1220}</style>
 <script>
 (function () {
     'use strict';
@@ -13528,7 +13621,7 @@ var ANIM=[
         out.innerHTML = html;
     }
     function open() {
-        close(); TODAY = now0();
+        close(); TODAY = now0(); qa = [];
         var w = document.createElement('div'); w.id = 'sfView';
         w.innerHTML = '<div class="sfp" style="position:relative"><div class="sfh"><svg viewBox="0 0 24 24" width="18" height="18" fill="#4f46e5" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg><span>Smart fill</span><button class="x" data-act="close" aria-label="Close">\u2715</button></div><div class="sfb"><textarea id="sfIn" rows="3"></textarea><button class="go" data-act="read" aria-label="Enter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div><div id="sfBody"><div id="sfOut"></div></div></div>';
         w.addEventListener('click', function (e) { if (e.target === w) close(); var a = e.target.closest && e.target.closest('[data-act]'); if (!a) return; var k = a.dataset.act; if (k === 'close') close(); else if (k === 'read') run(); else if (k === 'clear') { items = []; ai = null; document.getElementById('sfIn').value = ''; render(); } else if (k === 'add') add(); else if (k === 'ai') askAI(); else if (k === 'form') { var c1 = a.closest('.it'), x1 = c1 && items.find(function (i) { return i.id === +c1.dataset.i; }); if (x1) fillForm(x1, true); } else if (k === 'spadd' || k === 'spdel') { var c0 = a.closest('.it'), x0 = c0 && items.find(function (i) { return i.id === +c0.dataset.i; }); if (x0) { x0.split = x0.split || []; if (k === 'spadd') { var used = x0.split.map(function (q) { return q.to; }), nx = owners().find(function (o) { return used.indexOf(o.id) < 0; }) || owners()[0]; x0.split.push({ to: nx.id, amt: null }); } else x0.split.splice(+a.dataset.s, 1); render(); } } });
@@ -13655,17 +13748,29 @@ var ANIM=[
         for (var i = 0; i < raw.length; i++) { acc2 += raw[i].length + 1; if (acc2 > room) break; keep.push(raw[i]); }
         return head + body + keep.join('\n');
     }
-    var ANS = 'You are the helper inside the user\'s personal finance app Money Manager (Singapore, S$). Answer the question using only the DATA below, which is everything in the app. Work out totals carefully from the numbers given and never guess; the MILES TOTALS AS SHOWN line is exact. Reply with JSON only, no other text, in this shape: {"rows":[{"label":"Max Miles","value":"1,234","tone":"purple"}],"note":""}. Keep it as short as possible: only the facts that were asked for, one row per fact, at most 8 rows, label up to 4 words, value just the figure with its unit (write money as $1,234.56, miles as plain numbers). No sentences. Use "note" only for a short caveat of at most 10 words, otherwise leave it empty. tone is one of sky (KrisFlyer Miles), purple (Max Miles), green (money in, balances, savings, positive), red (money out, spending, owed, bills), amber (dates, expiries, reminders, pending), slate (anything else). Use the language of the question for labels. If the data cannot answer it, reply {"rows":[],"note":"short reason"}.';
+    var ANS = 'You are the friendly helper inside the user\'s personal finance app Money Manager (Singapore, S$). Answer the question using only the DATA below, which is everything in the app. Work out totals carefully from the numbers given and never guess; the MILES TOTALS AS SHOWN line is exact. Talk like a person in a quick chat: reply with JSON only, no other text, in this shape: {"say":"","rows":[{"label":"Max Miles","value":"1,234","tone":"purple"}],"note":""}. "say" is what you tell the user: one to three short, warm, natural sentences, the answer first with the key figure (write money as $1,234.56, miles as plain numbers), at most one emoji, no greetings and no filler, and never repeat all the rows in words. Add "rows" only when there are three or more figures worth seeing side by side (a breakdown or list, at most 6 rows, label up to 4 words, value just the figure with its unit); for a single answer leave rows empty. Use "note" only for a short caveat of at most 10 words, otherwise leave it empty. tone is one of sky (KrisFlyer Miles), purple (Max Miles), green (money in, balances, savings, positive), red (money out, spending, owed, bills), amber (dates, expiries, reminders, pending), slate (anything else). Answer in the language of the question. Earlier exchanges may be included, so follow-up questions such as "and last month?" refer to them. If the question is unclear, ask one short question back. If the data cannot answer it, say so in "say" in one sentence.';
     var TONE = { sky: ['#e0f2fe', '#0284c7', '#1d4ed8', '#f0f9ff'], purple: ['#e0e7ff', '#4f46e5', '#7e22ce', '#f3e8ff'], green: ['#dcfce7', '#16a34a', '#15803d', '#f0fdf4'], red: ['#ffe4e6', '#e11d48', '#be123c', '#fff1f2'], amber: ['#fef3c7', '#d97706', '#b45309', '#fffbeb'], slate: ['#e2e8f0', '#475569', '#0f172a', '#f8fafc'] };
     function ansObj(t) { var u = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(), a = u.indexOf('{'), b = u.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { var o = JSON.parse(u.slice(a, b + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
-    function ansPlain(o, t) { return o && Array.isArray(o.rows) ? o.rows.map(function (r) { return r.label + ': ' + r.value; }).join('; ') + (o.note ? '. ' + o.note : '') : String(t || ''); }
+    function ansPlain(o, t) { return o && (o.say || Array.isArray(o.rows)) ? (o.say ? o.say + ' ' : '') + (Array.isArray(o.rows) ? o.rows.map(function (r) { return r.label + ': ' + r.value; }).join('; ') : '') + (o.note ? '. ' + o.note : '') : String(t || ''); }
+    function ansBubble(t) {
+        var j = ansObj(t), h = '';
+        if (j && (j.say || Array.isArray(j.rows))) {
+            if (j.say) h += '<div>' + esc(j.say).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>';
+            if (Array.isArray(j.rows) && j.rows.length) h += '<div class="qr" style="margin:8px 0 0">' + j.rows.slice(0, 6).map(function (r, i) { var c = TONE[r.tone] || TONE.slate; return '<div class="qrw" style="background:linear-gradient(135deg,' + c[3] + ',#fff);padding:9px 12px"><span class="qlb">' + esc(r.label) + '</span><span class="qv" style="color:' + c[2] + '">' + esc(r.value) + '</span></div>'; }).join('') + '</div>';
+            if (j.note) h += '<div style="margin-top:6px;font-size:12px;color:#64748b;font-weight:600">' + esc(j.note) + '</div>';
+            if (!h) h = '<div>Nothing found.</div>';
+        } else h = '<div>' + esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>';
+        return h;
+    }
+    function thread(typing) {
+        var h = qa.slice(-4).map(function (p) { return '<div class="cq">' + esc(p.q) + '</div><div class="ca">' + ansBubble(p.t != null ? p.t : p.a) + '</div>'; }).join('');
+        if (typing) h += '<div class="cq">' + esc(typing) + '</div><div class="ca" style="color:#64748b">Looking through your app...</div>';
+        return '<div class="cth">' + h + '</div>';
+    }
     function showAns(t) {
-        var o = document.getElementById('sfOut'); if (!o) return; var j = ansObj(t), h;
-        if (j && Array.isArray(j.rows)) {
-            h = '<div class="qr">' + j.rows.slice(0, 8).map(function (r, i) { var c = TONE[r.tone] || TONE.slate; return '<div class="qrw" style="background:linear-gradient(135deg,' + c[3] + ',#fff)"><span class="qch" style="background:' + c[0] + ';color:' + c[1] + '">' + (i + 1) + '</span><span class="qlb">' + esc(r.label) + '</span><span class="qv" style="color:' + c[2] + '">' + esc(r.value) + '</span></div>'; }).join('') + '</div>' + (j.note ? '<div class="qnt">' + esc(j.note) + '</div>' : '');
-            if (!j.rows.length && !j.note) h = '<div class="note" style="text-align:center;padding:14px">Nothing found.</div>';
-        } else h = '<div class="ans">' + esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>';
-        o.innerHTML = h;
+        var o = document.getElementById('sfOut'); if (!o) return;
+        o.innerHTML = thread(); var i = document.getElementById('sfIn'); if (i) i.value = '';
+        try { o.scrollTop = o.scrollHeight; var bd = document.getElementById('sfBody'); if (bd) bd.scrollTop = bd.scrollHeight; } catch (e) { }
     }
     /* ---------- change many logs at once: preview, confirm, undo ---------- */
     function bplain(s) { return String(s || '').split(' \u203A ').map(function (x) { return x.replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase(); }).join(' \u203A '); }
@@ -13761,7 +13866,7 @@ var ANIM=[
         var deep = HARD.test(String(q)) || String(q).length > 160;
         var tok = getTok(), smp = tok ? null : await getSample(), o = document.getElementById('sfOut');
         if (!tok && !smp) { if (o) o.innerHTML = '<div class="note" style="text-align:center;padding:14px">Claude is not available here.</div>'; return; }
-        busy = true; if (o) o.innerHTML = '<div class="note" style="text-align:center;padding:14px">Looking through your app...</div>';
+        busy = true; if (o) o.innerHTML = thread(String(q).slice(0, 300));
         var snap = ''; try { snap = snapAll(); } catch (e) { console.error(e); }
         var hist = qa.slice(-3).map(function (p) { return 'Earlier question: ' + p.q + '\nYour answer: ' + p.a; }).join('\n\n'), question = (hist ? hist + '\n\nNew question: ' : '') + String(q).slice(0, 1500), text = '', j = {};
         try {
@@ -13769,7 +13874,7 @@ var ANIM=[
             else { var r = await fetch('https://emavwpfstxueporrhbct.supabase.co/functions/v1/smart-fill', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ mode: 'answer', model: deep ? 'deep' : '', text: question, system: ANS + ' Today is ' + iso(now0()) + '.', data: snap, today: iso(now0()), accounts: [] }) });
             if (!r.ok) throw new Error(r.status === 401 ? 'Your sign-in has expired. Close and reopen the app, then try again.' : 'Claude could not be reached (' + r.status + ').'); j = await r.json(); text = j.text; }
             text = String(text || '').trim(); if (!text) throw new Error('Claude sent back an empty reply.');
-            qa.push({ q: q, a: ansPlain(ansObj(text), text) }); if (qa.length > 6) qa.shift(); addSpend(j.usage, deep ? 10 : 1); showAns(text);
+            qa.push({ q: String(q).slice(0, 300), a: ansPlain(ansObj(text), text), t: text }); if (qa.length > 6) qa.shift(); addSpend(j.usage, deep ? 10 : 1); showAns(text);
         } catch (e) { var o2 = document.getElementById('sfOut'); if (o2) o2.innerHTML = '<div class="note" style="text-align:center;padding:14px">' + esc(String(e.message || e)) + '</div>'; }
         busy = false;
     }
