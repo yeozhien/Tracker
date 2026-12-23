@@ -513,6 +513,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         <span class="w-4 h-4 rounded-md bg-[#00266B] border border-amber-400/50 flex items-center justify-center shrink-0 overflow-hidden" data-tab-logo="sia"></span>
                         <span class="truncate">Miles</span>
                     </button>
+                    <button type="button" data-tab="bills" onclick="switchMainTab('bills')"
+                        class="tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-700/70">
+                        <span class="w-4 h-4 rounded-md bg-teal-500 text-white flex items-center justify-center shrink-0 overflow-hidden"><i data-lucide="receipt" class="w-3 h-3"></i></span>
+                        <span class="truncate">Bills</span>
+                    </button>
                 </div>
             </div>
 
@@ -866,6 +871,19 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             </div>
 
             <!-- HEADER VIEW 4: Airline Miles Hero Summary -->
+            <div id="billsHeaderContent" class="hidden relative z-10">
+                <div class="bg-gradient-to-br from-teal-500/20 via-emerald-500/10 to-slate-800/80 border border-teal-400/30 rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <p id="billsMonthLabel" class="text-[11px] font-semibold text-teal-200 uppercase tracking-wider">Bills this month</p>
+                        <i data-lucide="receipt" class="w-4 h-4 text-teal-300 shrink-0"></i>
+                    </div>
+                    <p id="billsTotal" class="text-3xl font-extrabold text-white tracking-tight tabular-nums mt-1">$0.00</p>
+                    <div class="flex items-center justify-between gap-2 mt-2 flex-wrap">
+                        <span id="billsPaidBox" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums">Paid: $0.00</span>
+                        <span id="billsLeftBox" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30 tabular-nums">To pay: $0.00</span>
+                    </div>
+                </div>
+            </div>
             <div id="milesHeaderContent" class="hidden relative z-10">
                 <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/60 rounded-2xl p-1 mb-4">
                     <button onclick="changeMonth(-1)" class="p-2.5 rounded-xl hover:bg-slate-700 text-slate-300 active:scale-90 transition" aria-label="Previous Month">
@@ -1318,6 +1336,15 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
                 <div id="milesFilterPills" class="flex flex-wrap gap-1.5 pb-2 mb-2"></div>
                 <div id="milesActivityList" class="space-y-2"></div>
+            </section>
+        </main>
+        <main id="billsMainContent" class="hidden px-4 pt-5 flex-1 space-y-4">
+            <section>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Monthly Bills</h2>
+                    <button type="button" onclick="billOpen()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs transition active:scale-95">+ Add bill</button>
+                </div>
+                <div id="billsList" class="space-y-2"></div>
             </section>
         </main>
 
@@ -2629,14 +2656,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
             // Only the visible tab is rendered now; the others are marked stale and rendered when opened.
             if (!fromTabSwitch) Object.keys(renderStale).forEach(k => { renderStale[k] = true; });
-            const tabRenderers = { overview: renderOverviewTab, cashback: renderCashbackTab, xl: renderXlTab, hsbc: renderHsbcTab, kfuob: renderKfUobTab, miles: renderMilesTab };
+            const tabRenderers = { overview: renderOverviewTab, cashback: renderCashbackTab, xl: renderXlTab, hsbc: renderHsbcTab, kfuob: renderKfUobTab, miles: renderMilesTab, bills: function () { try { renderBillsTab(); } catch (e) { console.error(e); } } };
             const draw = tabRenderers[activeMainTab];
             if (draw && renderStale[activeMainTab]) { draw(monthKey); renderStale[activeMainTab] = false; }
             const mccM = document.getElementById('mccModal');
             if (mccM && !mccM.classList.contains('hidden')) renderMccResults();
             lucide.createIcons();
         }
-        const renderStale = { overview: true, cashback: true, xl: true, hsbc: true, kfuob: true, miles: true };
+        const renderStale = { overview: true, cashback: true, xl: true, hsbc: true, kfuob: true, miles: true, bills: true };
 
         function getCumulativeXlPointsBalance() {
             if (typeof manualOverrides.xlBalance === 'number') {
@@ -9260,6 +9287,12 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                     logo: BANK_LOGOS.sia,
                     logoBg: 'bg-[#00266B] border border-amber-400/50'
                 },
+                bills: {
+                    title: 'Bills',
+                    subtitle: 'Monthly Recurring Bills',
+                    logo: '<i data-lucide="receipt" class="w-5 h-5"></i>',
+                    logoBg: 'bg-teal-600 text-white'
+                },
                 mcc: {
                     title: 'MCC Lookup',
                     subtitle: 'Card Comparison',
@@ -9283,6 +9316,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 hsbc: { add: 'bg-rose-600 hover:bg-rose-500 text-white', tab: 'bg-rose-600 text-white' },
                 kfuob: { add: 'bg-wine-500 hover:bg-wine-400 text-white', tab: 'bg-wine-500 text-white' },
                 miles: { add: 'bg-sky-500 hover:bg-sky-400 text-white', tab: 'bg-sky-500 text-white' },
+                bills: { add: 'bg-teal-600 hover:bg-teal-500 text-white', tab: 'bg-teal-600 text-white' },
                 mcc: { add: 'bg-orange-600 hover:bg-orange-500 text-white', tab: 'bg-orange-600 text-white' }
             };
             const theme = tabTheme[tabName] || { add: 'bg-amber-400 hover:bg-amber-300 text-slate-950', tab: 'bg-amber-400 text-slate-950' };
@@ -9319,6 +9353,8 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
             document.getElementById('milesHeaderContent').classList.toggle('hidden', tabName !== 'miles');
             document.getElementById('milesMainContent').classList.toggle('hidden', tabName !== 'miles');
+            document.getElementById('billsHeaderContent').classList.toggle('hidden', tabName !== 'bills');
+            document.getElementById('billsMainContent').classList.toggle('hidden', tabName !== 'bills');
 
             renderApp(true);
         }
@@ -11291,7 +11327,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'checkin_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'checkin_v1', 'bills_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
@@ -11418,7 +11454,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 // Back-button navigation: tabs and pop-ups are history entries (plain #name hashes), so Back steps
 // to the previous screen or closes the open pop-up instead of leaving the page.
 (function () {
-    var TABS = { overview: 1, cashback: 1, xl: 1, hsbc: 1, kfuob: 1, miles: 1 };
+    var TABS = { overview: 1, cashback: 1, xl: 1, hsbc: 1, kfuob: 1, miles: 1, bills: 1 };
     var DIALOGS = {
         addModal: 'closeAddModal', addXlModal: 'closeAddXlModal', addKfUobModal: 'closeAddKfUobModal',
         addHsbcModal: 'closeAddHsbcModal', addMilesModal: 'closeAddMilesModal', backupModal: 'closeBackupModal',
@@ -11428,7 +11464,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', billEdit: 'billClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -14657,6 +14693,134 @@ var ANIM=[
         setTimeout(function () { var t = document.getElementById('ytdTot'); if (t) t.style.animation = 'ytdP .45s ease'; }, Math.max(1100, end));
     };
     window.ytdClose = function () { var w = document.getElementById('ytdView'); if (!w) return; w.style.opacity = '0'; setTimeout(function () { if (w.parentNode) w.remove(); }, 180); };
+})();
+</script>
+<script>
+// Bills: monthly recurring bills. Each one is charged to its account at 12:00 PM (Singapore time) on its bill day, or paid by hand with the Pay button.
+(function () {
+    var KEY = 'bills_v1', MS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var TRK_CAT = { ff: 'others', xl: 'base', hsbc: 'base', kf: 'others' };
+    function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function fm(n) { return '$' + (Number(n) || 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function ymOf(d) { return d.slice(0, 7); }
+    function dueOf(b, ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7), last = new Date(y, m, 0).getDate(); return ym + '-' + pad(Math.min(Math.max(1, +b.day || 1), last)); }
+    function key(b, ym) { return b.id + '|' + ym; }
+    function paidEntry(b, ym) { return lgLoad().find(function (e) { return e.bill === key(b, ym); }); }
+    function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+    function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
+    // records one month's payment: a Transactions entry on the account, and an entry on the card tracker when it is one of the four tracked cards
+    function pay(id, auto) {
+        var L = load(), b = L.filter(function (x) { return x.id === id; })[0]; if (!b) return false;
+        var td = getTodayStr(), ym = ymOf(td);
+        if (paidEntry(b, ym)) { if (!auto) showToast('Already paid this month'); return false; }
+        if (!b.acc || !(Number(b.amt) > 0)) { if (!auto) showToast('Add an amount and an account first'); return false; }
+        var date = auto ? dueOf(b, ym) : td, d = new Date(), tm = auto ? '12:00:00' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        var eid = auto ? Date.parse(date + 'T12:00:00+08:00') + (Number(b.n) % 900) : Date.now();
+        while (lgLoad().some(function (x) { return x.id === eid; })) eid++;
+        var amt = Math.round(Number(b.amt) * 100) / 100;
+        lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: b.name, bill: key(b, ym) });
+        var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
+        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: TRK_CAT[k], note: b.name, date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
+        b.last = ym; save(L);
+        try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
+        try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : [])); } catch (e) { }
+        return true;
+    }
+    // at 12:00 PM on the bill day (or when the app is opened later that day), once per month
+    function run() {
+        try {
+            if (window._sbc && !window._sbReady) return;
+            var td = getTodayStr(), ym = ymOf(td); if (nowMin() < 720) return;
+            load().forEach(function (b) {
+                if (b.on === false || b.last === ym || dueOf(b, ym) !== td) return;
+                if (paidEntry(b, ym)) { var L = load(), x = L.filter(function (q) { return q.id === b.id; })[0]; if (x) { x.last = ym; save(L); } return; }
+                pay(b.id, true);
+            });
+        } catch (e) { console.error(e); }
+    }
+    window.billPay = function (id) { pay(id, false); };
+
+    window.renderBillsTab = function () {
+        var box = document.getElementById('billsList'); if (!box) return;
+        var td = getTodayStr(), ym = ymOf(td), L = load().slice().sort(function (a, b) { return dueOf(a, ym).localeCompare(dueOf(b, ym)) || String(a.name).localeCompare(b.name); });
+        var tot = 0, paid = 0;
+        var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+        box.innerHTML = L.length ? L.map(function (b) {
+            var on = b.on !== false, due = dueOf(b, ym), pe = paidEntry(b, ym), amt = Number(b.amt) || 0;
+            if (on) { tot += amt; if (pe) paid += amt; }
+            var st, cls;
+            if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
+            else if (pe) { st = 'Paid ' + pe.date.slice(8) + ' ' + MS[+pe.date.slice(5, 7) - 1].slice(0, 3); cls = 'bg-emerald-100 text-emerald-700'; }
+            else if (due === td) { st = nowMin() < 720 ? 'Due today, auto 12:00 PM' : 'Due today'; cls = 'bg-amber-100 text-amber-800'; }
+            else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
+            else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-slate-100 text-slate-600'; }
+            var sub = [lgAccName(b.acc) || 'No account', b.cat ? String(b.cat).replace(' \u203A ', ' \u00b7 ') : ''].filter(Boolean).join(' \u00b7 ');
+            return '<div data-bill="' + esc(b.id) + '" class="bill-row bg-white border border-slate-200/90 rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition' + (on ? '' : ' opacity-60') + '">'
+                + '<div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex flex-col items-center justify-center shrink-0"><b class="text-base leading-none tabular-nums">' + (+due.slice(8)) + '</b><span class="text-[8px] font-bold uppercase leading-none mt-0.5">' + MS[+due.slice(5, 7) - 1].slice(0, 3) + '</span></div>'
+                + '<div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900 leading-snug break-words">' + esc(b.name) + '</p><p class="text-[11px] font-semibold text-slate-500 break-words">' + esc(sub) + '</p><span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + cls + '">' + esc(st) + '</span></div>'
+                + '<div class="text-right shrink-0"><p class="text-sm font-extrabold text-slate-900 tabular-nums">' + fm(amt) + '</p>'
+                + (on && !pe ? '<button type="button" data-pay="' + esc(b.id) + '" class="mt-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-extrabold active:scale-95">Pay</button>' : '') + '</div></div>';
+        }).join('') : '<div class="text-center py-10 text-sm font-bold text-slate-400">No bills yet</div>';
+        var t = document.getElementById('billsTotal'); if (t) t.textContent = fm(tot);
+        var pb = document.getElementById('billsPaidBox'); if (pb) pb.textContent = 'Paid: ' + fm(paid);
+        var lb = document.getElementById('billsLeftBox'); if (lb) lb.textContent = 'To pay: ' + fm(Math.max(0, Math.round((tot - paid) * 100) / 100));
+        if (!box._b) {
+            box._b = 1;
+            box.addEventListener('click', function (e) {
+                var p = e.target.closest('[data-pay]'); if (p) { e.stopPropagation(); pay(Number(p.getAttribute('data-pay')), false); return; }
+                var r = e.target.closest('[data-bill]'); if (r) window.billOpen(Number(r.getAttribute('data-bill')));
+            });
+        }
+        try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch (e) { }
+    };
+
+    window.billClose = function () { var w = document.getElementById('billEdit'); if (w) w.remove(); };
+    window.billOpen = function (id) {
+        billClose();
+        var L = load(), b = id != null ? L.filter(function (x) { return x.id === id; })[0] : null, isNew = !b;
+        if (!b) b = { id: Date.now(), n: (L.reduce(function (m, x) { return Math.max(m, Number(x.n) || 0); }, 0) + 1), name: '', amt: '', day: '', acc: '', cat: '', on: true };
+        var lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:12px 4px 4px', inp = 'width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:600;background:#fff;color:#0f172a';
+        var w = document.createElement('div'); w.id = 'billEdit';
+        w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+        w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + (isNew ? 'Add bill' : 'Edit bill') + '</b><button type="button" id="blX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+            + '<label style="' + lbl + '" for="blName">Name</label><input id="blName" type="text" autocomplete="off" style="' + inp + '" value="' + esc(b.name) + '">'
+            + '<label style="' + lbl + '" for="blAmt">Amount ($)</label><input id="blAmt" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + esc(b.amt) + '">'
+            + '<label style="' + lbl + '" for="blDay">Day of the month</label><input id="blDay" type="number" inputmode="numeric" min="1" max="31" style="' + inp + '" value="' + esc(b.day) + '">'
+            + '<label style="' + lbl + '">Category</label><div id="blCatPk"></div><input id="blCat" type="hidden">'
+            + '<label style="' + lbl + '">Account</label><select id="blAcc" style="' + inp + '"></select>'
+            + '<label style="display:flex;align-items:center;gap:10px;margin:16px 4px 0;font-size:14px;font-weight:700;color:#0f172a"><input id="blOn" type="checkbox" ' + (b.on === false ? '' : 'checked') + ' style="width:20px;height:20px">Active</label>'
+            + '<button type="button" id="blSave" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button>'
+            + (isNew ? '' : '<button type="button" id="blDel" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:16px;background:#ffe4e6;color:#be123c;font-weight:800;font-size:13px">Delete bill</button>') + '</div>';
+        document.body.appendChild(w);
+        var catIn = w.querySelector('#blCat'), st = { open: false, exp: null }; catIn.value = b.cat || '';
+        var par = catIn.value.split(' \u203A ')[0], mo = EXPENSE_CATS.filter(function (o) { return o.n === par; })[0]; st.exp = mo && mo.sub ? par : null;
+        edCatPick(w.querySelector('#blCatPk'), catIn, 'e', st);
+        var sel = w.querySelector('#blAcc'); lgFillSelect(sel, true); sel.value = b.acc || ''; lgPicker(sel);
+        w.querySelector('#blX').onclick = billClose;
+        w.addEventListener('click', function (e) { if (e.target === w) billClose(); });
+        var del = w.querySelector('#blDel');
+        if (del) del.onclick = function () {
+            if (del.getAttribute('data-sure') !== '1') { del.setAttribute('data-sure', '1'); del.textContent = 'Tap again to delete'; return; }
+            save(load().filter(function (x) { return x.id !== b.id; })); billClose(); renderBillsTab();
+        };
+        w.querySelector('#blSave').onclick = function () {
+            var g = function (i) { return w.querySelector('#' + i).value; }, name = g('blName').trim(), amt = parseFloat(g('blAmt')), day = parseInt(g('blDay'), 10);
+            if (!name) { showToast('Enter a name'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; } if (!(day >= 1 && day <= 31)) { showToast('Enter a day from 1 to 31'); return; }
+            if (!g('blAcc')) { showToast('Select an account'); return; }
+            var A = load(), x = A.filter(function (q) { return q.id === b.id; })[0];
+            var nb = { id: b.id, n: b.n, name: name, amt: Math.round(amt * 100) / 100, day: day, acc: g('blAcc'), cat: g('blCat').trim(), on: w.querySelector('#blOn').checked, last: x && x.last ? x.last : '' };
+            if (x) A[A.indexOf(x)] = nb; else A.push(nb);
+            save(A); billClose(); renderBillsTab(); run();
+        };
+    };
+    window.addEventListener('load', function () { setTimeout(run, 6000); });
+    setInterval(run, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(run, 1500); });
 })();
 </script>
 </body>
