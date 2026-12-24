@@ -3807,8 +3807,18 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const tot = Math.round(Object.keys(days).reduce((s, k) => s + days[k], 0) * 100) / 100;
                 if (tot > 0 && !window._chFx) { window._chFx = 1; setTimeout(() => { try { if (window.incomeFx) window.incomeFx('Investment Payouts \u203A Chocolate Finance', tot); } catch (e) { } }, 3600); }
             }
+            // yesterday's returns may already be logged (for example synced from another device) while its income log is missing: add just that one
+            try {
+                if (!lgLoad().some(e => e.chd === yi)) {
+                    let t2 = 0;
+                    Object.keys(CHOCO).forEach(id => { const a = d.accounts.find(x => x.id === id); (o.logs[id] || []).forEach(r => { if (r[0] === yi) t2 += (+r[1] || 0) * (CHOCO[id].usd ? (Number(a && a.rate) || 1) : 1); }); });
+                    t2 = Math.round(t2 * 100) / 100;
+                    if (t2 > 0) { const led2 = lgLoad(); led2.push({ id: Date.now() + 77, type: 'income', date: yi, amt: t2, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: yi, t: yi + 'T23:59:59' }); lgSave(); ledgerMap = null; accData = null; }
+                }
+            } catch (e) { }
         }
         setTimeout(() => { try { chocoCatchUp(); renderAccounts(); } catch (e) { } }, 700);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { try { chocoCatchUp(); renderAccounts(); } catch (e) { } }, 1500); });
         function chocoFlowAfter(id, iso, a) {
             let s = 0; const usd = CHOCO[id].usd, rt = Number(a.rate) || 1;
             lgLoad().forEach(e => {
