@@ -911,12 +911,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </header>
 
         <!-- MAIN CONTENT VIEW 0: All Trackers Overview Tab -->
-        <main id="overviewMainContent" class="px-4 pt-5 flex-1 space-y-4 bg-gradient-to-b from-slate-100 via-slate-100/90 to-slate-200/70">
-            <div class="flex bg-slate-200/80 rounded-2xl p-1 gap-1" id="ovSeg">
-                <button type="button" id="ovSegAcc" onclick="setOverviewView('acc')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Accounts</button>
-                <button type="button" id="ovSegTx" onclick="setOverviewView('tx')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Transactions</button>
-                <button type="button" id="ovSegCards" onclick="setOverviewView('cards')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Card Trackers</button>
-                <button type="button" id="ovSegBills" onclick="setOverviewView('bills')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Bills</button>
+        <main id="overviewMainContent" class="px-4 pt-5 pb-28 flex-1 space-y-4 bg-gradient-to-b from-slate-100 via-slate-100/90 to-slate-200/70">
+            <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 gap-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
+                <button type="button" id="ovSegAcc" onclick="setOverviewView('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
+                <button type="button" id="ovSegTx" onclick="setOverviewView('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
+                <button type="button" id="ovSegCards" onclick="setOverviewView('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
+                <button type="button" id="ovSegBills" onclick="setOverviewView('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
             </div>
             <div id="billsView" class="hidden space-y-4">
                 <div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0f766e,#0f172a)">
@@ -928,7 +928,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 </div>
                 <div class="flex items-center justify-between px-1">
-                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Monthly Bills</h2>
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills Tracker</h2>
                     <button type="button" onclick="billOpen()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs transition active:scale-95">+ Add bill</button>
                 </div>
                 <div id="billsList" class="space-y-2"></div>
@@ -3237,7 +3237,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (c) c.classList.toggle('hidden', v !== 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
             const on = 'bg-white text-slate-900 shadow-sm', off = 'text-slate-500';
-            [['ovSegAcc', v === 'acc'], ['ovSegTx', v === 'tx'], ['ovSegCards', v === 'cards'], ['ovSegBills', v === 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 py-2 rounded-xl text-[11px] font-extrabold transition ' + (p[1] ? on : off); });
+            const OVC = { acc: ['bg-sky-100 text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100 text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100 text-violet-700', 'text-violet-500'], bills: ['bg-amber-100 text-amber-700', 'text-amber-600'] };
+            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 ' + (v === p[1] ? OVC[p[1]][0] : OVC[p[1]][1]); });
             if (v === 'acc') renderAccounts();
             if (v === 'bills') { try { renderBillsTab(); } catch (e) { console.error(e); } }
         }
