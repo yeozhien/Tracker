@@ -14683,6 +14683,8 @@ var ANIM=[
     function ymOf(d) { return d.slice(0, 7); }
     function dueOf(b, ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7), last = new Date(y, m, 0).getDate(); return ym + '-' + pad(Math.min(Math.max(1, +b.day || 1), last)); }
     function key(b, ym) { return b.id + '|' + ym; }
+    // the cycle a bill is showing: it rolls over to the next due date on the 15th of each month
+    function cyc(b, td) { var y = +td.slice(0, 4), m = +td.slice(5, 7), t = +td.slice(8, 10); if (t < 15) { m--; if (m < 1) { m = 12; y--; } } var am = y + '-' + pad(m); if (dueOf(b, am) >= am + '-15') return am; m++; if (m > 12) { m = 1; y++; } return y + '-' + pad(m); }
     function paidEntry(b, ym) { return lgLoad().find(function (e) { return e.bill === key(b, ym); }); }
     function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
     function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
@@ -14690,7 +14692,7 @@ var ANIM=[
     // records one month's payment: a Transactions entry on the account, and an entry on the card tracker when it is one of the four tracked cards
     function pay(id, auto) {
         var L = load(), b = L.filter(function (x) { return x.id === id; })[0]; if (!b) return false;
-        var td = getTodayStr(), ym = ymOf(td);
+        var td = getTodayStr(), ym = cyc(b, td);
         if (paidEntry(b, ym) || b.pm === ym) { if (!auto) showToast('Already paid this month'); return false; }
         if (!b.acc || !(Number(b.amt) > 0)) { if (!auto) showToast('Add an amount and an account first'); return false; }
         var date = auto ? dueOf(b, ym) : td, d = new Date(), tm = auto ? '08:00:00' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
@@ -14709,8 +14711,9 @@ var ANIM=[
     function run() {
         try {
             if (window._sbc && !window._sbReady) return;
-            var td = getTodayStr(), ym = ymOf(td); if (nowMin() < 480) return;
+            var td = getTodayStr(); if (nowMin() < 480) return;
             load().forEach(function (b) {
+                var ym = cyc(b, td);
                 if (b.on === false || b.last === ym || b.pm === ym || dueOf(b, ym) !== td) return;
                 if (paidEntry(b, ym)) { var L = load(), x = L.filter(function (q) { return q.id === b.id; })[0]; if (x) { x.last = ym; save(L); } return; }
                 pay(b.id, true);
@@ -14721,11 +14724,11 @@ var ANIM=[
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
-        var td = getTodayStr(), ym = ymOf(td), L = load().slice().sort(function (a, b) { return dueOf(a, ym).localeCompare(dueOf(b, ym)) || String(a.name).localeCompare(b.name); });
+        var td = getTodayStr(), ym = ymOf(td), L = load().slice().sort(function (a, b) { return dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
         var tot = 0, paid = 0;
         var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
         box.innerHTML = L.length ? L.map(function (b) {
-            var on = b.on !== false, due = dueOf(b, ym), pe = paidEntry(b, ym), amt = Number(b.amt) || 0;
+            var ym = cyc(b, td), on = b.on !== false, due = dueOf(b, ym), pe = paidEntry(b, ym), amt = Number(b.amt) || 0;
             if (on) { tot += amt; if (pe) paid += amt; }
             var st, cls;
             if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
