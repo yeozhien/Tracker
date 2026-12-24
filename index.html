@@ -571,7 +571,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     <p class="text-xs text-amber-200 font-semibold mb-1">Est. Cashback</p>
                     <p id="totalCashbackDisplay" class="text-3xl font-extrabold text-amber-400 tracking-tight tabular-nums">$0.00</p>
                     <p id="effectiveRateDisplay" class="text-xs text-amber-200/90 font-medium mt-1">0.00% effective</p>
-                    <p id="totalSpentDisplay" class="text-xs text-slate-200 font-semibold mt-1 tabular-nums">Total Posted Spent: $0.00 (Pending: $0.00)</p>
+                    <div id="totalSpentDisplay" class="mt-3 tabular-nums"></div>
                 </div>
 
                 <!-- Spend Tier Progress Bar -->
@@ -6138,7 +6138,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const stats = calculateMonthlyCashback(monthKey);
             const pendingSpend = Math.max(0, stats.projectedTotalSpend - stats.totalSpend);
 
-            document.getElementById('totalSpentDisplay').textContent = `Total Posted Spent: $${formatCurrency(stats.totalSpend)} (+ Pending: $${formatCurrency(stats.totalSpend + pendingSpend)})`;
+            { const lb = 'text-[10px] uppercase tracking-wide text-slate-400 font-semibold'; document.getElementById('totalSpentDisplay').innerHTML = `<div class="flex items-start gap-2 flex-wrap"><div><p class="text-sm font-extrabold text-white">$${formatCurrency(stats.totalSpend)}</p><p class="${lb}">posted</p></div><p class="text-sm font-bold text-slate-500">+</p><div><p class="text-sm font-extrabold text-slate-200">$${formatCurrency(pendingSpend)}</p><p class="${lb}">pending</p></div><p class="text-sm font-bold text-slate-500">=</p><div><p class="text-sm font-extrabold text-amber-300">$${formatCurrency(stats.totalSpend + pendingSpend)}</p><p class="${lb}">total</p></div></div>`; }
             { const pendCb = Math.max(0, stats.projectedTotalCashback - stats.totalCashback); document.getElementById('totalCashbackDisplay').innerHTML = `$${formatCurrency(stats.totalCashback)}<span style="font-size:13px;font-weight:700;margin-left:6px;opacity:.85;letter-spacing:0">(+ $${formatCurrency(pendCb)} pending)</span>`; }
             const effRate = stats.totalSpend > 0 ? ((stats.totalCashback / stats.totalSpend) * 100).toFixed(2) : '0.00';
             document.getElementById('effectiveRateDisplay').textContent = `${effRate}% effective`;
