@@ -1423,6 +1423,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <button type="button" id="lgSplitBtn" onclick="lgSplitToggle()" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white" style="background:#4f46e5;transition:all .15s">Split Transaction</button>
                 <div id="lgSplitBox" class="hidden space-y-2">
                     <div id="lgSplChips" class="flex flex-wrap gap-2"></div>
+                    <button type="button" id="lgSplEq" onclick="lgSplitEqual()" class="hidden w-full py-2 rounded-xl text-[13px] font-extrabold" style="background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc">Split equally</button>
                     <div id="lgSplRows" class="space-y-2"></div>
                     <div id="lgSplMomBox" class="hidden space-y-2"></div>
                     <div id="lgSplMineRow" style="display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px dashed #cbd5e1"><span style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#0f172a">My Expense</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #99f6e4;border-radius:12px;background:#f0fdfa"><span style="font-weight:700;color:#0f766e">$</span><input id="lgSplShare" type="text" readonly tabindex="-1" style="width:100%;border:0;outline:0;padding:9px 0;font-size:14px;font-weight:800;background:transparent;color:#0f172a"></div></div>
@@ -4742,7 +4743,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             chips.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-sc'), k = lgSplSel.indexOf(id); if (k >= 0) lgSplSel.splice(k, 1); else lgSplSel.push(id); lgSplitRender(); }; });
             rows.innerHTML = lgSplSel.map(id => { const a = accs.find(x => x.id === id); if (!a) return ''; return '<div style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:#0f172a">' + accEsc(a.name) + '</span><div style="display:flex;align-items:center;gap:6px;width:130px;padding:0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><span style="font-weight:700;color:#64748b">$</span><input data-spl="' + id + '" type="number" inputmode="decimal" min="0" step="0.01" value="' + (keep[id] || '') + '" style="width:100%;padding:9px 0;border:0;outline:0;background:transparent;font-size:14px;font-weight:700;color:#0f172a"></div></div>'; }).join('');
             rows.querySelectorAll('input[data-spl]').forEach(e => { e.oninput = lgSplitUpdate; });
+            const eqb = document.getElementById('lgSplEq'); if (eqb) eqb.classList.toggle('hidden', !lgSplSel.length);
             lgSplitUpdate(); momRender();
+        }
+        // Split equally: the total is shared between you and the people chosen; their shares round down to 10 cents and you take the remainder
+        function lgSplitEqual() {
+            const tot = lgCatAllSum(), n = lgSplSel.length + 1;
+            if (!(tot > 0)) { try { showToast('Enter the amount first'); } catch (e) { } return; }
+            if (n < 2) return;
+            const share = Math.floor(Math.round(tot * 100) / n / 10 + 1e-9) * 10 / 100;
+            document.querySelectorAll('#lgSplRows input[data-spl]').forEach(e => { e.value = share.toFixed(2); });
+            lgSplitUpdate();
         }
         // Extra categories: the + button beside the category adds a row, each row takes part of your share
         let lgCatXs = [];
