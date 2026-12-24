@@ -3236,7 +3236,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function cvSetOpen(on) { try { localStorage.setItem('cv_open', on ? '1' : ''); } catch (e) { } }
         function cvSubs() { try { return accLoad().accounts.filter(a => a.p === 'a2'); } catch (e) { return []; } }
         function cvTotal() { try { const d = accLoad().accounts; return accValue(d.find(a => a.id === 'a2')) + cvSubs().reduce((t, x) => t + accValue(x), 0); } catch (e) { return 0; } }
-        function cvRight() { const n = cvSubs().length, t = cvTotal(); return '<div class="ac-v ' + cvCls(t) + '">' + accMoney(t) + (n ? '<small style="display:inline;margin-left:4px;color:#64748b;font-weight:800">' + n + (n === 1 ? ' sub' : ' subs') + '</small>' : '') + '<span style="display:inline-block;margin-left:6px;color:#16a34a;font-size:11px;transition:transform .2s;transform:rotate(' + (cvOpen() ? 180 : 0) + 'deg)">\u25BE</span></div>'; }
+        function cvRight() { const n = cvSubs().length, t = cvTotal(); return '<div class="ac-v ' + cvCls(t) + '">' + accMoney(t) + '<span style="display:inline-block;margin-left:6px;color:#16a34a;font-size:11px;transition:transform .2s;transform:rotate(' + (cvOpen() ? 180 : 0) + 'deg)">\u25BE</span></div>'; }
         function cvApply(anim) {
             const row = document.querySelector('#accountsView [data-aid="a2"]'); if (!row) { renderAccounts(); return; }
             const nx = row.nextElementSibling; if (nx && nx.hasAttribute('data-cvb')) nx.remove();
@@ -3253,7 +3253,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let an = 0; const ai = () => window._cvAnim ? ' lv-in" style="animation-delay:' + (an++ * 60) + 'ms;' : '" style="';
             let h = '<div data-cvb="1" style="margin:2px 0 8px 14px;padding:4px 0 0">';
             const card = (a, rm) => { const v = accValue(a); return '<div data-cvc="' + a.id + '" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dcfce7;border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</div></div><div class="' + cvCls(v) + '" style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div>' + (edit && rm ? '<button type="button" onclick="event.stopPropagation();cvDel(\'' + a.id + '\')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1">\u00d7</button>' : '') + '</div>'; };
-            if (g) h += card(g, false);
+            if (g && !subs.length) h += card(g, false);
             subs.forEach(a => { h += card(a, true); });
             if (edit) h += '<div style="display:grid;grid-template-columns:1fr auto;gap:5px;margin:2px 0 8px"><input id="cvn" type="text" maxlength="40" placeholder="Sub account name" aria-label="Sub account name" style="' + inp + '"><button type="button" onclick="event.stopPropagation();cvAdd()" style="border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;padding:0 14px">Add</button></div>';
             return h + '</div>';
