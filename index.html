@@ -11080,6 +11080,37 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             showToast('Backup file downloaded');
         }
 
+        // adds entries pasted from a payload, without touching anything already saved (skips ids that exist)
+        function appendPayload(o) {
+            const A = o.append || {}, ids = {}; let n = 0;
+            (A.accounts || []).forEach(a => {
+                const ex = accLoad().accounts.find(x => x.g === a.g && x.name.toLowerCase() === String(a.name).toLowerCase());
+                if (ex) { ids[a.name] = ex.id; return; }
+                let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {}; } catch (e) { }
+                cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100;
+                let id = 'a' + (++cfg.seq); while (['a101', 'a102', 'a103'].indexOf(id) >= 0 || accLoad().accounts.some(x => x.id === id)) id = 'a' + (++cfg.seq);
+                const row = { id: id, g: a.g, name: a.name }; if (a.p) row.p = a.p; cfg.added.push(row);
+                localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg)); accData = null; ids[a.name] = id; n++;
+            });
+            const keys = ['acc_cfg_v1'];
+            Object.keys(A.trk || {}).forEach(k => {
+                const arr = xlnkArr(k).slice();
+                (A.trk[k] || []).forEach(t => { if (!arr.some(x => x.id === t.id)) { arr.push(t); n++; } });
+                xlnkPut(k, arr); keys.push({ ff: STORAGE_KEY, xl: XL_STORAGE_KEY, hsbc: 'hsbc_revolution_tracker_v1', kf: KFUOB_STORAGE_KEY }[k]);
+            });
+            if ((A.ledger || []).length) {
+                const L = lgLoad();
+                A.ledger.forEach(e => {
+                    if (L.some(x => x.id === e.id)) return;
+                    ['acc', 'to'].forEach(f => { if (typeof e[f] === 'string' && e[f][0] === '@') e[f] = ids[e[f].slice(1)] || (accLoad().accounts.find(x => x.name === e[f].slice(1)) || {}).id || e[f]; });
+                    L.push(e); n++;
+                });
+                lgSave(); keys.push(LEDGER_KEY);
+            }
+            try { window.__syncForce(keys.filter(Boolean)); } catch (e) { }
+            try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
+            return n;
+        }
         function restoreBackupData() {
             const raw = document.getElementById('restoreInput').value.trim();
             const msg = document.getElementById('restoreMsg');
@@ -11090,6 +11121,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             }
             try {
                 const full = JSON.parse(raw);
+                if (full && full.append) { const n = appendPayload(full); say(n ? 'Added ' + n + ' item' + (n > 1 ? 's' : '') + '.' : 'Already added.', true); document.getElementById('restoreInput').value = ''; return; }
                 if (full && full.keys && window.trRestore) { const n = window.trRestore(raw); say('Restored ' + n + ' items. Reloading\u2026', true); return; }
             } catch (e) { }
             try {
