@@ -432,6 +432,7 @@ html.dm .text-wine-700,html.dm .text-wine-600{color:#fb7185!important}
 html.dm input,html.dm select,html.dm textarea{background-color:#1b2740!important;color:#f1f5f9!important}
 html.dm .shadow-sm,html.dm .shadow-md,html.dm .shadow-lg{--tw-shadow-color:rgba(0,0,0,.4)}
 html.dm .tab-nav-btn{box-shadow:none}
+        #overviewMainContent>#billsView,#overviewMainContent>#accountsView,#overviewMainContent>#txView,#overviewMainContent>#ovCards{margin-top:0!important}
 
 html.dm .txb-cat{color:#f1f5f9!important}
 html.dm .txb-time,html.dm .txb-acc,html.dm .txb-note{color:#94a3b8!important}
@@ -5864,7 +5865,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     <div class="mb-3">
                         <div class="flex items-center justify-between text-[11px] mb-1">
                             <span class="font-semibold text-slate-700">Monthly Spend</span>
-                            <span class="font-extrabold text-slate-800 tabular-nums">$${formatCurrency(ffStats.totalSpend)} (Pending: $${formatCurrency(ffPendingSpend)})</span>
+                            <span class="font-extrabold text-slate-800 tabular-nums">$${formatCurrency(ffStats.totalSpend)} (+ Pending: $${formatCurrency(ffStats.totalSpend + ffPendingSpend)})</span>
                         </div>
                         <div class="relative w-full h-2 bg-white/60 rounded-full overflow-hidden">
                             <div class="progress-fill absolute top-0 left-0 h-full ${ffPendingBarColor} rounded-full" style="width: ${ffPendingPct}%;"></div>
