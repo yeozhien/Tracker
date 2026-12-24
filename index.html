@@ -14798,7 +14798,18 @@ var ANIM=[
                 + '<div class="text-right shrink-0"><p class="text-sm font-extrabold text-slate-900 tabular-nums">' + fm(amt) + '</p>'
                 + (on && !pe ? '<button type="button" data-pay="' + esc(b.id) + '" class="mt-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-extrabold active:scale-95">Pay</button>' : '') + '</div></div>';
         });
-        box.innerHTML = rowsH.length ? rowsH.map(function (h, i) { var g = grp(L[i]); return (i === 0 || grp(L[i - 1]) !== g ? '<p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-1 ' + (i === 0 ? '' : 'pt-3') + '">' + SEC[g] + '</p>' : '') + h; }).join('') : '<div class="text-center py-10 text-sm font-bold text-slate-400">No bills yet</div>';
+        var out = '', open = false;
+        rowsH.forEach(function (h, i) {
+            var g = grp(L[i]), newSec = i === 0 || grp(L[i - 1]) !== g;
+            if (newSec) {
+                if (open) { out += '</div>'; open = false; }
+                if (g === 2) { out += '<div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2' + (i === 0 ? '' : ' mt-3') + '">'; open = true; }
+                out += '<p class="text-[11px] font-extrabold uppercase tracking-wider ' + (g === 2 ? 'text-emerald-700' : 'text-slate-500') + ' px-1 ' + (i === 0 || g === 2 ? '' : 'pt-3') + '">' + SEC[g] + '</p>';
+            }
+            out += h;
+        });
+        if (open) out += '</div>';
+        box.innerHTML = rowsH.length ? out : '<div class="text-center py-10 text-sm font-bold text-slate-400">No bills yet</div>';
         var t = document.getElementById('billsTotal'); if (t) t.textContent = fm(tot);
         var pb = document.getElementById('billsPaidBox'); if (pb) pb.textContent = 'Paid: ' + fm(paid);
         var lb = document.getElementById('billsLeftBox'); if (lb) lb.textContent = 'To pay: ' + fm(Math.max(0, Math.round((tot - paid) * 100) / 100));
