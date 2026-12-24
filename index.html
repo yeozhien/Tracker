@@ -14734,9 +14734,9 @@ var ANIM=[
             if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
             else if (pe) { st = 'Paid ' + pe.date.slice(8) + ' ' + MS[+pe.date.slice(5, 7) - 1].slice(0, 3); cls = 'bg-emerald-100 text-emerald-700'; }
             else if (b.pm === ym) { st = 'Paid'; cls = 'bg-emerald-100 text-emerald-700'; if (on) paid += amt; pe = true; }
-            else if (due === td) { st = nowMin() < 480 ? 'Due today, auto 8:00 AM' : 'Due today'; cls = 'bg-amber-100 text-amber-800'; }
+            else if (due === td) { st = nowMin() < 480 ? 'Due today, auto 8:00 AM' : 'Due today'; cls = 'bg-rose-100 text-rose-700'; }
             else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
-            else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-slate-100 text-slate-600'; }
+            else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-rose-100 text-rose-700'; }
             var sub = [lgAccName(b.acc) || 'No account', b.cat ? String(b.cat).replace(' \u203A ', ' \u00b7 ') : ''].filter(Boolean).join(' \u00b7 ');
             return '<div data-bill="' + esc(b.id) + '" class="bill-row bg-white border border-slate-200/90 rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition' + (on ? '' : ' opacity-60') + '">'
                 + '<div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex flex-col items-center justify-center shrink-0"><b class="text-base leading-none tabular-nums">' + (+due.slice(8)) + '</b><span class="text-[8px] font-bold uppercase leading-none mt-0.5">' + MS[+due.slice(5, 7) - 1].slice(0, 3) + '</span></div>'
