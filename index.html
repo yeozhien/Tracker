@@ -2021,9 +2021,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { id: 'groceries', name: 'Groceries', icon: 'shopping-cart', color: 'emerald', eligible: true, max8Percent: false },
             { id: 'dining', name: 'Dining & Food Delivery', icon: 'utensils', color: 'orange', eligible: true, max8Percent: true },
             { id: 'commute', name: 'Commute', icon: 'train-front', color: 'blue', eligible: true, max8Percent: true },
-            { id: 'telco', name: 'Telco & Streaming', icon: 'smartphone', color: 'purple', eligible: true, max8Percent: false },
-            { id: 'online', name: 'Online Shopping', icon: 'shopping-bag', color: 'pink', eligible: true, max8Percent: false },
-            { id: 'pharmacy', name: 'MYR & IND Spend', icon: 'globe', color: 'teal', eligible: true, max8Percent: false },
+            { id: 'telco', name: 'Telco & Streaming', icon: 'smartphone', color: 'purple', eligible: true, max8Percent: true },
+            { id: 'online', name: 'Online Shopping', icon: 'shopping-bag', color: 'pink', eligible: true, max8Percent: true },
+            { id: 'pharmacy', name: 'MYR & IND Spend', icon: 'globe', color: 'teal', eligible: true, max8Percent: true },
             { id: 'others', name: 'Others', icon: 'layers', color: 'slate', eligible: false, max8Percent: false }
         ];
 
@@ -2697,7 +2697,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (cat.eligible) {
                     if (tier === 8) {
                         appliedRate = cat.max8Percent ? 0.08 : 0.06;
-                        spendCap = cat.max8Percent ? 375 : (20 / 0.06);
+                        spendCap = cat.max8Percent ? 312.5 : (20 / 0.06);
                     } else if (tier === 6) {
                         appliedRate = 0.06;
                         spendCap = 20 / 0.06;
@@ -2705,7 +2705,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
                     if (projectedTier === 8) {
                         projectedRate = cat.max8Percent ? 0.08 : 0.06;
-                        projectedSpendCap = cat.max8Percent ? 375 : (20 / 0.06);
+                        projectedSpendCap = cat.max8Percent ? 312.5 : (20 / 0.06);
                     } else if (projectedTier === 6) {
                         projectedRate = 0.06;
                         projectedSpendCap = 20 / 0.06;
