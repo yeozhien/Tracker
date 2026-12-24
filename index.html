@@ -480,6 +480,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
             
 
+            <div id="ovTop" class="relative z-10 mb-3"><div id="remHost"></div></div>
             <div id="tabGridWrap" class="relative z-10 mb-3 hidden"><div id="mainTabGrid" class="grid grid-cols-3 gap-1.5 bg-slate-800/70 border border-slate-700/60 p-1.5 rounded-2xl">
                     <button type="button" data-tab="overview" onclick="switchMainTab('overview')"
                         class="tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 bg-[#008542] text-white shadow-xs">
@@ -514,7 +515,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         <span class="truncate">Miles</span>
                     </button>
                 </div></div>
-            <div id="ovTop" class="relative z-10 mb-3"><div id="remHost"></div></div>
 
             <!-- HEADER VIEW 0: All Trackers Overview Summary -->
             <div id="overviewHeaderContent" class="relative z-10">
@@ -3334,7 +3334,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (t) t.classList.toggle('hidden', v !== 'tx');
             if (c) c.classList.toggle('hidden', v !== 'cards');
             const msm = document.getElementById('monthSummary'); if (msm) msm.classList.toggle('hidden', v === 'cards');
-            const tgw = document.getElementById('tabGridWrap'); if (tgw) tgw.classList.toggle('hidden', v !== 'cards' || activeMainTab !== 'overview');
+            const tgw = document.getElementById('tabGridWrap'); if (tgw) tgw.classList.toggle('hidden', activeMainTab === 'overview' && v !== 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
             window._ovV = v; ovSegPaint(v);
             // the page slides the same way the pill does: from the right when going to a later tab, from the left when going back
@@ -9474,8 +9474,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             });
 
             document.getElementById('overviewHeaderContent').classList.toggle('hidden', tabName !== 'overview');
-            const ovt = document.getElementById('ovTop'); if (ovt) ovt.classList.toggle('hidden', tabName !== 'overview');
-            const tgw2 = document.getElementById('tabGridWrap'); if (tgw2) tgw2.classList.toggle('hidden', tabName !== 'overview' || (window._ovV || (function () { try { return localStorage.getItem('ov_view'); } catch (e) { return ''; } })()) !== 'cards');
+            const tgw2 = document.getElementById('tabGridWrap'); if (tgw2) tgw2.classList.toggle('hidden', tabName === 'overview' && (window._ovV || (function () { try { return localStorage.getItem('ov_view'); } catch (e) { return ''; } })()) !== 'cards');
             document.getElementById('overviewMainContent').classList.toggle('hidden', tabName !== 'overview');
 
             document.getElementById('cashbackHeaderContent').classList.toggle('hidden', tabName !== 'cashback');
