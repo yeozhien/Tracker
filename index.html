@@ -11654,7 +11654,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         var seg = document.getElementById('ovSeg'); if (!seg) return;
         css();
         var el = document.getElementById('remTicker');
-        if (!el) { el = document.createElement('div'); el.id = 'remTicker'; seg.parentNode.insertBefore(el, seg); (function () { var tm = null, sx = 0, sy = 0, stop = function () { clearTimeout(tm); tm = null; }; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none'; el.style.touchAction = 'manipulation';
+        if (!el) { el = document.createElement('div'); el.id = 'remTicker'; var hostM = document.getElementById('overviewMainContent') || seg.parentNode; hostM.insertBefore(el, hostM.firstChild); (function () { var tm = null, sx = 0, sy = 0, stop = function () { clearTimeout(tm); tm = null; }; el.style.userSelect = 'none'; el.style.webkitUserSelect = 'none'; el.style.webkitTouchCallout = 'none'; el.style.touchAction = 'manipulation';
             el.addEventListener('pointerdown', function (e) { if (e.button) return; sx = e.clientX; sy = e.clientY; stop(); tm = setTimeout(function () { tm = null; try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) { } remOpen(); }, 500); });
             el.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) stop(); });
             ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, stop); });
