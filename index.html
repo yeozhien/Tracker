@@ -9250,6 +9250,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         }
 
         function switchMainTab(tabName) {
+            var prevTab = activeMainTab;
             activeMainTab = tabName;
             try { ovSegSync(); } catch (e) { }
 
@@ -9349,6 +9350,19 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
             document.getElementById('milesHeaderContent').classList.toggle('hidden', tabName !== 'miles');
             document.getElementById('milesMainContent').classList.toggle('hidden', tabName !== 'miles');
+
+            try {
+                var TORD = ['overview', 'cashback', 'xl', 'hsbc', 'kfuob', 'miles', 'mcc'], pi = TORD.indexOf(prevTab), ni = TORD.indexOf(tabName);
+                var TEL = { overview: ['overviewHeaderContent', 'overviewMainContent'], cashback: ['cashbackHeaderContent', 'cashbackMainContent'], xl: ['xlHeaderContent', 'xlMainContent'], hsbc: ['hsbcHeaderContent', 'hsbcMainContent'], kfuob: ['kfUobHeaderContent', 'kfUobMainContent'], miles: ['milesHeaderContent', 'milesMainContent'] };
+                if (pi > -1 && ni > -1 && pi !== ni && TEL[tabName] && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    var dir = ni > pi ? 1 : -1, bd = document.body, ob = bd.style.overflowX; bd.style.overflowX = 'hidden';
+                    TEL[tabName].forEach(function (id) {
+                        var el = document.getElementById(id); if (!el || !el.animate) return;
+                        el.animate([{ transform: 'translateX(' + (dir * 70) + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+                    });
+                    setTimeout(function () { bd.style.overflowX = ob; }, 380);
+                }
+            } catch (e) { }
 
             renderApp(true);
         }
