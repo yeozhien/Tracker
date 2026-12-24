@@ -2677,7 +2677,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const tier = confirmedTotalSpend >= 1600 ? 8 : confirmedTotalSpend >= 800 ? 6 : 0;
             const projectedTier = projectedTotalSpend >= 1600 ? 8 : projectedTotalSpend >= 800 ? 6 : 0;
 
-            let totalCashback = 0;
+            let totalCashback = 0, projectedTotalCashback = 0;
             const breakdown = CATEGORIES.map(cat => {
                 let spent = 0;
                 let projectedSpent = 0;
@@ -2726,6 +2726,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 }
 
                 totalCashback += cashback;
+                if (cat.eligible && projectedSpendCap) { projectedTotalCashback += Math.min(projectedSpent, projectedSpendCap) * projectedRate + Math.max(0, projectedSpent - projectedSpendCap) * 0.0022; }
+                else projectedTotalCashback += projectedSpent * 0.0022;
                 return {
                     ...cat,
                     spent,
@@ -2746,6 +2748,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 tier,
                 projectedTier,
                 totalCashback,
+                projectedTotalCashback,
                 breakdown
             };
         }
@@ -6134,8 +6137,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const stats = calculateMonthlyCashback(monthKey);
             const pendingSpend = Math.max(0, stats.projectedTotalSpend - stats.totalSpend);
 
-            document.getElementById('totalSpentDisplay').textContent = `Total Posted Spent: $${formatCurrency(stats.totalSpend)} (Pending: $${formatCurrency(pendingSpend)})`;
-            document.getElementById('totalCashbackDisplay').textContent = `$${formatCurrency(stats.totalCashback)}`;
+            document.getElementById('totalSpentDisplay').textContent = `Total Posted Spent: $${formatCurrency(stats.totalSpend)} (+ Pending: $${formatCurrency(stats.totalSpend + pendingSpend)})`;
+            { const pendCb = Math.max(0, stats.projectedTotalCashback - stats.totalCashback); document.getElementById('totalCashbackDisplay').innerHTML = `$${formatCurrency(stats.totalCashback)}<span style="font-size:13px;font-weight:700;margin-left:6px;opacity:.85;letter-spacing:0">(+ $${formatCurrency(pendCb)} pending)</span>`; }
             const effRate = stats.totalSpend > 0 ? ((stats.totalCashback / stats.totalSpend) * 100).toFixed(2) : '0.00';
             document.getElementById('effectiveRateDisplay').textContent = `${effRate}% effective`;
 
