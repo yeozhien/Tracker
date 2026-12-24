@@ -14789,7 +14789,7 @@ var ANIM=[
             if (!name) { showToast('Enter a name'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; } if (!(day >= 1 && day <= 31)) { showToast('Enter a day from 1 to 31'); return; }
             if (!g('blAcc')) { showToast('Select an account'); return; }
             var A = load(), x = A.filter(function (q) { return q.id === b.id; })[0];
-            var nb = { id: b.id, n: b.n, name: name, amt: Math.round(amt * 100) / 100, day: day, acc: g('blAcc'), cat: g('blCat').trim(), on: w.querySelector('#blOn').checked, last: x && x.last ? x.last : '' };
+            var nb = { id: b.id, n: b.n, name: name, amt: Math.round(amt * 100) / 100, day: day, acc: g('blAcc'), cat: g('blCat').trim(), on: w.querySelector('#blOn').checked, last: x && x.last ? x.last : '', pm: x && x.pm ? x.pm : undefined };
             if (x) A[A.indexOf(x)] = nb; else A.push(nb);
             save(A); billClose(); renderBillsTab(); run();
         };
