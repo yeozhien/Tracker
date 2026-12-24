@@ -11439,7 +11439,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', billEdit: 'billClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', billEdit: 'billClose', billNotice: 'billNoticeClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -14699,10 +14699,10 @@ var ANIM=[
         var eid = auto ? Date.parse(date + 'T08:00:00+08:00') + (Number(b.n) % 900) : Date.now();
         while (lgLoad().some(function (x) { return x.id === eid; })) eid++;
         var amt = Math.round(Number(b.amt) * 100) / 100;
-        lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym) });
+        lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym), bauto: auto ? 1 : undefined });
         var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
         if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: (k === 'ff' && /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || ''))) ? 'commute' : TRK_CAT[k], note: '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
-        b.last = ym; save(L);
+        b.last = ym; save(L); if (auto) setTimeout(function () { try { notice(); } catch (e) { } }, 500);
         try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : [])); } catch (e) { }
         return true;
@@ -14721,6 +14721,37 @@ var ANIM=[
         } catch (e) { console.error(e); }
     }
     window.billPay = function (id) { pay(id, false); };
+
+    // auto-paid bills are announced once per device, the next time the app is opened or refreshed
+    var SEEN = 'bills_seen_local', INIT = 'bills_seen_init';
+    function seenLoad() { try { var a = JSON.parse(localStorage.getItem(SEEN) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function initSeen() { try { if (!localStorage.getItem(INIT)) { localStorage.setItem(SEEN, JSON.stringify(autoPaid().map(function (e) { return e.id; }))); localStorage.setItem(INIT, '1'); } } catch (e) { } }
+    function autoPaid() { return lgLoad().filter(function (e) { return e.bill && e.bauto; }); }
+    window.billNoticeClose = function () { var w = document.getElementById('billNotice'); if (w) w.remove(); };
+    function notice() {
+        if (window._sbc && !window._sbReady) return;
+        if (document.getElementById('billNotice')) return;
+        var all = autoPaid(), seen = seenLoad();
+        var fresh = all.filter(function (e) { return seen.indexOf(e.id) < 0; });
+        if (!fresh.length) return;
+        try { localStorage.setItem(SEEN, JSON.stringify(seen.concat(fresh.map(function (e) { return e.id; })).slice(-300))); } catch (e) { }
+        var L = load(), names = [], tot = 0;
+        fresh.forEach(function (e) { var id = Number(String(e.bill).split('|')[0]), b = L.filter(function (x) { return x.id === id; })[0]; var n = b ? b.name : (String(e.cat || '').split(' \u203A ').pop() || 'Bill'); if (names.indexOf(n) < 0) names.push(n); tot += Number(e.amt) || 0; });
+        var title = names.join(', ') + (names.length === 1 ? ' bill paid' : ' bills paid');
+        var sub = fresh.length === 1 ? fm(fresh[0].amt) + ' from ' + (lgAccName(fresh[0].acc) || 'your account') : fm(tot) + ' in total';
+        if (!document.getElementById('billNoticeCss')) { var st = document.createElement('style'); st.id = 'billNoticeCss'; st.textContent = '@keyframes bnRing{0%,45%,100%{transform:rotate(0)}5%{transform:rotate(22deg)}10%{transform:rotate(-20deg)}15%{transform:rotate(16deg)}20%{transform:rotate(-14deg)}25%{transform:rotate(9deg)}30%{transform:rotate(-6deg)}35%{transform:rotate(3deg)}}@keyframes bnPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}@keyframes bnRip{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}#billNotice .bnc{animation:bnPop .45s ease-out both}#billNotice .bnb{display:inline-flex;transform-origin:50% 0;animation:bnRing 2.4s ease-in-out infinite}#billNotice .bnr:before,#billNotice .bnr:after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #34d399;animation:bnRip 2.4s ease-out infinite}#billNotice .bnr:after{animation-delay:1.2s}@media (prefers-reduced-motion:reduce){#billNotice .bnc,#billNotice .bnb,#billNotice .bnr:before,#billNotice .bnr:after{animation:none}}'; document.head.appendChild(st); }
+        var w = document.createElement('div'); w.id = 'billNotice';
+        w.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:24px';
+        var bell = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg>';
+        w.innerHTML = '<div class="bnc" style="background:#fff;border-radius:20px;padding:22px 20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 20px 50px rgba(15,23,42,.3)">'
+            + '<div class="bnr" style="position:relative;width:60px;height:60px;margin:0 auto 12px;border-radius:50%;background:#d1fae5;display:flex;align-items:center;justify-content:center"><span class="bnb">' + bell + '</span></div>'
+            + '<p style="margin:0;font-size:17px;font-weight:800;color:#0f172a;word-break:break-word">' + esc(title) + '</p>'
+            + '<p style="margin:4px 0 0;font-size:13px;font-weight:600;color:#64748b">' + esc(sub) + '</p>'
+            + '<button type="button" id="bnOk" style="margin-top:16px;width:100%;border:0;border-radius:12px;padding:11px;background:#0f766e;color:#fff;font-weight:800;font-size:14px">OK</button></div>';
+        document.body.appendChild(w);
+        w.querySelector('#bnOk').onclick = billNoticeClose;
+        w.addEventListener('click', function (e) { if (e.target === w) billNoticeClose(); });
+    }
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
@@ -14797,9 +14828,9 @@ var ANIM=[
             save(A); billClose(); renderBillsTab(); run();
         };
     };
-    window.addEventListener('load', function () { setTimeout(run, 6000); try { if (localStorage.getItem('ov_view') === 'bills') renderBillsTab(); } catch (e) { } });
-    setInterval(run, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(run, 1500); });
+    window.addEventListener('load', function () { initSeen(); setTimeout(run, 6000); setTimeout(function () { try { notice(); } catch (e) { } }, 8000); try { if (localStorage.getItem('ov_view') === 'bills') renderBillsTab(); } catch (e) { } });
+    setInterval(function () { run(); try { notice(); } catch (e) { } }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { run(); try { notice(); } catch (e) { } }, 1500); });
 })();
 </script>
 </body>
