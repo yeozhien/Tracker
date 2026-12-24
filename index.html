@@ -919,14 +919,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <button type="button" id="ovSegBills" onclick="setOverviewView('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
             </div>
             <div id="billsView" class="hidden space-y-4">
-                <div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0f766e,#0f172a)">
-                    <div class="flex items-center justify-between gap-2"><p id="billsMonthLabel" class="text-[11px] font-semibold text-teal-200 uppercase tracking-wider">Bills this month</p><i data-lucide="receipt" class="w-4 h-4 text-teal-200 shrink-0"></i></div>
-                    <p id="billsTotal" class="text-3xl font-extrabold tracking-tight tabular-nums mt-1">$0.00</p>
-                    <div class="flex items-center justify-between gap-2 mt-2 flex-wrap">
-                        <span id="billsPaidBox" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-200 border border-emerald-300/30 tabular-nums">Paid: $0.00</span>
-                        <span id="billsLeftBox" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/25 text-amber-200 border border-amber-300/30 tabular-nums">To pay: $0.00</span>
-                    </div>
-                </div>
                 <div class="flex items-center justify-between px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills Tracker</h2>
                     <button type="button" onclick="billOpen()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs transition active:scale-95">+ Add bill</button>
@@ -14699,7 +14691,7 @@ var ANIM=[
     function pay(id, auto) {
         var L = load(), b = L.filter(function (x) { return x.id === id; })[0]; if (!b) return false;
         var td = getTodayStr(), ym = ymOf(td);
-        if (paidEntry(b, ym)) { if (!auto) showToast('Already paid this month'); return false; }
+        if (paidEntry(b, ym) || b.pm === ym) { if (!auto) showToast('Already paid this month'); return false; }
         if (!b.acc || !(Number(b.amt) > 0)) { if (!auto) showToast('Add an amount and an account first'); return false; }
         var date = auto ? dueOf(b, ym) : td, d = new Date(), tm = auto ? '12:00:00' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
         var eid = auto ? Date.parse(date + 'T12:00:00+08:00') + (Number(b.n) % 900) : Date.now();
@@ -14719,7 +14711,7 @@ var ANIM=[
             if (window._sbc && !window._sbReady) return;
             var td = getTodayStr(), ym = ymOf(td); if (nowMin() < 720) return;
             load().forEach(function (b) {
-                if (b.on === false || b.last === ym || dueOf(b, ym) !== td) return;
+                if (b.on === false || b.last === ym || b.pm === ym || dueOf(b, ym) !== td) return;
                 if (paidEntry(b, ym)) { var L = load(), x = L.filter(function (q) { return q.id === b.id; })[0]; if (x) { x.last = ym; save(L); } return; }
                 pay(b.id, true);
             });
@@ -14738,6 +14730,7 @@ var ANIM=[
             var st, cls;
             if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
             else if (pe) { st = 'Paid ' + pe.date.slice(8) + ' ' + MS[+pe.date.slice(5, 7) - 1].slice(0, 3); cls = 'bg-emerald-100 text-emerald-700'; }
+            else if (b.pm === ym) { st = 'Paid'; cls = 'bg-emerald-100 text-emerald-700'; if (on) paid += amt; pe = true; }
             else if (due === td) { st = nowMin() < 720 ? 'Due today, auto 12:00 PM' : 'Due today'; cls = 'bg-amber-100 text-amber-800'; }
             else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
             else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-slate-100 text-slate-600'; }
