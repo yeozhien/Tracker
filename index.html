@@ -3180,9 +3180,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let BJ = {}; try { BJ = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { }
             let html = '<div style="display:flex;gap:8px;margin-bottom:8px">' + sb('Total Assets', assets, '#dbeafe', '#1d4ed8', '#bfdbfe') + sb('Total Credit Card Bill', bill, '#ffe4e6', '#be123c', '#fecdd3') + '</div><div style="display:flex;margin:-2px 0 10px">' + sb('Net Assets', assets - bill, '#d1fae5', '#047857', '#a7f3d0', 1) + '</div>';
             d.groups.forEach(g => {
-                let rows = d.accounts.filter(a => a.g === g.id);
-                // Cash Vouchers: sub accounts (p = 'a2') sit right under the Cash Vouchers account
-                if (g.id === 'cash') { const sbs = rows.filter(a => a.p === 'a2'); rows = rows.filter(a => a.p !== 'a2'); const i2 = rows.findIndex(a => a.id === 'a2'); if (i2 >= 0) rows.splice(i2 + 1, 0, ...sbs); }
+                // Cash Vouchers sub accounts (p = 'a2') are listed inside the Cash Vouchers drop-down, not as rows of their own
+                const rows = d.accounts.filter(a => a.g === g.id && a.p !== 'a2');
                 const gOp = !!(window._gOpen && window._gOpen[g.id]);
                 html += '<div class="ac-grp' + (gOp ? '' : ' closed') + '"><div class="ac-gh" data-gh="' + g.id + '"><div class="ac-gi" style="background:' + g.bg + '">' + g.ico + '</div>'
                     + '<div class="ac-gt"><b>' + accEsc(g.name) + '</b></div>' + (g.kind === 'fx' ? fxUpdLabel() + '<span role="button" id="fxRefresh" onclick="fxRefresh()" aria-label="Refresh exchange rates" style="flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#bae6fd;color:#0369a1;font-size:17px;font-weight:800;cursor:pointer">\u21BB</span>' : '') + '<span class="ac-chev">\u25BE</span></div><div class="ac-rows">';
@@ -3190,14 +3189,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const CHI = ['a5', 'a101', 'a102', 'a103'], chM = g.id === 'cur' ? rows.filter(a => CHI.indexOf(a.id) >= 0) : [];
                 if (!window._chInit) { window._chInit = 1; try { localStorage.setItem('choco_open', '0'); } catch (e) { } }
                 let chOpen = false, chDone = false, chN = 0; try { chOpen = localStorage.getItem('choco_open') === '1'; } catch (e) { }
-                let cvOpen = false, cvDone = false; try { cvOpen = localStorage.getItem('cv_open') === '1'; } catch (e) { }
-                const cvKids = g.id === 'cash' ? rows.filter(a => a.p === 'a2') : [];
                 rows.forEach(a => {
-                    const cvSub = g.id === 'cash' && (a.id === 'a2' || a.p === 'a2');
-                    if (cvSub) {
-                        if (!cvDone) { cvDone = true; const cvs = accValue(a.id === 'a2' ? a : rows.find(x => x.id === 'a2')) + cvKids.reduce((t, x) => t + accValue(x), 0); html += '<div class="ac-row" data-cvp="1" style="--c:#16a34a;cursor:pointer;-webkit-user-select:none;user-select:none"><span class="ac-dot" style="background:#16a34a"></span><div class="ac-n"><b>Cash Vouchers</b><span style="margin-left:6px;font-size:10px;color:#64748b">' + (cvOpen ? '\u25BE' : '\u25B8') + '</span></div><div class="ac-v ' + cls(cvs) + '">' + accMoney(cvs) + '</div></div>'; }
-                        if (!cvOpen) return;
-                    }
                     const chSub = chM.length > 1 && CHI.indexOf(a.id) >= 0, gA = window._gAnim === g.id;
                     if (chSub) {
                         if (!chDone) { chDone = true; const cs = chM.reduce((s, x) => s + accValue(x), 0); html += '<div class="ac-row' + (gA ? ' ac-in' : '') + '" data-chp="1" style="' + (gA ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:#78350f;cursor:pointer;-webkit-user-select:none;user-select:none"><span class="ac-dot" style="background:#78350f"></span><div class="ac-n"><b>Chocolate Finance</b></div><div class="ac-v ' + cls(cs) + '">' + accMoney(cs) + '</div></div>'; }
@@ -3207,6 +3199,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     let right, sub = a.sub ? accEsc(a.sub) : '', bar = '';
                     const gcs = GCOL[g.kind] ? ' style="color:' + GCOL[g.kind] + '"' : '';
                     if (a.vch) { right = vchRight(); sub = ''; }
+                    else if (a.id === 'a2') { right = cvRight(); sub = ''; }
                     else if (a.pts) { right = ptsRight(a.id, a.name); sub = ''; }
                     else if (a.id === 'a101') { right = '<div class="ac-v ac-pos">' + accMoney(v) + '<small>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '</small></div>'; sub = ''; }
                     else if (a.cur) { right = '<div class="ac-v"' + gcs + '>' + accEsc(a.cur) + ((Number(a.amt) || 0) + (Number(a.rate) ? accDelta(a.id) / Number(a.rate) : 0)).toLocaleString('en-SG', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '<small>\u2248 ' + accMoney(v) + '</small></div>'; sub = a.id === 'a101' ? '' : '1 ' + accEsc(a.name) + ' = $' + Number(a.rate).toPrecision(5); }
@@ -3219,16 +3212,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         if (bq[0] > 0) sub += '<span role="button" onclick="event.stopPropagation();accPaid(\'' + a.id + '\')" style="display:inline-block;margin-left:8px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Bill</span>';
                     }
                     if (a.id === 'a26') sub = (sub ? sub + ' ' : '') + '<span role="button" onclick="event.stopPropagation();accMonthlyPremium()" style="display:inline-block;margin-left:6px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer">Pay Monthly Premium</span>';
-                    const dot = (!isCard && a.color && !chSub && !cvSub) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
-                    const name = accEsc(cvSub && a.id === 'a2' ? 'General' : a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
+                    const dot = (!isCard && a.color && !chSub) ? '<span class="ac-dot" style="background:' + c + '"></span>' : '';
+                    const name = accEsc(a.name) + (a.last ? '<span class="ac-last" style="--c:' + c + '">' + accEsc(a.last) + '</span>' : '');
                     const nameH = (a.id === 'a13' || a.id === 'a14') ? name + '<span role="button" onclick="event.stopPropagation();sgBillOpen(\'' + a.id + '\')" style="display:inline-block;margin-left:7px;height:18px;line-height:18px;padding:0 10px;border-radius:9px;background:#4f46e5;color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;cursor:pointer;white-space:nowrap">Bill</span>' : name;
-                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub || cvSub ? ' ac-sub' : '') + ((chSub && window._chAnim) || gA ? ' ac-in' : '') + '" data-aid="' + a.id + '" style="' + ((chSub && window._chAnim) || gA ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
+                    html += '<div class="ac-row' + (isCard ? ' ac-card' : '') + (chSub ? ' ac-sub' : '') + ((chSub && window._chAnim) || gA ? ' ac-in' : '') + '" data-aid="' + a.id + '" style="' + ((chSub && window._chAnim) || gA ? 'animation-delay:' + (chN++ * 60) + 'ms;' : '') + '--c:' + c + ';cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">' + dot + '<div class="ac-n"><b>' + nameH + '</b>' + (sub ? '<span class="s">' + sub + '</span>' : '') + bar + '</div>' + right + '</div>';
                     if (a.vch && lvOpen()) html += lvBlock(!!window._lvEdit);
-                    if (cvSub && cvOpen && a.id === (cvKids.length ? cvKids[cvKids.length - 1].id : 'a2')) {
-                        html += window._cvAdd
-                            ? '<div style="display:flex;gap:6px;align-items:center;padding:8px 12px 8px 34px;background:#f8fafc"><input id="cvName" maxlength="40" placeholder="Sub account name" style="flex:1;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600"><span role="button" onclick="event.stopPropagation();cvAddSave()" style="padding:8px 12px;border-radius:10px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Add</span><span role="button" onclick="event.stopPropagation();cvAddToggle(false)" style="padding:8px 8px;color:#64748b;font-size:12px;font-weight:700;cursor:pointer">Cancel</span></div>'
-                            : '<div style="padding:8px 12px 8px 34px;background:#f8fafc"><span role="button" onclick="event.stopPropagation();cvAddToggle(true)" style="color:#16a34a;font-size:12.5px;font-weight:800;cursor:pointer">+ Add sub account</span></div>';
-                    }
+                    if (a.id === 'a2' && cvOpen()) html += cvBlock(!!window._cvEdit);
                 });
                 html += '</div></div>';
             });
@@ -3237,16 +3226,58 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // Open the groups that hold these accounts (used before animations that zoom in on account rows)
         function accOpenFor(ids) { try { window._gOpen = window._gOpen || {}; const d = accLoad(); ids.forEach(id => { const a = d.accounts.find(x => x.id === id); if (a) window._gOpen[a.g] = true; }); } catch (e) { } }
         function accToggleGroup(id) { window._gOpen = window._gOpen || {}; window._gOpen[id] = !window._gOpen[id]; window._gAnim = window._gOpen[id] ? id : null; renderAccounts(); window._gAnim = null; }
-        function cvAddToggle(on) { window._cvAdd = !!on; renderAccounts(); if (on) { const i = document.getElementById('cvName'); if (i) i.focus(); } }
-        function cvAddSave() {
-            const i = document.getElementById('cvName'), nm = String(i ? i.value : '').trim().slice(0, 40);
-            if (!nm) { showToast('Enter a name'); return; }
+        // Cash Vouchers drop-down (same style and animation as Loyalty Vouchers): the sub accounts listed under the account row
+        const cvCls = v => v > 0.004 ? 'ac-pos' : v < -0.004 ? 'ac-neg' : 'ac-zero';
+        function cvOpen() { try { return localStorage.getItem('cv_open') === '1'; } catch (e) { return false; } }
+        function cvSetOpen(on) { try { localStorage.setItem('cv_open', on ? '1' : ''); } catch (e) { } }
+        function cvSubs() { try { return accLoad().accounts.filter(a => a.p === 'a2'); } catch (e) { return []; } }
+        function cvTotal() { try { const d = accLoad().accounts; return accValue(d.find(a => a.id === 'a2')) + cvSubs().reduce((t, x) => t + accValue(x), 0); } catch (e) { return 0; } }
+        function cvRight() { const n = cvSubs().length, t = cvTotal(); return '<div class="ac-v ' + cvCls(t) + '">' + accMoney(t) + (n ? '<small style="display:inline;margin-left:4px;color:#64748b;font-weight:800">' + n + (n === 1 ? ' sub' : ' subs') + '</small>' : '') + '<span style="display:inline-block;margin-left:6px;color:#16a34a;font-size:11px;transition:transform .2s;transform:rotate(' + (cvOpen() ? 180 : 0) + 'deg)">\u25BE</span></div>'; }
+        function cvApply(anim) {
+            const row = document.querySelector('#accountsView [data-aid="a2"]'); if (!row) { renderAccounts(); return; }
+            const nx = row.nextElementSibling; if (nx && nx.hasAttribute('data-cvb')) nx.remove();
+            const v = row.querySelector('.ac-v'); if (v) v.outerHTML = cvRight();
+            if (cvOpen()) { window._cvAnim = !!anim; const t = document.createElement('div'); t.innerHTML = cvBlock(!!window._cvEdit); window._cvAnim = false; row.after(t.firstElementChild); }
+        }
+        function cvToggle() { window._cvEdit = false; const op = !cvOpen(); cvSetOpen(op); cvApply(op); }
+        // One tap opens or closes at once; a second quick tap switches to the editing panel (or back to the plain list)
+        function cvTap(box) {
+            const now = Date.now(), t0 = box._cvT;
+            if (t0 && now - t0.t < 340) { box._cvT = null; window._cvEdit = !(t0.pre.open && t0.pre.edit); cvSetOpen(true); cvApply(false); return; }
+            box._cvT = { t: now, pre: { open: cvOpen(), edit: !!window._cvEdit } };
+            cvToggle();
+        }
+        function cvBlock(edit) {
+            const d = accLoad().accounts, g = d.find(a => a.id === 'a2'), subs = cvSubs();
+            const inp = 'padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;min-width:0;background:#fff;color:#0f172a;box-sizing:border-box';
+            let an = 0; const ai = () => window._cvAnim ? ' lv-in" style="animation-delay:' + (an++ * 60) + 'ms;' : '" style="';
+            let h = '<div data-cvb="1" style="margin:2px 0 8px 14px;padding:4px 0 0">';
+            h += '<div class="' + ai().replace(/^ /, '') + 'font-size:10.5px;font-weight:800;color:#16a34a;text-transform:uppercase;letter-spacing:.05em;margin:4px 2px 6px">Sub accounts</div>';
+            const card = (a, rm) => { const v = accValue(a); return '<div data-cvc="' + a.id + '" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dcfce7;border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</div></div><div class="' + cvCls(v) + '" style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div>' + (edit && rm ? '<button type="button" onclick="event.stopPropagation();cvDel(\'' + a.id + '\')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1">\u00d7</button>' : '') + '</div>'; };
+            if (g) h += card(g, false);
+            subs.forEach(a => { h += card(a, true); });
+            if (edit) h += '<div style="display:grid;grid-template-columns:1fr auto;gap:5px;margin:2px 0 8px"><input id="cvn" type="text" maxlength="40" placeholder="Sub account name" aria-label="Sub account name" style="' + inp + '"><button type="button" onclick="event.stopPropagation();cvAdd()" style="border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;padding:0 14px">Add</button></div>';
+            return h + '</div>';
+        }
+        function cvAdd() {
+            const n = document.getElementById('cvn'), nm = String(n ? n.value : '').trim().slice(0, 40);
+            if (!nm) { showToast('Enter a name'); if (n) n.focus(); return; }
             if (accLoad().accounts.some(a => a.g === 'cash' && a.name.toLowerCase() === nm.toLowerCase())) { showToast('That name already exists'); return; }
             let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {}; } catch (e) { }
             cfg.names = cfg.names || {}; cfg.added = cfg.added || []; cfg.seq = cfg.seq || 100;
-            let id = 'a' + (++cfg.seq); while (['a101', 'a102', 'a103'].indexOf(id) >= 0 || accLoad().accounts.some(x => x.id === id)) id = 'a' + (++cfg.seq); cfg.added.push({ id: id, g: 'cash', name: nm, p: 'a2' });
+            let id = 'a' + (++cfg.seq); while (['a101', 'a102', 'a103'].indexOf(id) >= 0 || accLoad().accounts.some(x => x.id === id)) id = 'a' + (++cfg.seq);
+            cfg.added.push({ id: id, g: 'cash', name: nm, p: 'a2' });
             try { localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg)); } catch (e) { }
-            accData = null; window._cvAdd = false; renderAccounts(); showToast(nm + ' added');
+            accData = null; cvApply(false); showToast('Added');
+        }
+        function cvDel(id) {
+            const a = accLoad().accounts.find(x => x.id === id); if (!a || a.p !== 'a2') return;
+            let used = false; try { used = lgLoad().some(e => e.acc === id || e.to === id); } catch (e) { }
+            if (used || Math.abs(accValue(a)) > 0.004) { showToast('It has transactions or a balance, so it cannot be removed'); return; }
+            let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {}; } catch (e) { }
+            cfg.added = (cfg.added || []).filter(x => x.id !== id); if (cfg.names) delete cfg.names[id];
+            try { localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg)); } catch (e) { }
+            accData = null; cvApply(false); showToast('Removed');
         }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
         const OVC = { acc: ['bg-sky-100', 'text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100', 'text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100', 'text-violet-700', 'text-violet-500'], bills: ['bg-amber-100', 'text-amber-700', 'text-amber-600'] };
@@ -3669,11 +3700,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.target.closest('[role=button]')) return;
                 { const gh = e.target.closest('[data-gh]'); if (gh) { accToggleGroup(gh.getAttribute('data-gh')); return; } }
                 if (box._skip) { box._skip = false; return; }
-                if (e.target.closest('[data-cvp]')) { try { const on = localStorage.getItem('cv_open') !== '1'; localStorage.setItem('cv_open', on ? '1' : ''); if (!on) window._cvAdd = false; } catch (x) { } renderAccounts(); return; }
+                { const cc = e.target.closest('[data-cvc]'); if (cc) { accTxList(cc.getAttribute('data-cvc'), 0); return; } if (e.target.closest('[data-cvb]')) return; }
                 if (e.target.closest('[data-chp]')) { try { const on = localStorage.getItem('choco_open') !== '1'; localStorage.setItem('choco_open', on ? '1' : ''); window._chAnim = on; } catch (x) { } renderAccounts(); window._chAnim = false; return; }
                 const row = e.target.closest('.ac-row'); if (!row) return;
                 const rid = row.getAttribute('data-aid');
-                { const pa = accLoad().accounts.find(x => x.id === rid); if (pa && pa.vch) { lvTap(box); return; } if (pa && pa.pts) { ptsEdit(rid); return; } }
+                { const pa = accLoad().accounts.find(x => x.id === rid); if (pa && pa.vch) { lvTap(box); return; } if (pa && pa.id === 'a2') { cvTap(box); return; } if (pa && pa.pts) { ptsEdit(rid); return; } }
                 // Others Owe: no double tap (a tap lists transactions), except Mother, whose double tap opens her page
                 if (ACC_OWE.indexOf(rid) >= 0 && rid !== 'a20') { accTxList(rid, 0); return; }
                 if (rid === 'a20' || ACC_LINKS[rid]) {
