@@ -14724,7 +14724,7 @@ var ANIM=[
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
-        var td = getTodayStr(), ym = ymOf(td), L = load().slice().sort(function (a, b) { return dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
+        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 2 : (paidEntry(x, c) || x.pm === c) ? 1 : 0; }, L = load().slice().sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
         var tot = 0, paid = 0;
         var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
         box.innerHTML = L.length ? L.map(function (b) {
