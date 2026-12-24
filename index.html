@@ -673,6 +673,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 </div>
 
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-700/60 px-3 py-2 mb-3 tabular-nums">
+                    <span class="text-[10px] uppercase tracking-wide text-slate-300 font-semibold">This month's card spend</span>
+                    <span id="xlMonthCardSpend" class="text-base font-extrabold text-amber-300">$0.00</span>
+                </div>
+
                 <!-- Min Spend ($500) & Bonus TP Cap (10,000 TP) Progress -->
                 <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-3.5 space-y-3 mb-4">
                     <div>
@@ -761,6 +766,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     </div>
                 </div>
 
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-700/60 px-3 py-2 mb-3 tabular-nums">
+                    <span class="text-[10px] uppercase tracking-wide text-slate-300 font-semibold">This month's card spend</span>
+                    <span id="kfMonthCardSpend" class="text-base font-extrabold text-amber-300">$0.00</span>
+                </div>
+
                 <!-- Membership Year Qualifying Spend Progress -->
                 <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-3.5">
                     <div class="flex items-center justify-between gap-2 mb-2">
@@ -840,6 +850,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         </div>
                         <p id="hsbcCumulativeRpDisplay" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight tabular-nums break-all my-0.5">0</p>
                     </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-700/60 px-3 py-2 mb-3 tabular-nums">
+                    <span class="text-[10px] uppercase tracking-wide text-slate-300 font-semibold">This month's card spend</span>
+                    <span id="hsbcMonthCardSpend" class="text-base font-extrabold text-amber-300">$0.00</span>
                 </div>
 
                 <!-- Monthly 9,000 Bonus RP Cap Progress -->
@@ -6444,8 +6459,16 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             bindLogGestures();
         }
 
+        // total of every transaction on the card for the viewed month (posted + pending)
+        function setMonthCardSpend(elId, list, vis, monthKey) {
+            const el = document.getElementById(elId); if (!el) return;
+            let t = 0; (list || []).forEach(tx => { if (vis(tx, monthKey)) t += Number(tx.amount) || 0; });
+            el.textContent = '$' + formatCurrency(t);
+        }
+
         function renderXlTab(monthKey) {
             const stats = calculateMonthlyXlRewards(monthKey);
+            setMonthCardSpend('xlMonthCardSpend', xlTransactions, isXlVisibleInMonth, monthKey);
             const monthNameOnly = currentDate.toLocaleDateString('en-US', { month: 'long' });
 
             const monthlyEarnedLabel = document.getElementById('xlMonthlyEarnedLabel');
@@ -6806,6 +6829,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function renderKfUobTab(monthKey) {
             const yearInfo = getKfUobMembershipYearInfo(currentDate);
             const stats = calculateKfUobRewards(monthKey, yearInfo);
+            setMonthCardSpend('kfMonthCardSpend', kfUobTransactions, isVisibleInMonth, monthKey);
 
             const kfMonthlyEl = document.getElementById('kfUobMonthlyMilesDisplay');
             kfMonthlyEl.innerHTML = `${formatWholeNumber(stats.monthlyMilesTotal)}${stats.pendingMonthlyMiles > 0 ? ` <span class="text-sm sm:text-base font-bold text-[#90EE90]/60">(${signedWhole(stats.pendingMonthlyMiles)})</span>` : ''}`;
@@ -7062,6 +7086,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
         function renderHsbcTab(monthKey) {
             const stats = calculateMonthlyHsbcRewards(monthKey);
+            setMonthCardSpend('hsbcMonthCardSpend', hsbcTransactions, isVisibleInMonth, monthKey);
             const monthNameOnly = currentDate.toLocaleDateString('en-US', { month: 'long' });
 
             const monthlyEarnedLabel = document.getElementById('hsbcMonthlyEarnedLabel');
