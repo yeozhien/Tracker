@@ -347,6 +347,15 @@
                 opacity: 0;
             }
         }
+        @keyframes pendingSwipeRight {
+            0% { transform: scaleX(0); opacity: 0.95; }
+            65% { transform: scaleX(1); opacity: 0.95; }
+            100% { transform: scaleX(1); opacity: 0; }
+        }
+        .pending-fill-swipe-x {
+            transform-origin: left center;
+            animation: pendingSwipeRight 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
         .pending-fill-swipe {
             transform-origin: bottom center;
             animation: pendingSwipeUp 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
@@ -6243,10 +6252,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         const barPend = Math.min(100 - barPost, (pendAmt / barBase) * 100);
                         return `
                             <div onclick="handleFfCategoryCardClick('${cat.id}')" class="relative overflow-hidden bg-white border-2 ${activeFilter === cat.id ? 'border-amber-400 ring-2 ring-amber-400/25' : cardBorder} rounded-2xl p-3 shadow-2xs transition cursor-pointer active:scale-[0.98]">
-                                <!-- Bottom-up pending fill -->
-                                <div class="absolute inset-x-0 bottom-0 ${fillColors.pending} ${pendingCapPct > capPct ? 'pending-fill-swipe' : ''} transition-all duration-500 pointer-events-none" style="height: ${pendingCapPct}%;"></div>
-                                <!-- Bottom-up confirmed solid fill -->
-                                <div class="absolute inset-x-0 bottom-0 ${fillColors.solid} transition-all duration-500 pointer-events-none" style="height: ${capPct}%;"></div>
+                                <!-- Left-to-right pending fill -->
+                                <div class="absolute inset-y-0 left-0 ${fillColors.pending} ${pendingCapPct > capPct ? 'pending-fill-swipe-x' : ''} transition-all duration-500 pointer-events-none" style="width: ${pendingCapPct}%;"></div>
+                                <!-- Left-to-right confirmed solid fill -->
+                                <div class="absolute inset-y-0 left-0 ${fillColors.solid} transition-all duration-500 pointer-events-none" style="width: ${capPct}%;"></div>
 
                                 <div class="relative z-10">
                                     <div class="flex items-center gap-2.5">
