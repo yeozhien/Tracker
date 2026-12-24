@@ -4944,7 +4944,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (e.t) e.date = String(e.t).slice(0, 10);
             const arr = xlnkArr(c.k), t = arr.find(x => x.id === c.id); if (!t) return;
             if (t.lg && t.lg.length === 1) t.amount = e.amt;
-            t.note = e.note; t.date = e.date;
+            t.note = e.note; t.date = e.date; if (t.postedDate && t.postedDate < t.date) t.postedDate = t.date;
             (t.lg || []).slice(1).forEach(id => { const o = lgLoad().find(x => x.id === id); if (o) { o.date = e.date; if (o.t) o.t = e.date + String(o.t).slice(10); } });
             xlnkPut(c.k, arr); lgSave();
         }
@@ -5569,12 +5569,12 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 out.push(e);
             });
             old.slice(built.length).forEach(e => { const j = L.indexOf(e); if (j >= 0) L.splice(j, 1); });
-            old.slice(0, built.length).forEach(e => { if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } });
+            old.slice(0, built.length).forEach(e => { if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; kt.date = String(e.t || e.date).slice(0, 10); if (kt.postedDate && kt.postedDate < kt.date) kt.postedDate = kt.date; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } });
             if (ck) {
                 const arr = xlnkArr(ck.k), tr = arr.find(x => x.id === ck.id), cardAcc = Object.keys(LG_TRACKER).find(a => XLNK[LG_TRACKER[a]] === ck.k), mainAcc = (document.getElementById('lgExpAcc') || {}).value;
                 if (tr && out.length && mainAcc === cardAcc && ed.ty === 'e') {
                     const tot = lgR2(out.reduce((s, x) => s + x.amt, 0));
-                    tr.lg = out.map(x => x.id); tr.amount = tot; tr.note = out[0].type === 'expense' ? out[0].note : (tr.note || ''); tr.date = date;
+                    tr.lg = out.map(x => x.id); tr.amount = tot; tr.note = out[0].type === 'expense' ? out[0].note : (tr.note || ''); tr.date = date; if (tr.postedDate && tr.postedDate < date) tr.postedDate = date;
                     out[0].cardTx = { k: ck.k, id: ck.id }; lgSave(); xlnkPut(ck.k, arr);
                     try { xlnkCatSync(ck, oldCat, out[0].type === 'expense' ? out[0].cat : ''); } catch (x) { console.error(x); }
                 } else if (tr) { xlnkPut(ck.k, arr.filter(x => x.id !== ck.id)); }
@@ -5661,7 +5661,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     if (accSel.value === '~' || (toSel && toSel.value === '~')) { showToast('Choose an existing account'); return; }
                     const e = lgLoad().find(x => x.id === it.lid); if (!e) { close(); return; }
                     e.t = t; e.amt = Math.round(amt * 100) / 100; e.acc = accSel.value;
-                    if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } e.note = g('txeNote').trim(); try { xlnkEditLedger(e); } catch (x) { console.error(x); }
+                    if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; kt.date = String(e.t || e.date).slice(0, 10); if (kt.postedDate && kt.postedDate < kt.date) kt.postedDate = kt.date; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } e.note = g('txeNote').trim(); try { xlnkEditLedger(e); } catch (x) { console.error(x); }
                     const oldCat0 = e.cat;
                     if (it.ty === 'i') e.src = cat; else if (it.ty === 'e') e.cat = cat; else e.to = toSel.value;
                     if (it.ty === 'e') { try { xlnkCatSync(e.cardTx, oldCat0, e.cat); } catch (x) { console.error(x); } }
