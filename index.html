@@ -14803,7 +14803,7 @@ var ANIM=[
             else if (due === td) { st = nowMin() < 480 ? 'Due today, auto 8:00 AM' : 'Due today'; cls = 'bg-rose-100 text-rose-700'; }
             else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
             else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-rose-100 text-rose-700'; }
-            var sub = [lgAccName(b.acc) || 'No account', b.cat ? String(b.cat).replace(' \u203A ', ' \u00b7 ') : ''].filter(Boolean).join(' \u00b7 ');
+            var sub = lgAccName(b.acc) || 'No account';
             return '<div data-bill="' + esc(b.id) + '" class="bill-row bg-white border border-slate-200/90 rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition' + (on ? '' : ' opacity-60') + '">'
                 + '<div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex flex-col items-center justify-center shrink-0"><b class="text-base leading-none tabular-nums">' + (+due.slice(8)) + '</b><span class="text-[8px] font-bold uppercase leading-none mt-0.5">' + MS[+due.slice(5, 7) - 1].slice(0, 3) + '</span></div>'
                 + '<div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-900 leading-snug break-words">' + esc(b.name) + '</p><p class="text-[11px] font-semibold text-slate-500 break-words">' + esc(sub) + '</p>' + (on && (pe || b.pm === ym) ? '<button type="button" data-unpay="' + esc(b.id) + '" data-t="' + esc(st) + '" class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + cls + '">' + esc(st) + '</button>' : '<span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + cls + '">' + esc(st) + '</span>') + '</div>'
