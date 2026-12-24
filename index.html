@@ -14701,7 +14701,7 @@ var ANIM=[
         var amt = Math.round(Number(b.amt) * 100) / 100;
         lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym) });
         var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
-        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: TRK_CAT[k], note: '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
+        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: (k === 'ff' && /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || ''))) ? 'commute' : TRK_CAT[k], note: '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
         b.last = ym; save(L);
         try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : [])); } catch (e) { }
