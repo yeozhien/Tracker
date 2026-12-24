@@ -4279,7 +4279,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const all = d.accounts.filter(a => a.g === showG.id && !a.pts), cvSubs = all.filter(a => a.p === 'a2'), rows = all.filter(a => a.p !== 'a2');
                 const isCv = cvSubs.length > 0 && !!(sel._cv || cur === 'a2' || cvSubs.some(a => a.id === cur));
                 if (rows.length > 1 || pendG) h += '<div class="lgp-pills acc" style="background:none;border:0;padding:10px 2px 2px">' + rows.map(a => { const cv = a.id === 'a2' && cvSubs.length > 0; return '<button type="button" class="lgp-pill' + ((cv ? isCv : a.id === cur) ? ' sel' : '') + '" data-id="' + a.id + '"' + (cv ? ' data-cv="1"' : '') + '>' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>'; }).join('') + '</div>';
-                if (isCv) { const a2 = all.find(a => a.id === 'a2'); h += '<div class="lgp-pills acc" style="background:none;border:0;padding:6px 2px 2px">' + (a2 ? [a2] : []).concat(cvSubs).map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</button>').join('') + '</div>'; }
+                if (isCv) { h += '<div class="lgp-pills acc" style="background:none;border:0;padding:6px 2px 2px">' + cvSubs.map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.name) + '</button>').join('') + '</div>'; }
             }
             w.innerHTML = h;
             const post = () => { sel._pend = null; sel._cv = false; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); if (sel._onpick) sel._onpick(); };
@@ -11093,9 +11093,10 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg)); accData = null; ids[a.name] = id; n++;
             });
             const keys = ['acc_cfg_v1'];
-            Object.keys(A.trk || {}).forEach(k => {
+            Object.keys(Object.assign({}, A.trk, (o.set || {}).trk)).forEach(k => {
                 const arr = xlnkArr(k).slice();
-                (A.trk[k] || []).forEach(t => { if (!arr.some(x => x.id === t.id)) { arr.push(t); n++; } });
+                ((A.trk || {})[k] || []).forEach(t => { if (!arr.some(x => x.id === t.id)) { arr.push(t); n++; } });
+                ((o.set || {}).trk || {})[k] && ((o.set.trk[k]) || []).forEach(u => { const t = arr.find(x => x.id === u.id); if (t) { const ch = Object.keys(u).some(f => f !== 'id' && t[f] !== u[f]); if (ch) { Object.assign(t, u); n++; } } });
                 xlnkPut(k, arr); keys.push({ ff: STORAGE_KEY, xl: XL_STORAGE_KEY, hsbc: 'hsbc_revolution_tracker_v1', kf: KFUOB_STORAGE_KEY }[k]);
             });
             if ((A.ledger || []).length) {
