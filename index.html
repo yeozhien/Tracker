@@ -5121,6 +5121,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function txbSumHtml(list, pick) {
             let inc = 0, exp = 0;
             list.forEach(it => { if (it.hid) return; if (it.ty === 'i') inc += Math.abs(+it.amt || 0); else if (it.ty === 'e') exp += Math.abs(+it.amt || 0); });
+            if (txbF === 'i') exp = 0;
             const m = n => '$' + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             return (inc || exp) ? '<div class="txb-dsums">' + (inc ? (pick ? '<button type="button" class="txb-dsum i' + (txbPickTy === 'i' && txbPickDay === pick ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'i\',\'' + pick + '\')">' : '<span class="txb-dsum i">') + '<small>INCOME</small>' + m(inc) + (pick ? '</button>' : '</span>') : '') + (exp ? (pick ? '<button type="button" class="txb-dsum e' + (txbPickTy === 'e' && txbPickDay === pick ? ' on' : '') + '" onclick="event.stopPropagation();txbPick(\'e\',\'' + pick + '\')">' : '<span class="txb-dsum e">') + '<small>EXPENSE</small>' + m(exp) + (pick ? '</button>' : '</span>') : '') + '</div>' : '';
         }
