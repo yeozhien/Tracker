@@ -3246,13 +3246,49 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function cvToggle() { window._cvEdit = false; const op = !cvOpen(); cvSetOpen(op); cvApply(op); }
         // A tap opens or closes the list; holding the row opens it in editing mode (or leaves editing mode)
         function cvTap(box) { cvToggle(); }
+        function cvExpGet(id) { try { const o = JSON.parse(localStorage.getItem('cv_exp_v1') || '{}') || {}; return /^\d{4}-\d{2}-\d{2}$/.test(o[id] || '') ? o[id] : ''; } catch (e) { return ''; } }
+        function cvExpHtml(id) {
+            const e = cvExpGet(id); if (!e) return '';
+            const dd = Math.round((new Date(e + 'T00:00:00') - new Date(getTodayStr() + 'T00:00:00')) / 864e5);
+            const col = dd < 0 ? '#e11d48' : dd <= 30 ? '#d97706' : '#64748b';
+            return '<div style="font-size:11px;font-weight:700;color:' + col + ';margin-top:1px">' + (dd < 0 ? 'Expired ' : 'Expires ') + new Date(e + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</div>';
+        }
+        // hold a cash voucher card: edit its name, balance and expiry date
+        function cvEditSub(id) {
+            closeAccModal();
+            const a = accLoad().accounts.find(x => x.id === id); if (!a) return;
+            const lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px', inp = 'width:100%;padding:11px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#0f172a;box-sizing:border-box';
+            const w = document.createElement('div'); w.id = 'accModal';
+            w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+            w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+                + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">' + accEsc(id === 'a2' ? 'General' : a.name) + '</b><button type="button" id="acX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:800;color:#475569">&times;</button></div>'
+                + (id === 'a2' ? '' : '<label style="' + lbl + '">Name</label><input id="cvEn" type="text" maxlength="40" style="' + inp + '" value="' + accEsc(a.name) + '">')
+                + '<label style="' + lbl + '">Balance ($)</label><input id="cvEb" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + (Math.round(accValue(a) * 100) / 100) + '">'
+                + '<label style="' + lbl + '">Expiry date</label><input id="cvEx" type="date" style="' + inp + '" value="' + cvExpGet(id) + '">'
+                + '<button type="button" id="cvEs" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
+            document.body.appendChild(w);
+            w.querySelector('#acX').onclick = closeAccModal;
+            w.addEventListener('click', e => { if (e.target === w) closeAccModal(); });
+            w.querySelector('#cvEs').onclick = () => {
+                const v = parseFloat(w.querySelector('#cvEb').value); if (isNaN(v)) { showToast('Enter an amount'); return; }
+                const ne = w.querySelector('#cvEn'), nm = ne ? ne.value.trim().slice(0, 40) : a.name;
+                if (!nm) { showToast('Enter a name'); return; }
+                if (nm.toLowerCase() !== a.name.toLowerCase() && accLoad().accounts.some(x => x.g === 'cash' && x.name.toLowerCase() === nm.toLowerCase())) { showToast('That name already exists'); return; }
+                if (nm !== a.name) { let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('acc_cfg_v1') || '{}') || {}; } catch (e) { } const ad = (cfg.added || []).find(x => x.id === id); if (ad) { ad.name = nm; try { localStorage.setItem('acc_cfg_v1', JSON.stringify(cfg)); } catch (e) { } } }
+                const delta = accDelta(id); let ov = {}; try { ov = JSON.parse(localStorage.getItem('acc_bal_v1') || '{}') || {}; } catch (e) { }
+                ov[id] = Math.round((v - delta) * 100) / 100; try { localStorage.setItem('acc_bal_v1', JSON.stringify(ov)); } catch (e) { }
+                let ex = {}; try { ex = JSON.parse(localStorage.getItem('cv_exp_v1') || '{}') || {}; } catch (e) { }
+                const dv = w.querySelector('#cvEx').value; if (dv) ex[id] = dv; else delete ex[id]; try { localStorage.setItem('cv_exp_v1', JSON.stringify(ex)); } catch (e) { }
+                accData = null; closeAccModal(); renderAccounts(); showToast('Updated ' + nm);
+            };
+        }
         function cvHold() { const was = cvOpen(); window._cvEdit = was ? !window._cvEdit : true; cvSetOpen(true); cvApply(!was); }
         function cvBlock(edit) {
             const d = accLoad().accounts, g = d.find(a => a.id === 'a2'), subs = cvSubs();
             const inp = 'padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;min-width:0;background:#fff;color:#0f172a;box-sizing:border-box';
             let an = 0; const ai = () => window._cvAnim ? ' lv-in" style="animation-delay:' + (an++ * 60) + 'ms;' : '" style="';
             let h = '<div data-cvb="1" style="margin:2px 0 8px 14px;padding:4px 0 0">';
-            const card = (a, rm) => { const v = accValue(a); return '<div data-cvc="' + a.id + '" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dcfce7;border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</div></div><div class="' + cvCls(v) + '" style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div>' + (edit && rm ? '<button type="button" onclick="event.stopPropagation();cvDel(\'' + a.id + '\')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1">\u00d7</button>' : '') + '</div>'; };
+            const card = (a, rm) => { const v = accValue(a); return '<div data-cvc="' + a.id + '" class="lv-card' + ai() + 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dcfce7;border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer"><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</div>' + cvExpHtml(a.id) + '</div><div class="' + cvCls(v) + '" style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums">' + accMoney(v) + '</div>' + (edit && rm ? '<button type="button" onclick="event.stopPropagation();cvDel(\'' + a.id + '\')" aria-label="Remove" style="flex:none;border:0;background:#f1f5f9;color:#64748b;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1">\u00d7</button>' : '') + '</div>'; };
             if (g && !subs.length) h += card(g, false);
             subs.forEach(a => { h += card(a, true); });
             if (edit) h += '<div style="display:grid;grid-template-columns:1fr auto;gap:5px;margin:2px 0 8px"><input id="cvn" type="text" maxlength="40" placeholder="Sub account name" aria-label="Sub account name" style="' + inp + '"><button type="button" onclick="event.stopPropagation();cvAdd()" style="border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:12px;padding:0 14px">Add</button></div>';
@@ -3686,6 +3722,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             let st = null;
             box.addEventListener('contextmenu', e => { if (e.target.closest('.ac-row')) e.preventDefault(); });
             box.addEventListener('pointerdown', e => {
+                { const cc = e.target.closest('[data-cvc]'); if (cc && !e.target.closest('button')) {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    const cid = cc.getAttribute('data-cvc'); st = { x: e.clientX, y: e.clientY };
+                    st.timer = setTimeout(() => { box._skip = true; st = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } cvEditSub(cid); }, 1000);
+                    return; } }
                 const row = e.target.closest('.ac-row'); if (!row || !row.getAttribute('data-aid') || e.target.closest('[role=button]')) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 const id = row.getAttribute('data-aid');
