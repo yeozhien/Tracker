@@ -14781,7 +14781,7 @@ var ANIM=[
             if (on) { tot += amt; if (pe) paid += amt; }
             var st, cls;
             if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
-            else if (pe) { st = 'Paid ' + pe.date.slice(8) + ' ' + MS[+pe.date.slice(5, 7) - 1].slice(0, 3); cls = 'bg-emerald-100 text-emerald-700'; }
+            else if (pe) { st = 'Paid'; cls = 'bg-emerald-100 text-emerald-700'; }
             else if (b.pm === ym) { st = 'Paid'; cls = 'bg-emerald-100 text-emerald-700'; if (on) paid += amt; pe = true; }
             else if (due === td) { st = nowMin() < 480 ? 'Due today, auto 8:00 AM' : 'Due today'; cls = 'bg-rose-100 text-rose-700'; }
             else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
