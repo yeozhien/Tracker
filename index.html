@@ -6208,7 +6208,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const othersCat = stats.breakdown.find(c => !c.eligible);
 
             const eligibleGridHtml = `
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 gap-2">
                     ${eligibleCats.map(cat => {
                         const style = COLOR_STYLES[cat.color] || COLOR_STYLES.slate;
                         const cardBorder = catBorderMap[cat.color] || catBorderMap.slate;
@@ -6237,36 +6237,35 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             </div>
                         ` : '';
 
+                        const pendAmt = Math.max(0, cat.projectedSpent - cat.spent);
+                        const barBase = activeEffectiveCap || Math.max(cat.projectedSpent, 0.01);
+                        const barPost = Math.min(100, (cat.spent / barBase) * 100);
+                        const barPend = Math.min(100 - barPost, (pendAmt / barBase) * 100);
                         return `
-                            <div onclick="handleFfCategoryCardClick('${cat.id}')" class="relative overflow-hidden bg-white border-2 ${activeFilter === cat.id ? 'border-amber-400 ring-2 ring-amber-400/25' : cardBorder} rounded-2xl p-2.5 shadow-2xs transition cursor-pointer active:scale-[0.98] flex flex-col items-center text-center justify-between">
+                            <div onclick="handleFfCategoryCardClick('${cat.id}')" class="relative overflow-hidden bg-white border-2 ${activeFilter === cat.id ? 'border-amber-400 ring-2 ring-amber-400/25' : cardBorder} rounded-2xl p-3 shadow-2xs transition cursor-pointer active:scale-[0.98]">
                                 <!-- Bottom-up pending fill -->
                                 <div class="absolute inset-x-0 bottom-0 ${fillColors.pending} ${pendingCapPct > capPct ? 'pending-fill-swipe' : ''} transition-all duration-500 pointer-events-none" style="height: ${pendingCapPct}%;"></div>
                                 <!-- Bottom-up confirmed solid fill -->
                                 <div class="absolute inset-x-0 bottom-0 ${fillColors.solid} transition-all duration-500 pointer-events-none" style="height: ${capPct}%;"></div>
 
-                                <div class="relative z-10 w-full flex flex-col items-center text-center justify-between flex-1">
-                                    <div class="w-full flex items-center justify-start mb-1">
-                                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full ${stats.tier > 0 ? 'bg-emerald-50/90 text-emerald-700 border border-emerald-200' : 'bg-slate-100/90 text-slate-600'}">
-                                            ${rateLabel}
-                                        </span>
-                                    </div>
-
-                                    <div class="w-9 h-9 rounded-xl ${style.bg} ${style.text} flex items-center justify-center my-0.5 shrink-0">
-                                        <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
-                                    </div>
-
-                                    <h3 class="text-[11px] font-bold text-slate-900 leading-tight line-clamp-2 min-h-[26px] flex items-center justify-center mt-0.5">${cat.name}</h3>
-
-                                    <div class="w-full mt-1 pt-1 border-t border-slate-300/60">
-                                        <div class="flex justify-center items-start gap-1 flex-wrap tabular-nums leading-tight">
-                                            <div><p class="text-[10px] font-extrabold text-slate-900">$${formatCurrency(cat.spent)}</p><p class="text-[8px] uppercase font-semibold text-slate-500">posted</p></div>
-                                            <span class="text-[10px] font-bold text-slate-400">+</span>
-                                            <div><p class="text-[10px] font-bold text-slate-700">$${formatCurrency(Math.max(0, cat.projectedSpent - cat.spent))}</p><p class="text-[8px] uppercase font-semibold text-slate-500">pending</p></div>
+                                <div class="relative z-10">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-9 h-9 rounded-xl ${style.bg} ${style.text} flex items-center justify-center shrink-0">
+                                            <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
                                         </div>
-                                        <p class="text-[10px] font-extrabold text-amber-800 tabular-nums leading-tight mt-0.5">= $${formatCurrency(cat.projectedSpent)}</p>
-                                        <p class="text-[11px] font-extrabold ${cat.cashback > 0 ? 'text-emerald-700' : 'text-slate-500'} tabular-nums mt-0.5">
-                                            Cashback: $${formatCurrency(cat.cashback)}
-                                        </p>
+                                        <div class="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap">
+                                            <h3 class="text-sm font-bold text-slate-900 leading-tight">${cat.name}</h3>
+                                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${stats.tier > 0 ? 'bg-emerald-50/90 text-emerald-700 border border-emerald-200' : 'bg-slate-100/90 text-slate-600'}">${rateLabel}</span>
+                                        </div>
+                                        <p class="text-xs font-extrabold ${cat.cashback > 0 ? 'text-emerald-700' : 'text-slate-500'} tabular-nums shrink-0">$${formatCurrency(cat.cashback)}</p>
+                                    </div>
+                                    <div class="mt-2 h-1.5 rounded-full bg-white/80 border border-slate-200/70 overflow-hidden flex">
+                                        <div class="h-full bg-current ${style.text} transition-all duration-500" style="width: ${barPost}%;"></div>
+                                        <div class="h-full bg-current ${style.text} opacity-40 transition-all duration-500" style="width: ${barPend}%;"></div>
+                                    </div>
+                                    <div class="mt-1.5 flex items-baseline justify-between gap-2 text-[11px] tabular-nums">
+                                        <span class="text-slate-600 font-semibold"><span class="text-slate-900 font-extrabold">$${formatCurrency(cat.spent)}</span> posted + <span class="text-slate-900 font-bold">$${formatCurrency(pendAmt)}</span> pending</span>
+                                        <span class="font-extrabold text-amber-800 shrink-0">= $${formatCurrency(cat.projectedSpent)}</span>
                                     </div>
                                     ${warningBadgeHtml}
                                 </div>
