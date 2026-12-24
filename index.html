@@ -9260,6 +9260,29 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 </div>`).join('') + '<p class="text-[10px] text-slate-400 text-center px-2">Each mile earned is valued at 3 cents.</p>';
         }
 
+        // the coloured pill behind the active top tab glides to the tapped one
+        function tabPillMove(tabName, bgCls) {
+            const grid = document.getElementById('mainTabGrid'); if (!grid) return;
+            const btn = grid.querySelector('.tab-nav-btn[data-tab="' + tabName + '"]'); if (!btn) return;
+            let pill = document.getElementById('tabPill');
+            if (!pill) {
+                grid.style.position = 'relative';
+                pill = document.createElement('div'); pill.id = 'tabPill'; pill.setAttribute('aria-hidden', 'true');
+                pill.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:12px;will-change:transform;transition:transform .42s cubic-bezier(.2,.8,.2,1),width .3s,height .3s,background-color .3s';
+                grid.insertBefore(pill, grid.firstChild);
+                if (window.ResizeObserver) new ResizeObserver(() => { const a = grid.querySelector('.tab-nav-btn[data-tab="' + activeMainTab + '"]'), q = document.getElementById('tabPill'); if (a && q && a.offsetWidth) { q.style.transition = 'none'; q.style.width = a.offsetWidth + 'px'; q.style.height = a.offsetHeight + 'px'; q.style.transform = 'translate3d(' + a.offsetLeft + 'px,' + a.offsetTop + 'px,0)'; void q.offsetWidth; q.style.transition = ''; } }).observe(grid);
+                pill._fresh = true;
+            }
+            pill.className = 'shadow-xs ' + bgCls;
+            const go = () => {
+                if (!btn.offsetWidth) return;
+                if (pill._fresh) { pill.style.transition = 'none'; }
+                pill.style.width = btn.offsetWidth + 'px'; pill.style.height = btn.offsetHeight + 'px';
+                pill.style.transform = 'translate3d(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px,0)';
+                if (pill._fresh) { void pill.offsetWidth; pill.style.transition = ''; pill._fresh = false; }
+            };
+            go();
+        }
         function switchMainTab(tabName) {
             var prevTab = activeMainTab;
             activeMainTab = tabName;
@@ -9337,12 +9360,14 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
             document.querySelectorAll('.tab-nav-btn').forEach(btn => {
                 const isActive = btn.dataset.tab === tabName;
+                btn.style.position = 'relative'; btn.style.zIndex = '1';
                 if (isActive) {
-                    btn.className = 'tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 ' + theme.tab + ' shadow-xs';
+                    btn.className = 'tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 ' + theme.tab.split(' ').filter(c => c.indexOf('text-') === 0).join(' ');
                 } else {
                     btn.className = 'tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-700/70';
                 }
             });
+            try { tabPillMove(tabName, theme.tab.split(' ').filter(c => c.indexOf('bg-') === 0).join(' ')); } catch (e) { }
 
             document.getElementById('overviewHeaderContent').classList.toggle('hidden', tabName !== 'overview');
             document.getElementById('overviewMainContent').classList.toggle('hidden', tabName !== 'overview');
@@ -9376,7 +9401,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                         els.forEach(function (el, i) {
                             el.style.opacity = '';
                             el.style.willChange = 'transform, opacity';
-                            var an = el.animate(i === 0 ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translate3d(' + (dir * 56) + 'px,0,0)', opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+                            var an = el.animate(i === 0 ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translate3d(' + (dir * 22) + 'px,0,0)', opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
                             an.onfinish = an.oncancel = function () { el.style.willChange = ''; };
                         });
                         setTimeout(function () { bd.style.overflowX = ob; }, 420);
