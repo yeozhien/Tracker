@@ -14697,6 +14697,11 @@ var ANIM=[
     function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 
     // records one month's payment: a Transactions entry on the account, and an entry on the card tracker when it is one of the four tracked cards
+    // the same category animation as when the expense is logged by hand
+    function fxKind(c) {
+        c = String(c || '').replace(/[^\x20-\x7E\u203A]/g, '').replace(/\s+/g, ' ').trim();
+        return c === 'Bills & Subscriptions \u203A Phone' ? 'ph' : c === 'Bills & Subscriptions \u203A Insurance' ? 'ins' : c === 'Bills & Subscriptions \u203A Income Tax' ? 'tax' : c.indexOf('Bills & Subscriptions \u203A ') === 0 ? 'sub' : null;
+    }
     function pay(id, auto) {
         var L = load(), b = L.filter(function (x) { return x.id === id; })[0]; if (!b) return false;
         var td = getTodayStr(), ym = cyc(b, td);
@@ -14711,7 +14716,7 @@ var ANIM=[
         lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym), bauto: auto ? 1 : undefined, mIds: mIds || undefined });
         var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
         if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: (k === 'ff' && /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || ''))) ? 'commute' : TRK_CAT[k], note: '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
-        b.last = ym; save(L); if (auto) setTimeout(function () { try { notice(); } catch (e) { } }, 500);
+        b.last = ym; save(L); if (auto) setTimeout(function () { try { notice(); } catch (e) { } }, 500); else { try { var fk = fxKind(b.cat); if (fk && window.expenseFx) window.expenseFx(fk, amt); } catch (e) { } }
         try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : []).concat(mIds ? [['Miles', '+' + cm.toFixed(1) + ' Max Miles pending']] : [])); } catch (e) { }
         return true;
