@@ -911,13 +911,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </header>
 
         <!-- MAIN CONTENT VIEW 0: All Trackers Overview Tab -->
-        <main id="overviewMainContent" class="px-4 pt-5 pb-28 flex-1 space-y-4 bg-gradient-to-b from-slate-100 via-slate-100/90 to-slate-200/70">
-            <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 gap-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
-                <button type="button" id="ovSegAcc" onclick="setOverviewView('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
-                <button type="button" id="ovSegTx" onclick="setOverviewView('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
-                <button type="button" id="ovSegCards" onclick="setOverviewView('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
-                <button type="button" id="ovSegBills" onclick="setOverviewView('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
+        <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 gap-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
+                <button type="button" id="ovSegAcc" onclick="ovGo('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
+                <button type="button" id="ovSegTx" onclick="ovGo('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
+                <button type="button" id="ovSegCards" onclick="ovGo('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
+                <button type="button" id="ovSegBills" onclick="ovGo('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
             </div>
+        <main id="overviewMainContent" class="px-4 pt-5 pb-28 flex-1 space-y-4 bg-gradient-to-b from-slate-100 via-slate-100/90 to-slate-200/70">
+            
             <div id="billsView" class="hidden space-y-4">
                 <div class="flex items-center justify-between px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills Tracker</h2>
@@ -946,7 +947,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </main>
 
         <!-- MAIN CONTENT VIEW 1: Cashback Tab -->
-        <main id="cashbackMainContent" class="px-4 pt-5 flex-1 space-y-6">
+        <main id="cashbackMainContent" class="pb-28 px-4 pt-5 flex-1 space-y-6">
             <section>
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Category Breakdown</h2>
@@ -1005,7 +1006,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </main>
 
         <!-- MAIN CONTENT VIEW 2: Maybank XL Rewards Tab -->
-        <main id="xlMainContent" class="hidden px-4 pt-5 flex-1 space-y-6">
+        <main id="xlMainContent" class="pb-28 hidden px-4 pt-5 flex-1 space-y-6">
             <section>
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">TREATS Points Breakdown</h2>
@@ -1061,7 +1062,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </main>
 
         <!-- MAIN CONTENT VIEW 3: KrisFlyer UOB Credit Card Tab -->
-        <main id="kfUobMainContent" class="hidden px-4 pt-5 flex-1 space-y-6">
+        <main id="kfUobMainContent" class="pb-28 hidden px-4 pt-5 flex-1 space-y-6">
             <section>
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Monthly Miles Earned</h2>
@@ -1118,7 +1119,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </main>
 
         <!-- MAIN CONTENT VIEW 3B: HSBC Revolution Tab -->
-        <main id="hsbcMainContent" class="hidden px-4 pt-5 flex-1 space-y-6">
+        <main id="hsbcMainContent" class="pb-28 hidden px-4 pt-5 flex-1 space-y-6">
             <section>
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Reward Points Breakdown</h2>
@@ -1167,7 +1168,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </main>
 
         <!-- MAIN CONTENT VIEW 4: Airline Miles Tab -->
-        <main id="milesMainContent" class="hidden px-4 pt-5 flex-1 space-y-6">
+        <main id="milesMainContent" class="pb-28 hidden px-4 pt-5 flex-1 space-y-6">
             <section>
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Monthly Miles Earned</h2>
@@ -1338,7 +1339,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <h3 id="lgModalTitle" class="text-base font-extrabold">Log Transaction</h3>
                 <button type="button" onclick="closeMccModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-blue-700 hover:bg-blue-600 text-lg font-bold leading-none flex items-center justify-center">&times;</button>
             </div>
-            <main id="mccMainContent" class="px-4 pt-4 pb-8 space-y-4 overflow-y-auto flex-1">
+            <main id="mccMainContent" class="px-4 pt-4 pb-28 space-y-4 overflow-y-auto flex-1">
             <div id="lgTabs" class="flex bg-slate-200/80 rounded-2xl p-1 gap-1">
                 <button type="button" id="lgTabIncome" onclick="lgSetType('income')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Income</button>
                 <button type="button" id="lgTabExpense" onclick="lgSetType('expense')" class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">Expense</button>
@@ -3221,6 +3222,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accOpenFor(ids) { try { window._gOpen = window._gOpen || {}; const d = accLoad(); ids.forEach(id => { const a = d.accounts.find(x => x.id === id); if (a) window._gOpen[a.g] = true; }); } catch (e) { } }
         function accToggleGroup(id) { window._gOpen = window._gOpen || {}; window._gOpen[id] = !window._gOpen[id]; window._gAnim = window._gOpen[id] ? id : null; renderAccounts(); window._gAnim = null; }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
+        const OVC = { acc: ['bg-sky-100 text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100 text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100 text-violet-700', 'text-violet-500'], bills: ['bg-amber-100 text-amber-700', 'text-amber-600'] };
+        function ovSegPaint(v) {
+            const cur = (typeof activeMainTab !== 'undefined' && activeMainTab !== 'overview') ? null : v;
+            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][0] : OVC[p[1]][1]); });
+        }
+        function ovSegSync() { let v = window._ovV; if (!v) { try { v = localStorage.getItem('ov_view'); } catch (e) { } } ovSegPaint(v || 'acc'); }
+        function ovGo(v) { if (activeMainTab !== 'overview') switchMainTab('overview'); setOverviewView(v); }
         function setOverviewView(v) {
             try { localStorage.setItem('ov_view', v); } catch (e) { }
             const a = document.getElementById('accountsView'), c = document.getElementById('ovCards'), t = document.getElementById('txView');
@@ -3228,9 +3236,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (t) t.classList.toggle('hidden', v !== 'tx');
             if (c) c.classList.toggle('hidden', v !== 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
-            const on = 'bg-white text-slate-900 shadow-sm', off = 'text-slate-500';
-            const OVC = { acc: ['bg-sky-100 text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100 text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100 text-violet-700', 'text-violet-500'], bills: ['bg-amber-100 text-amber-700', 'text-amber-600'] };
-            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 ' + (v === p[1] ? OVC[p[1]][0] : OVC[p[1]][1]); });
+            window._ovV = v; ovSegPaint(v);
             if (v === 'acc') renderAccounts();
             if (v === 'bills') { try { renderBillsTab(); } catch (e) { console.error(e); } }
         }
@@ -9233,6 +9239,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
         function switchMainTab(tabName) {
             activeMainTab = tabName;
+            try { ovSegSync(); } catch (e) { }
 
             const tabMeta = {
                 overview: {
