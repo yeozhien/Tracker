@@ -14671,7 +14671,7 @@ var ANIM=[
 })();
 </script>
 <script>
-// Bills: monthly recurring bills. Each one is charged to its account at 12:00 PM (Singapore time) on its bill day, or paid by hand with the Pay button.
+// Bills: monthly recurring bills. Each one is charged to its account at 8:00 AM (Singapore time) on its bill day, or paid by hand with the Pay button.
 (function () {
     var KEY = 'bills_v1', MS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     var TRK_CAT = { ff: 'others', xl: 'base', hsbc: 'base', kf: 'others' };
@@ -14693,8 +14693,8 @@ var ANIM=[
         var td = getTodayStr(), ym = ymOf(td);
         if (paidEntry(b, ym) || b.pm === ym) { if (!auto) showToast('Already paid this month'); return false; }
         if (!b.acc || !(Number(b.amt) > 0)) { if (!auto) showToast('Add an amount and an account first'); return false; }
-        var date = auto ? dueOf(b, ym) : td, d = new Date(), tm = auto ? '12:00:00' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-        var eid = auto ? Date.parse(date + 'T12:00:00+08:00') + (Number(b.n) % 900) : Date.now();
+        var date = auto ? dueOf(b, ym) : td, d = new Date(), tm = auto ? '08:00:00' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        var eid = auto ? Date.parse(date + 'T08:00:00+08:00') + (Number(b.n) % 900) : Date.now();
         while (lgLoad().some(function (x) { return x.id === eid; })) eid++;
         var amt = Math.round(Number(b.amt) * 100) / 100;
         lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym) });
@@ -14705,11 +14705,11 @@ var ANIM=[
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : [])); } catch (e) { }
         return true;
     }
-    // at 12:00 PM on the bill day (or when the app is opened later that day), once per month
+    // at 8:00 AM on the bill day (or when the app is opened later that day), once per month
     function run() {
         try {
             if (window._sbc && !window._sbReady) return;
-            var td = getTodayStr(), ym = ymOf(td); if (nowMin() < 720) return;
+            var td = getTodayStr(), ym = ymOf(td); if (nowMin() < 480) return;
             load().forEach(function (b) {
                 if (b.on === false || b.last === ym || b.pm === ym || dueOf(b, ym) !== td) return;
                 if (paidEntry(b, ym)) { var L = load(), x = L.filter(function (q) { return q.id === b.id; })[0]; if (x) { x.last = ym; save(L); } return; }
@@ -14731,7 +14731,7 @@ var ANIM=[
             if (!on) { st = 'Paused'; cls = 'bg-slate-100 text-slate-500'; }
             else if (pe) { st = 'Paid ' + pe.date.slice(8) + ' ' + MS[+pe.date.slice(5, 7) - 1].slice(0, 3); cls = 'bg-emerald-100 text-emerald-700'; }
             else if (b.pm === ym) { st = 'Paid'; cls = 'bg-emerald-100 text-emerald-700'; if (on) paid += amt; pe = true; }
-            else if (due === td) { st = nowMin() < 720 ? 'Due today, auto 12:00 PM' : 'Due today'; cls = 'bg-amber-100 text-amber-800'; }
+            else if (due === td) { st = nowMin() < 480 ? 'Due today, auto 8:00 AM' : 'Due today'; cls = 'bg-amber-100 text-amber-800'; }
             else if (due < td) { st = 'Not paid'; cls = 'bg-rose-100 text-rose-700'; }
             else { st = 'Due ' + (+due.slice(8)) + ' ' + MS[+due.slice(5, 7) - 1].slice(0, 3); cls = 'bg-slate-100 text-slate-600'; }
             var sub = [lgAccName(b.acc) || 'No account', b.cat ? String(b.cat).replace(' \u203A ', ' \u00b7 ') : ''].filter(Boolean).join(' \u00b7 ');
