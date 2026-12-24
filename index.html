@@ -581,7 +581,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                             Base Tier (0.22%)
                         </span>
                         <span id="tierNextHint" class="text-[11px] font-medium text-slate-300">
-                            $800.00 to unlock 6%
                         </span>
                     </div>
 
@@ -6171,14 +6170,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const rem = formatCurrency(1600 - stats.totalSpend);
                 tierBadge.textContent = '6% Tier Unlocked';
                 tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                tierNextHint.textContent = `$${rem} more for 8%`;
+                tierNextHint.textContent = '';
                 tierBar.className = 'progress-fill relative h-full bg-amber-400 rounded-full';
                 if (tierZeroLabel) tierZeroLabel.className = 'text-amber-500 font-bold';
             } else {
                 const rem = formatCurrency(800 - stats.totalSpend);
                 tierBadge.textContent = 'Base Tier (0.22%)';
                 tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200';
-                tierNextHint.textContent = `$${rem} to unlock 6%`;
+                tierNextHint.textContent = '';
                 tierBar.className = 'progress-fill relative h-full bg-amber-700 rounded-full';
                 if (tierZeroLabel) tierZeroLabel.className = 'text-amber-500 font-bold';
             }
