@@ -911,7 +911,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         </header>
 
         <!-- MAIN CONTENT VIEW 0: All Trackers Overview Tab -->
-        <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 gap-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
+        <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
+                <div id="ovInd" class="absolute top-1.5 bottom-1.5 rounded-xl bg-sky-100" style="left:6px;width:calc((100% - 12px)/4);transition:transform .38s cubic-bezier(.3,1.35,.5,1),opacity .2s,background-color .3s;pointer-events:none"></div>
                 <button type="button" id="ovSegAcc" onclick="ovGo('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
                 <button type="button" id="ovSegTx" onclick="ovGo('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
                 <button type="button" id="ovSegCards" onclick="ovGo('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
@@ -3222,14 +3223,18 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function accOpenFor(ids) { try { window._gOpen = window._gOpen || {}; const d = accLoad(); ids.forEach(id => { const a = d.accounts.find(x => x.id === id); if (a) window._gOpen[a.g] = true; }); } catch (e) { } }
         function accToggleGroup(id) { window._gOpen = window._gOpen || {}; window._gOpen[id] = !window._gOpen[id]; window._gAnim = window._gOpen[id] ? id : null; renderAccounts(); window._gAnim = null; }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
-        const OVC = { acc: ['bg-sky-100 text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100 text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100 text-violet-700', 'text-violet-500'], bills: ['bg-amber-100 text-amber-700', 'text-amber-600'] };
+        const OVC = { acc: ['bg-sky-100', 'text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100', 'text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100', 'text-violet-700', 'text-violet-500'], bills: ['bg-amber-100', 'text-amber-700', 'text-amber-600'] };
+        const OVI = { acc: 0, tx: 1, cards: 2, bills: 3 };
         function ovSegPaint(v) {
             const cur = (typeof activeMainTab !== 'undefined' && activeMainTab !== 'overview') ? null : v;
-            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][0] : OVC[p[1]][1]); });
+            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'relative z-10 flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][1] : OVC[p[1]][2]); });
+            const ind = document.getElementById('ovInd');
+            if (ind) { if (cur) { ind.className = 'absolute top-1.5 bottom-1.5 rounded-xl ' + OVC[cur][0]; ind.style.transform = 'translateX(' + (OVI[cur] * 100) + '%)'; ind.style.opacity = '1'; } else { ind.style.opacity = '0'; } }
         }
         function ovSegSync() { let v = window._ovV; if (!v) { try { v = localStorage.getItem('ov_view'); } catch (e) { } } ovSegPaint(v || 'acc'); }
         function ovGo(v) { if (activeMainTab !== 'overview') switchMainTab('overview'); setOverviewView(v); }
         function setOverviewView(v) {
+            const prevV = window._ovV;
             try { localStorage.setItem('ov_view', v); } catch (e) { }
             const a = document.getElementById('accountsView'), c = document.getElementById('ovCards'), t = document.getElementById('txView');
             if (a) a.classList.toggle('hidden', v !== 'acc');
@@ -3237,6 +3242,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (c) c.classList.toggle('hidden', v !== 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
             window._ovV = v; ovSegPaint(v);
+            // the page slides the same way the pill does: from the right when going to a later tab, from the left when going back
+            try {
+                if (prevV && prevV !== v && activeMainTab === 'overview' && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    const el = { acc: a, tx: t, cards: c, bills: bv }[v], host = document.getElementById('overviewMainContent');
+                    if (el && el.animate) { const dir = OVI[v] > OVI[prevV] ? 1 : -1; if (host) host.style.overflowX = 'hidden'; el.animate([{ transform: 'translateX(' + (dir * 70) + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { if (host) host.style.overflowX = ''; }; }
+                }
+            } catch (e) { }
             if (v === 'acc') renderAccounts();
             if (v === 'bills') { try { renderBillsTab(); } catch (e) { console.error(e); } }
         }
