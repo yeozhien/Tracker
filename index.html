@@ -4919,6 +4919,26 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }));
             if (ch) { lgSave(); try { renderAccounts(); } catch (x) { } try { renderLedger(); } catch (x) { } }
         }
+        // Maybank F&F tracker category that goes with a Transactions category (null when there is no clear match, so the tracker keeps its own)
+        function xlnkFfCat(cat) {
+            const c = String(cat || '').toLowerCase();
+            if (!c || /home cook/.test(c)) return null;
+            if (/shopeevip/.test(c)) return 'online';
+            if (/groceries/.test(c)) return 'groceries';
+            if (/dine out|takeaway|meals|snacks/.test(c)) return 'dining';
+            if (/transport|grabunlimited|taxi|public transport/.test(c)) return 'commute';
+            if (/phone|telco|starhub|singtel|simba/.test(c)) return 'telco';
+            if (/health supplements|pharmacy/.test(c)) return 'pharmacy';
+            if (/^[^\u203A]*others|haircut|gaming/.test(c)) return 'others';
+            return null;
+        }
+        // a changed Transactions category carries over to the card tracker entry (Maybank F&F has categories)
+        function xlnkCatSync(c, oldCat, newCat) {
+            if (!c || c.k !== 'ff' || String(oldCat || '') === String(newCat || '')) return;
+            const m = xlnkFfCat(newCat); if (!m) return;
+            const arr = xlnkArr('ff'), t = arr.find(x => x.id === c.id); if (!t || t.category === m) return;
+            t.category = m; xlnkPut('ff', arr);
+        }
         function xlnkEditLedger(e) {
             const c = e && e.cardTx; if (!c) return;
             if (e.t) e.date = String(e.t).slice(0, 10);
@@ -5538,6 +5558,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function lgEdApply(ed, built, date, t) {
             const L = lgLoad(), old = ed.ids.map(id => L.find(x => x.id === id)).filter(Boolean).sort((a, b) => a.id - b.id);
+            const oldCat = (old.find(x => x.type === 'expense') || {}).cat || '';
             const ck = (old.find(x => x.cardTx) || {}).cardTx || null, grp = (old[0] && old[0].grp != null) ? old[0].grp : (old[0] ? old[0].id : Date.now());
             let nid = old.reduce((m, x) => Math.max(m, x.id), 0) + 1; const out = [];
             built.forEach((b, i) => {
@@ -5555,6 +5576,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const tot = lgR2(out.reduce((s, x) => s + x.amt, 0));
                     tr.lg = out.map(x => x.id); tr.amount = tot; tr.note = out[0].type === 'expense' ? out[0].note : (tr.note || ''); tr.date = date;
                     out[0].cardTx = { k: ck.k, id: ck.id }; lgSave(); xlnkPut(ck.k, arr);
+                    try { xlnkCatSync(ck, oldCat, out[0].type === 'expense' ? out[0].cat : ''); } catch (x) { console.error(x); }
                 } else if (tr) { xlnkPut(ck.k, arr.filter(x => x.id !== ck.id)); }
             }
             lgSave(); try { renderApp(); } catch (x) { }
@@ -5640,7 +5662,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const e = lgLoad().find(x => x.id === it.lid); if (!e) { close(); return; }
                     e.t = t; e.amt = Math.round(amt * 100) / 100; e.acc = accSel.value;
                     if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } e.note = g('txeNote').trim(); try { xlnkEditLedger(e); } catch (x) { console.error(x); }
+                    const oldCat0 = e.cat;
                     if (it.ty === 'i') e.src = cat; else if (it.ty === 'e') e.cat = cat; else e.to = toSel.value;
+                    if (it.ty === 'e') { try { xlnkCatSync(e.cardTx, oldCat0, e.cat); } catch (x) { console.error(x); } }
                     lgSave(); try { renderAccounts(); } catch (x) { } renderLedger();
                 }
                 close(); showToast('Transaction updated');
