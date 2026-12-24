@@ -6276,7 +6276,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const confirmedCardCls = confirmedCatCardMap[cat.color] || confirmedCatCardMap.slate;
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmCashbackTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmCashbackTransaction(${tx.id})` : `deleteTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmCashbackTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmCashbackTransaction(${tx.id})` : `deleteTransaction(${tx.id})`}" data-edit-fn="${isConfirmed ? `openPostedDate('ff',${tx.id})` : ''}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -6602,7 +6602,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     }
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmXlTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmXlTransaction(${tx.id})` : `deleteXlTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmXlTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmXlTransaction(${tx.id})` : `deleteXlTransaction(${tx.id})`}" data-edit-fn="${isConfirmed ? `openPostedDate('xl',${tx.id})` : ''}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -6886,7 +6886,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     const kfMilesColor = !isConfirmed ? 'text-amber-600' : (isSpecialCat ? 'text-cyan-700' : 'text-slate-500');
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmKfUobTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmKfUobTransaction(${tx.id})` : `deleteKfUobTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmKfUobTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmKfUobTransaction(${tx.id})` : `deleteKfUobTransaction(${tx.id})`}" data-edit-fn="${isConfirmed ? `openPostedDate('kf',${tx.id})` : ''}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -7181,7 +7181,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     }
 
                     return `
-                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmHsbcTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmHsbcTransaction(${tx.id})` : `deleteHsbcTransaction(${tx.id})`}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
+                        <div class="swipe-log-wrapper shadow-2xs" data-swipe-log data-confirm-fn="confirmHsbcTransaction(${tx.id})" data-left-fn="${isConfirmed ? `unconfirmHsbcTransaction(${tx.id})` : `deleteHsbcTransaction(${tx.id})`}" data-edit-fn="${isConfirmed ? `openPostedDate('hsbc',${tx.id})` : ''}" data-can-confirm="${!isConfirmed}" data-left-is-unconfirm="${isConfirmed}">
                             <div class="swipe-action-backdrop ${!isConfirmed ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}">
                                 ${!isConfirmed ? `
                                     <span class="swipe-action-label bg-emerald-600 text-white" data-swipe-confirm-pill>
@@ -11493,7 +11493,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     // pop-ups the app builds on the fly: open while the element exists
     var DYNAMIC = {
         accModal: 'closeAccModal', tripView: 'closeTripView', mgModal: 'mgClose', remModal: 'remClose', lgHeyAsk: 'lgHeyAskClose', krisEditOverlay: 'closeKrisEditor',
-        recapHost: 'recapClose', billEdit: 'billClose', billNotice: 'billNoticeClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
+        recapHost: 'recapClose', billEdit: 'billClose', postDateEdit: 'postDateClose', billNotice: 'billNoticeClose', sfView: 'sfClose', ytdView: 'ytdClose', alertView: 'alertClose', vchView: 'vchClose', chocoView: 'chocoClose', chocoEdit: 'chocoEditClose', qxPop: 'qxClose', accTx: 'navClose_accTx', txBrk: 'navClose_txBrk', txBrkList: 'txbListClose', txEdit: 'navClose_txEdit', bkWrap: 'navClose_bkWrap', setMenu: 'setClose', ifaceView: 'ifaceClose', ciView: 'ciClose', ciCard: 'ciCardClose', rbView: 'rbClose', sgBill: 'sgBillClose'
     };
     ['accTx', 'txBrk', 'txEdit', 'bkWrap'].forEach(function (id) { window['navClose_' + id] = function () { var e = document.getElementById(id); if (e) e.remove(); }; });
     Object.keys(DYNAMIC).forEach(function (id) { DIALOGS[id] = DYNAMIC[id]; });
@@ -14891,6 +14891,29 @@ var ANIM=[
         try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch (e) { }
     };
 
+    window.postDateClose = function () { var w = document.getElementById('postDateEdit'); if (w) w.remove(); };
+    window.openPostedDate = function (k, id) {
+        postDateClose();
+        var arr = xlnkArr(k), t = arr.find(function (x) { return x.id === id; }); if (!t) return;
+        var w = document.createElement('div'); w.id = 'postDateEdit';
+        w.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+        w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px 22px">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px;color:#0f172a">Posting date</b><button type="button" id="pdX" style="border:0;background:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;color:#475569">\u00d7</button></div>'
+            + '<label for="pdDate" style="display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:14px 4px 4px">Posted on</label>'
+            + '<input id="pdDate" type="date" min="' + esc(t.date || '') + '" value="' + esc(t.postedDate || t.date || '') + '" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-weight:600;background:#fff;color:#0f172a">'
+            + '<button type="button" id="pdSave" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:16px;background:#0f172a;color:#fff;font-weight:800;font-size:14px">Save</button></div>';
+        document.body.appendChild(w);
+        w.querySelector('#pdX').onclick = postDateClose;
+        w.addEventListener('click', function (e) { if (e.target === w) postDateClose(); });
+        w.querySelector('#pdSave').onclick = function () {
+            var v = w.querySelector('#pdDate').value;
+            if (!v) { showToast('Pick a posting date'); return; }
+            if (t.date && v < t.date) { showToast('Posting date cannot be before the transaction date'); return; }
+            var A = xlnkArr(k), x = A.find(function (q) { return q.id === id; }); if (!x) { postDateClose(); return; }
+            x.postedDate = v; xlnkPut(k, A); postDateClose();
+            try { renderApp(); } catch (e) { } showToast('Posting date updated');
+        };
+    };
     window.billClose = function () { var w = document.getElementById('billEdit'); if (w) w.remove(); };
     window.billOpen = function (id) {
         billClose();
