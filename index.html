@@ -4264,7 +4264,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const a0 = d.accounts.find(x => x.id === cur), g0 = a0 && d.groups.find(x => x.id === a0.g);
             const pendG = sel._pend && (!g0 || g0.id !== sel._pend) ? d.groups.find(x => x.id === sel._pend) : null, showG = pendG || g0;
             let face = sel._orig && sel.value === '~' ? '<span style="color:#64748b">' + accEsc(sel._orig) + '</span>' : '<span class="ph">Select account</span>';
-            if (pendG) face = '<span style="font-size:17px;width:22px;text-align:center">' + pendG.ico + '</span><span>' + accEsc(pendG.name) + ' \u203A</span>';
+            if (pendG) face = '<span style="font-size:17px;width:22px;text-align:center">' + pendG.ico + '</span><span>' + accEsc(sel._cv ? 'Cash Vouchers' : pendG.name) + ' \u203A</span>';
             else if (a0 && g0) { const f = lgPickFace(a0, g0); face = f.html; }
             const open = w._open;
             let h = '<button type="button" class="lgp-btn"' + (!pendG && a0 && g0 && g0.kind === 'debt' ? ' style="border-left:5px solid ' + (a0.color || '#64748b') + '"' : '') + '>' + face + '<span class="car">' + (open ? '\u25B2' : '\u25BC') + '</span></button>';
@@ -4276,19 +4276,24 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 });
                 h += '</div>';
             } else if (showG) {
-                const rows = d.accounts.filter(a => a.g === showG.id && !a.pts);
-                if (rows.length > 1 || pendG) h += '<div class="lgp-pills acc" style="background:none;border:0;padding:10px 2px 2px">' + rows.map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>').join('') + '</div>';
+                const all = d.accounts.filter(a => a.g === showG.id && !a.pts), cvSubs = all.filter(a => a.p === 'a2'), rows = all.filter(a => a.p !== 'a2');
+                const isCv = cvSubs.length > 0 && !!(sel._cv || cur === 'a2' || cvSubs.some(a => a.id === cur));
+                if (rows.length > 1 || pendG) h += '<div class="lgp-pills acc" style="background:none;border:0;padding:10px 2px 2px">' + rows.map(a => { const cv = a.id === 'a2' && cvSubs.length > 0; return '<button type="button" class="lgp-pill' + ((cv ? isCv : a.id === cur) ? ' sel' : '') + '" data-id="' + a.id + '"' + (cv ? ' data-cv="1"' : '') + '>' + accEsc(a.name + (a.last ? ' [' + a.last + ']' : '')) + '</button>'; }).join('') + '</div>';
+                if (isCv) { const a2 = all.find(a => a.id === 'a2'); h += '<div class="lgp-pills acc" style="background:none;border:0;padding:6px 2px 2px">' + (a2 ? [a2] : []).concat(cvSubs).map(a => '<button type="button" class="lgp-pill' + (a.id === cur ? ' sel' : '') + '" data-id="' + a.id + '">' + accEsc(a.id === 'a2' ? 'General' : a.name) + '</button>').join('') + '</div>'; }
             }
             w.innerHTML = h;
-            const post = () => { sel._pend = null; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); if (sel._onpick) sel._onpick(); };
+            const post = () => { sel._pend = null; sel._cv = false; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrAuto(); if (sel._onpick) sel._onpick(); };
             w.querySelector('.lgp-btn').onclick = () => { w._open = !w._open; lgPicker(sel); };
             w.querySelectorAll('.lgp-row').forEach(b => { b.onclick = () => {
-                const gid = b.getAttribute('data-g'), rows = d.accounts.filter(a => a.g === gid && !a.pts);
-                if (rows.length === 1) { sel.value = rows[0].id; post(); return; }
+                const gid = b.getAttribute('data-g'), rows = d.accounts.filter(a => a.g === gid && !a.pts && a.p !== 'a2');
+                sel._cv = false;
+                if (rows.length === 1 && !(rows[0].id === 'a2' && d.accounts.some(a => a.p === 'a2'))) { sel.value = rows[0].id; post(); return; }
                 sel._pend = gid; w._open = false;
                 if (g0 && g0.id !== gid) { sel.value = ''; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); } else { if (g0 && g0.id === gid) sel._pend = null; lgPicker(sel); }
             }; });
-            w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { sel.value = b.getAttribute('data-id'); post(); }; });
+            w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => {
+                if (b.getAttribute('data-cv')) { sel._cv = true; sel._pend = 'cash'; sel.value = ''; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); return; }
+                sel.value = b.getAttribute('data-id'); post(); }; });
         }
         function lgRefreshPickers() { lgIncAccRender(); ['lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); if (e) { if (e._pk) e._pk._open = false; lgPicker(e); } }); }
 
