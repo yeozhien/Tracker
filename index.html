@@ -906,7 +906,14 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 <div id="ledgerList"></div>
             </div>
             <div id="ovCards" class="space-y-4 hidden">
-            <div id="mainTabGrid" class="grid grid-cols-3 gap-1.5 mb-1 bg-slate-800/70 border border-slate-700/60 p-1.5 rounded-2xl">
+            <div id="mainTabGrid" class="grid grid-cols-3 gap-1.5 bg-slate-800/70 border border-slate-700/60 p-1.5 rounded-2xl">
+                    <button type="button" data-tab="overview" onclick="switchMainTab('overview')"
+                        class="tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 bg-[#008542] text-white shadow-xs">
+                        <span class="w-4 h-4 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+                            <i data-lucide="layout-grid" class="w-3 h-3"></i>
+                        </span>
+                        <span class="truncate">Overview</span>
+                    </button>
                     <button type="button" data-tab="cashback" onclick="switchMainTab('cashback')"
                         class="tab-nav-btn min-h-[42px] px-2 py-2 rounded-xl text-[11px] font-bold leading-tight text-center transition active:scale-95 flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-700/70">
                         <span class="w-4 h-4 rounded-md bg-amber-400 flex items-center justify-center shrink-0 overflow-hidden" data-tab-logo="maybank"></span>
@@ -3326,6 +3333,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (a) a.classList.toggle('hidden', v !== 'acc');
             if (t) t.classList.toggle('hidden', v !== 'tx');
             if (c) c.classList.toggle('hidden', v !== 'cards');
+            const msm = document.getElementById('monthSummary'); if (msm) msm.classList.toggle('hidden', v === 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
             window._ovV = v; ovSegPaint(v);
             // the page slides the same way the pill does: from the right when going to a later tab, from the left when going back
