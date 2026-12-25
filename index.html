@@ -15156,6 +15156,7 @@ var ANIM=[
                 + '<div class="text-right shrink-0"><p class="text-sm font-extrabold text-slate-900 tabular-nums">' + fm(amt) + '</p>'
                 + (on && !pe ? '<button type="button" data-pay="' + esc(b.id) + '" class="mt-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-extrabold active:scale-95">Pay</button>' : '') + '</div></div>';
         });
+        var gt = {}; L.forEach(function (b) { var g = grp(b); gt[g] = (gt[g] || 0) + (Number(b.amt) || 0); });
         var out = '', cur = '';
         var boxOf = function (g) { return g <= 2 ? 'u' : g === 3 ? 'p' : ''; };
         rowsH.forEach(function (h, i) {
@@ -15166,7 +15167,7 @@ var ANIM=[
                     if (bx) out += '<div class="rounded-2xl border p-3 space-y-2 ' + (bx === 'p' ? 'border-emerald-200 bg-emerald-50/70' : 'border-rose-200 bg-rose-50/70') + (i === 0 ? '' : ' mt-3') + '">';
                     cur = bx;
                 }
-                out += '<p class="text-[11px] font-extrabold uppercase tracking-wider ' + (bx === 'p' ? 'text-emerald-700' : bx === 'u' ? 'text-rose-700' : 'text-slate-500') + ' px-1 ' + (i === 0 || (bx && bx !== boxOf(grp(L[i - 1]))) ? '' : 'pt-3') + '">' + SEC[g] + '</p>';
+                out += '<p class="text-[11px] font-extrabold uppercase tracking-wider ' + (bx === 'p' ? 'text-emerald-700' : bx === 'u' ? 'text-rose-700' : 'text-slate-500') + ' px-1 flex items-center justify-between ' + (i === 0 || (bx && bx !== boxOf(grp(L[i - 1]))) ? '' : 'pt-3') + '"><span>' + SEC[g] + '</span>' + (g <= 2 ? '<span class="tabular-nums">' + fm(Math.round(gt[g] * 100) / 100) + '</span>' : '') + '</p>';
             }
             out += h;
         });
