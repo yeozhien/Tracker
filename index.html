@@ -11215,6 +11215,26 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             try { renderAccounts(); } catch (e) { } try { renderBillsTab(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
             return n;
         }
+        // renames an expense category (sub-categories come along) in the category list, the transaction log, imported history and bills
+        function renamePayload(o) {
+            const SEP = ' \u203A ', pairs = ((o.rename || {}).exp || []).filter(x => Array.isArray(x) && x[0] && x[1] && x[0] !== x[1]); let n = 0;
+            if (!pairs.length) return 0;
+            const fix = c => { if (typeof c !== 'string') return c; for (const [f, t] of pairs) { if (c === f) return t; if (c.indexOf(f + SEP) === 0) return t + c.slice(f.length); } return c; };
+            const fixH = c => { if (typeof c !== 'string') return c; const p = c.split(SEP); const m = p[0].match(/^([^\p{L}\p{N}]*)(.*)$/u); for (const [f, t] of pairs) { if (m && m[2].trim() === f) { p[0] = m[1] + t; return p.join(SEP); } } return c; };
+            const keys = [];
+            const led = lgLoad(); let ch = false;
+            led.forEach(e => { if (e.type === 'expense') { const v = fix(e.cat); if (v !== e.cat) { e.cat = v; ch = true; n++; } } });
+            if (ch) { lgSave(); keys.push(LEDGER_KEY); }
+            const hist = txHistory(); let hc = false;
+            hist.forEach(r => { if (r && r[1] === 'e' && r[2]) { const v = fixH(r[2]); if (v !== r[2]) { r[2] = v; hc = true; n++; } } });
+            if (hc) { localStorage.setItem('tx_history_v1', JSON.stringify(hist)); keys.push('tx_history_v1'); }
+            try { const BL = JSON.parse(localStorage.getItem('bills_v1') || '[]'); let bc = false; BL.forEach(b => { const v = fix(b.cat); if (v !== b.cat) { b.cat = v; bc = true; n++; } }); if (bc) { localStorage.setItem('bills_v1', JSON.stringify(BL)); keys.push('bills_v1'); } } catch (e) { }
+            // the category list itself (written out in full so the new name stays with this account)
+            try { catLoad(); let lc = false; EXPENSE_CATS.forEach(c => { pairs.forEach(([f, t]) => { if (c.n === f) { c.n = t; lc = true; n++; } }); }); if (lc) { localStorage.setItem('cat_exp_v1', JSON.stringify(EXPENSE_CATS)); keys.push('cat_exp_v1'); } } catch (e) { }
+            if (keys.length) { try { window.__syncForce(keys); } catch (e) { } }
+            try { catLoad(); ledgerMap = null; renderLedger(); renderBillsTab(); lgCatPicker(); lgRefreshPickers(); renderApp(); } catch (e) { }
+            return n;
+        }
         function restoreBackupData() {
             const raw = document.getElementById('restoreInput').value.trim();
             const msg = document.getElementById('restoreMsg');
@@ -11225,6 +11245,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             }
             try {
                 const full = JSON.parse(raw);
+                if (full && full.rename) { const n = renamePayload(full); say(n ? 'Renamed ' + n + ' item' + (n > 1 ? 's' : '') + '.' : 'Nothing to rename.', true); document.getElementById('restoreInput').value = ''; return; }
                 if (full && full.append) { const n = appendPayload(full); say(n ? 'Added ' + n + ' item' + (n > 1 ? 's' : '') + '.' : 'Already added.', true); document.getElementById('restoreInput').value = ''; return; }
                 if (full && full.keys && window.trRestore) { const n = window.trRestore(raw); say('Restored ' + n + ' items. Reloading\u2026', true); return; }
             } catch (e) { }
