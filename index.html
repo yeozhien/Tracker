@@ -941,14 +941,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 
         <!-- MAIN CONTENT VIEW 0: All Trackers Overview Tab -->
         <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
-                <div id="ovInd" class="absolute top-1.5 bottom-1.5 rounded-xl bg-sky-100" style="left:6px;width:calc((100% - 12px)/4);transition:transform .38s cubic-bezier(.3,1.35,.5,1),opacity .2s,background-color .3s;pointer-events:none"></div>
+                <div id="ovInd" class="absolute top-1.5 bottom-1.5 rounded-xl bg-sky-100" style="left:6px;width:calc((100% - 12px)/5);transition:transform .38s cubic-bezier(.3,1.35,.5,1),opacity .2s,background-color .3s;pointer-events:none"></div>
                 <button type="button" id="ovSegAcc" onclick="ovGo('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
                 <button type="button" id="ovSegTx" onclick="ovGo('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
                 <button type="button" id="ovSegCards" onclick="ovGo('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
                 <button type="button" id="ovSegBills" onclick="ovGo('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
+                <button type="button" id="ovSegBudget" onclick="ovGo('budget')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-rose-500"><i data-lucide="piggy-bank" class="w-5 h-5"></i><span>Budget</span></button>
             </div>
         <main id="overviewMainContent" class="px-4 pt-5 pb-28 flex-1 space-y-4 bg-gradient-to-b from-slate-100 via-slate-100/90 to-slate-200/70">
             
+            <div id="budgetView" class="hidden space-y-3"></div>
+
             <div id="billsView" class="hidden space-y-4">
                 <div class="flex items-center justify-between px-1">
                     <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills &amp; Donations Tracker</h2>
@@ -3344,11 +3347,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             accData = null; cvApply(false); showToast('Removed');
         }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
-        const OVC = { acc: ['bg-sky-100', 'text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100', 'text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100', 'text-violet-700', 'text-violet-500'], bills: ['bg-amber-100', 'text-amber-700', 'text-amber-600'] };
-        const OVI = { acc: 0, tx: 1, cards: 2, bills: 3 };
+        const OVC = { acc: ['bg-sky-100', 'text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100', 'text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100', 'text-violet-700', 'text-violet-500'], bills: ['bg-amber-100', 'text-amber-700', 'text-amber-600'], budget: ['bg-rose-100', 'text-rose-700', 'text-rose-500'] };
+        const OVI = { acc: 0, tx: 1, cards: 2, bills: 3, budget: 4 };
         function ovSegPaint(v) {
             const cur = (typeof activeMainTab !== 'undefined' && activeMainTab !== 'overview') ? null : v;
-            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'relative z-10 flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][1] : OVC[p[1]][2]); });
+            [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills'], ['ovSegBudget', 'budget']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'relative z-10 flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][1] : OVC[p[1]][2]); });
             const ind = document.getElementById('ovInd');
             if (ind) { if (cur) { ind.className = 'absolute top-1.5 bottom-1.5 rounded-xl ' + OVC[cur][0]; ind.style.transform = 'translateX(' + (OVI[cur] * 100) + '%)'; ind.style.opacity = '1'; } else { ind.style.opacity = '0'; } }
         }
@@ -3361,20 +3364,83 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (a) a.classList.toggle('hidden', v !== 'acc');
             if (t) t.classList.toggle('hidden', v !== 'tx');
             if (c) c.classList.toggle('hidden', v !== 'cards');
-            const msm = document.getElementById('monthSummary'); if (msm) msm.classList.toggle('hidden', v === 'cards');
+            const msm = document.getElementById('monthSummary'); if (msm) msm.classList.toggle('hidden', v === 'cards' || v === 'budget');
             const tgw = document.getElementById('tabGridWrap'); if (tgw) tgw.classList.toggle('hidden', activeMainTab === 'overview' && v !== 'cards');
             const bv = document.getElementById('billsView'); if (bv) bv.classList.toggle('hidden', v !== 'bills');
+            const bgv = document.getElementById('budgetView'); if (bgv) bgv.classList.toggle('hidden', v !== 'budget');
             window._ovV = v; ovSegPaint(v);
             // the page slides the same way the pill does: from the right when going to a later tab, from the left when going back
             try {
                 if (prevV && prevV !== v && activeMainTab === 'overview' && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-                    const el = { acc: a, tx: t, cards: c, bills: bv }[v], host = document.getElementById('overviewMainContent');
+                    const el = { acc: a, tx: t, cards: c, bills: bv, budget: bgv }[v], host = document.getElementById('overviewMainContent');
                     if (el && el.animate) { const dir = OVI[v] > OVI[prevV] ? 1 : -1; if (host) host.style.overflowX = 'hidden'; el.animate([{ transform: 'translateX(' + (dir * 70) + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { if (host) host.style.overflowX = ''; }; }
                 }
             } catch (e) { }
             if (v === 'acc') renderAccounts();
             if (v === 'bills') { try { renderBillsTab(); } catch (e) { console.error(e); } }
+            if (v === 'budget') { try { renderBudget(); } catch (e) { console.error(e); } }
         }
+
+
+        // ===== Budget: fixed and variable expenses, each with a progress bar. Settings live in the synced key 'budget_v1'; spending comes from the master log =====
+        function budgetCfg() { try { const o = JSON.parse(localStorage.getItem('budget_v1') || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+        // sorts one logged expense into a budget line; anything that is not one of the main lines goes to Others
+        function budgetLine(cat) {
+            const p = String(cat || '').split(' \u203A '), c = p[0].toLowerCase().trim(), sb = (p[1] || '').toLowerCase().trim();
+            if (/allowance for parents/.test(c)) return 'parents';
+            if (/medical/.test(c)) return 'medical';
+            if (/^bills/.test(c)) return 'bills';
+            if (/^transport/.test(c)) return 'transport';
+            if (/donation/.test(c)) return /donation/.test(sb) ? 'donations' : 'others';
+            if (/^(food|meals)/.test(c)) return 'food';
+            if (/groceries|snacks/.test(c)) return 'groceries';
+            if (/lottery/.test(c)) return /mahjong/.test(sb) ? 'others' : 'lottery';
+            return 'others';
+        }
+        function renderBudget() {
+            const host = document.getElementById('budgetView'); if (!host) return;
+            const cfg = budgetCfg(), mk = getMonthKey(currentDate), Y = +mk.slice(0, 4), M = +mk.slice(5, 7), dim = new Date(Y, M, 0).getDate();
+            const fm = n => { n = Math.round(n * 100) / 100; return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: Math.abs(n % 1) < 0.005 ? 0 : 2, maximumFractionDigits: 2 }); };
+            const monthName = new Date(Y, M - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const note = t => '<div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm font-semibold text-slate-600 text-center">' + t + '</div>';
+            if (!cfg) { host.innerHTML = note('No budget has been set up yet.'); return; }
+            if (cfg.start && mk < cfg.start) { host.innerHTML = note('The budget starts ' + new Date(+cfg.start.slice(0, 4), +cfg.start.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '.'); return; }
+            const days = (cfg.lottery && cfg.lottery.days) || [], draws = (() => { let n = 0; for (let d = 1; d <= dim; d++) if (days.indexOf(new Date(Y, M - 1, d).getDay()) >= 0) n++; return n; })();
+            const fx = cfg.fixed || {}, perDay = Number((cfg.food || {}).perDay) || 0, perDraw = Number((cfg.lottery || {}).perDraw) || 0;
+            const L = [
+                ['f', 'parents', 'Allowance for parents', Number(fx.parents) || 0],
+                ['f', 'medical', 'Medical and health', Number(fx.medical) || 0],
+                ['f', 'bills', 'Bills and subscriptions', Number(fx.bills) || 0],
+                ['f', 'transport', 'Transport', Number(fx.transport) || 0],
+                ['f', 'donations', 'Donations', Number(fx.donations) || 0],
+                ['v', 'food', 'Food', perDay * dim],
+                ['v', 'groceries', 'Groceries/snacks', Number(cfg.groceries) || 0],
+                ['v', 'lottery', 'Lottery', perDraw * draws],
+                ['v', 'others', 'Others', Number(cfg.others) || 0]
+            ];
+            const spent = {}; L.forEach(l => { spent[l[1]] = 0; });
+            lgLoad().forEach(e => { if (e.type !== 'expense' || e.hide) return; const t = String(e.t || txbLocal(e.id) || e.date || ''); if (t.slice(0, 7) !== mk) return; const k = budgetLine(e.cat); spent[k] = (spent[k] || 0) + Math.abs(Number(e.amt) || 0); });
+            const td = getTodayStr(), el = td.slice(0, 7) === mk ? (+td.slice(8, 10)) / dim * 100 : (td.slice(0, 7) > mk ? 100 : 0);
+            // averages so far this month: food per day, lottery per draw
+            { const ed = td.slice(0, 7) === mk ? +td.slice(8, 10) : (td.slice(0, 7) > mk ? dim : 0); let dd = 0; for (let d = 1; d <= ed; d++) if (days.indexOf(new Date(Y, M - 1, d).getDay()) >= 0) dd++;
+              L.forEach(l => { if (l[1] === 'food' && ed) l[4] = 'avg ' + fm(spent.food / ed) + '/day'; if (l[1] === 'lottery' && dd) l[4] = 'avg ' + fm(spent.lottery / dd) + '/draw'; }); }
+            const bar = (sp, bu, col, h) => { const pc = bu > 0 ? Math.min(100, sp / bu * 100) : (sp > 0 ? 100 : 0), over = sp > bu + 0.004; return '<div style="position:relative;height:' + h + 'px;border-radius:99px;background:rgba(255,255,255,.75);overflow:hidden"><div style="height:100%;width:' + pc + '%;border-radius:99px;background:' + (over ? '#e11d48' : col) + ';transition:width .5s"></div>' + (el > 0 && el < 100 && h > 8 ? '<div style="position:absolute;top:0;bottom:0;left:' + el + '%;width:2px;background:#0f172a;opacity:.45"></div>' : '') + '</div>'; };
+            const group = (g, title, col, bg, bd, tc) => {
+                const rows = L.filter(l => l[0] === g), bu = rows.reduce((t, l) => t + l[3], 0), sp = rows.reduce((t, l) => t + spent[l[1]], 0), left = bu - sp;
+                let h = '<div class="rounded-2xl p-4 shadow-2xs" style="background:' + bg + ';border:1px solid ' + bd + '"><div class="flex items-baseline justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:' + tc + '">' + title + '</span></div>'
+                    + '<div class="flex items-baseline justify-between mt-1"><span class="text-2xl font-extrabold text-slate-900 tabular-nums">' + fm(sp) + '</span><span class="text-xs font-semibold text-slate-500 tabular-nums">of ' + fm(bu) + '</span></div><div class="mt-2">' + bar(sp, bu, col, 12) + '</div><div class="mt-2">';
+                rows.forEach((l, i) => { const s2 = spent[l[1]], b2 = l[3]; h += '<div class="py-2" style="' + (i ? 'border-top:1px solid ' + bd : '') + '"><div class="flex items-baseline justify-between gap-2 text-[13px]"><span class="font-semibold text-slate-800 min-w-0">' + l[2] + (l[4] ? ' <span class="text-[11px] font-semibold text-slate-400">' + l[4] + '</span>' : '') + '</span><span class="tabular-nums shrink-0"><b class="text-slate-900">' + fm(s2) + '</b> <span class="text-slate-400 text-xs">/ ' + fm(b2) + '</span></span></div><div class="mt-1.5">' + bar(s2, b2, col, 6) + '</div></div>'; });
+                return h + '</div></div>';
+            };
+            const income = Number(cfg.income) || 0, target = Number(cfg.target) || 0;
+            const planned = L.reduce((t, l) => t + Math.max(l[3], spent[l[1]]), 0), projected = income - planned, tot = L.reduce((t, l) => t + spent[l[1]], 0), totBu = L.reduce((t, l) => t + l[3], 0);
+            const ok = projected >= target - 0.004;
+            let sv = '<div class="rounded-2xl p-4 shadow-2xs" style="background:#fffbeb;border:1px solid #fde68a"><div class="flex items-baseline justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:#b45309">Savings</span></div>'
+                + '<div class="flex items-baseline justify-between mt-1"><span class="text-2xl font-extrabold text-slate-900 tabular-nums">' + fm(projected) + '</span><span class="text-xs font-semibold text-slate-500 tabular-nums">target ' + fm(target) + '</span></div><div class="mt-2">' + bar(Math.max(0, projected), target, ok ? '#10b981' : '#f59e0b', 12) + '</div>'
+                + '</div>';
+            host.innerHTML = '<div class="px-1 text-sm font-bold text-slate-800 uppercase tracking-wider">Budget · ' + monthName + '</div>' + group('f', 'Fixed expenses', '#6366f1', '#eef2ff', '#c7d2fe', '#4338ca') + group('v', 'Variable expenses', '#0d9488', '#f0fdfa', '#99f6e4', '#0f766e') + sv;
+        }
+        { const _rl = renderLedger; renderLedger = function () { const r = _rl.apply(this, arguments); try { const b = document.getElementById('budgetView'); if (b && !b.classList.contains('hidden')) renderBudget(); } catch (e) { } return r; }; }
 
         // Loyalty points accounts: points and expiry live in the private synced key 'loy_pts_v1', never in the code
         function ptsGet(id) { try { const o = JSON.parse(localStorage.getItem('loy_pts_v1') || '{}') || {}, r = o[id] || { p: 0, e: '' }, d = ptsDays(r.e); if (d !== null && d < 0 && r.p) { const z = Object.assign({}, r, { p: 0 }); o[id] = z; try { localStorage.setItem('loy_pts_v1', JSON.stringify(o)); } catch (x) { } return z; } return r; } catch (e) { return { p: 0, e: '' }; } }
@@ -11247,6 +11313,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             }
             try {
                 const full = JSON.parse(raw);
+                if (full && full.budget && typeof full.budget === 'object') { try { localStorage.setItem('budget_v1', JSON.stringify(full.budget)); window.__syncForce(['budget_v1']); } catch (e) { } say('Budget saved.', true); document.getElementById('restoreInput').value = ''; try { renderBudget(); } catch (e) { } return; }
                 if (full && full.rename) { const n = renamePayload(full); say(n ? 'Renamed ' + n + ' item' + (n > 1 ? 's' : '') + '.' : 'Nothing to rename.', true); document.getElementById('restoreInput').value = ''; return; }
                 if (full && full.append) { const n = appendPayload(full); say(n ? 'Added ' + n + ' item' + (n > 1 ? 's' : '') + '.' : 'Already added.', true); document.getElementById('restoreInput').value = ''; return; }
                 if (full && full.keys && window.trRestore) { const n = window.trRestore(raw); say('Restored ' + n + ' items. Reloading\u2026', true); return; }
@@ -15189,7 +15256,7 @@ var ANIM=[
             save(A); billClose(); renderBillsTab(); run();
         };
     };
-    window.addEventListener('load', function () { initSeen(); setTimeout(run, 6000); setTimeout(function () { try { notice(); } catch (e) { } }, 8000); try { if (localStorage.getItem('ov_view') === 'bills') renderBillsTab(); } catch (e) { } });
+    window.addEventListener('load', function () { initSeen(); setTimeout(run, 6000); setTimeout(function () { try { notice(); } catch (e) { } }, 8000); try { if (localStorage.getItem('ov_view') === 'bills') renderBillsTab(); } catch (e) { } try { if (localStorage.getItem('ov_view') === 'budget') renderBudget(); } catch (e) { } });
     setInterval(function () { run(); try { notice(); } catch (e) { } }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { run(); try { notice(); } catch (e) { } }, 1500); });
 })();
