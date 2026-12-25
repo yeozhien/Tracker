@@ -3419,7 +3419,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 ['v', 'others', 'Others', Number(cfg.others) || 0]
             ];
             const spent = {}; L.forEach(l => { spent[l[1]] = 0; });
-            lgLoad().forEach(e => { if (e.type !== 'expense' || e.hide) return; const t = String(e.t || txbLocal(e.id) || e.date || ''); if (t.slice(0, 7) !== mk) return; const k = budgetLine(e.cat); spent[k] = (spent[k] || 0) + Math.abs(Number(e.amt) || 0); });
+            lgLoad().forEach(e => { if (e.type !== 'expense' || e.hide || String(e.note || '') === 'Max Miles conversion') return; const t = String(e.t || txbLocal(e.id) || e.date || ''); if (t.slice(0, 7) !== mk) return; const k = budgetLine(e.cat); spent[k] = (spent[k] || 0) + Math.abs(Number(e.amt) || 0); });
             const td = getTodayStr(), el = td.slice(0, 7) === mk ? (+td.slice(8, 10)) / dim * 100 : (td.slice(0, 7) > mk ? 100 : 0);
             // averages so far this month: food per day, lottery per draw
             { const ed = td.slice(0, 7) === mk ? +td.slice(8, 10) : (td.slice(0, 7) > mk ? dim : 0); let dd = 0; for (let d = 1; d <= ed; d++) if (days.indexOf(new Date(Y, M - 1, d).getDay()) >= 0) dd++;
