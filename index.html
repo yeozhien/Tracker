@@ -14946,6 +14946,7 @@ var ANIM=[
         if (/income tax|iras/i.test(n + ' ' + c)) return '<img src="' + BILL_LOGO.iras + '" alt="" class="h-5 w-5 shrink-0 rounded-full object-cover">';
         var em = '', parts = c.split(' \u203A ').reverse();
         for (var i = 0; i < parts.length && !em; i++) { var q = parts[i].match(/^(\S+)\s/); if (q && /[^\x00-\x7F]/.test(q[1])) em = q[1]; }
+        if (!em && /^Gift\/Treat\/Donation/i.test(c)) em = '\uD83D\uDC90';
         if (!em) em = '\uD83E\uDDFE';
         return '<span class="text-base leading-none shrink-0">' + em + '</span>';
     }
@@ -15036,7 +15037,7 @@ var ANIM=[
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
-        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 3 : (paidEntry(x, c) || x.pm === c) ? 2 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : 0; }, SEC = ['My bills & subscriptions', 'Allowance for parents', 'Paid this cycle', 'Paused'], L = load().slice().sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
+        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 4 : (paidEntry(x, c) || x.pm === c) ? 3 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : /^Gift\/Treat\/Donation/i.test(String(x.cat || '')) ? 2 : 0; }, SEC = ['My bills & subscriptions', 'Allowance for parents', 'Donations', 'Paid this cycle', 'Paused'], L = load().slice().sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
         var tot = 0, paid = 0;
         var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
         var rowsH = L.map(function (b) {
@@ -15057,7 +15058,7 @@ var ANIM=[
                 + (on && !pe ? '<button type="button" data-pay="' + esc(b.id) + '" class="mt-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-extrabold active:scale-95">Pay</button>' : '') + '</div></div>';
         });
         var out = '', cur = '';
-        var boxOf = function (g) { return g <= 1 ? 'u' : g === 2 ? 'p' : ''; };
+        var boxOf = function (g) { return g <= 2 ? 'u' : g === 3 ? 'p' : ''; };
         rowsH.forEach(function (h, i) {
             var g = grp(L[i]), newSec = i === 0 || grp(L[i - 1]) !== g, bx = boxOf(g);
             if (newSec) {
