@@ -5347,11 +5347,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 // names match without caring about capitals, curly apostrophes or extra spaces (Smart fill and phone keyboards often change them)
                 const nz = z => String(z).replace(/[\u2018\u2019\u02BC`\u00B4]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
                 let n = cl(sp[0]) || 'Uncategorised';
-                const od = defs.find(x => nz(x.n) === nz(n));
-                if (!od && !live.has(n)) return; // categories that are no longer in the lists are left out
-                if (od) n = od.n;
+                let od = defs.find(x => nz(x.n) === nz(n));
                 let sn = sp.length > 1 ? cl(sp.slice(1).join(' \u203A ')) : '';
-                if (od && sn) { const os = (od.sub || []).find(s => nz(s.n || s) === nz(sn)); if (!os) return; /* sub-categories that no longer exist are left out */ sn = os.n || os; }
+                let lost = false;
+                if (!od && !live.has(n)) lost = true;
+                else { if (od) n = od.n; if (od && sn) { const os = (od.sub || []).find(s => nz(s.n || s) === nz(sn)); if (!os) lost = true; else sn = os.n || os; } }
+                // entries whose category or sub-category is no longer in the list are kept in one extra row, so the total always matches the month's total
+                if (lost) { sn = [cl(sp[0]), sp.length > 1 ? cl(sp.slice(1).join(' \u203A ')) : ''].filter(Boolean).join(' \u203A ') || (it.note ? String(it.note) : 'No category'); n = 'Not in category list'; }
                 map[n] = (map[n] || 0) + it.amt; tot += it.amt;
                 (ibc[n] = ibc[n] || []).push({ it: it, sn: sn });
                 (subs[n] = subs[n] || {})[sn] = ((subs[n] || {})[sn] || 0) + it.amt;
