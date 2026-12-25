@@ -11202,8 +11202,14 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 });
                 lgSave(); keys.push(LEDGER_KEY);
             }
+            if ((A.bills || []).length) {
+                let BL = []; try { BL = JSON.parse(localStorage.getItem('bills_v1') || '[]') || []; } catch (e) { }
+                let nx = BL.reduce((m, x) => Math.max(m, Number(x.n) || 0), 0);
+                A.bills.forEach(b => { if (BL.some(x => x.id === b.id)) return; b.n = ++nx; b.on = b.on !== false; b.last = b.last || ''; BL.push(b); n++; });
+                try { localStorage.setItem('bills_v1', JSON.stringify(BL)); } catch (e) { } keys.push('bills_v1');
+            }
             try { window.__syncForce(keys.filter(Boolean)); } catch (e) { }
-            try { renderAccounts(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
+            try { renderAccounts(); } catch (e) { } try { renderBillsTab(); } catch (e) { } try { renderLedger(); } catch (e) { } try { renderApp(); } catch (e) { }
             return n;
         }
         function restoreBackupData() {
