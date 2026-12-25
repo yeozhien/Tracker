@@ -951,7 +951,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             
             <div id="billsView" class="hidden space-y-4">
                 <div class="flex items-center justify-between px-1">
-                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills Tracker</h2>
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Bills &amp; Donations Tracker</h2>
                     <button type="button" onclick="billOpen()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs transition active:scale-95">+ Add bill</button>
                 </div>
                 <div id="billsList" class="space-y-2"></div>
@@ -15043,7 +15043,7 @@ var ANIM=[
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
-        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 4 : (paidEntry(x, c) || x.pm === c) ? 3 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : /^Gift\/Treat\/Donation/i.test(String(x.cat || '')) ? 2 : 0; }, SEC = ['My bills & subscriptions', 'Allowance for parents', 'Donations', 'Paid this cycle', 'Paused'], L = load().slice().sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
+        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 4 : (paidEntry(x, c) || x.pm === c) ? 3 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : /^Gift\/Treat\/Donation/i.test(String(x.cat || '')) ? 2 : 0; }, SEC = ['Bills & subscriptions', 'Allowance for parents', 'Donations', 'Paid this cycle', 'Paused'], L = load().slice().sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
         var tot = 0, paid = 0;
         var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
         var rowsH = L.map(function (b) {
