@@ -943,8 +943,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         <div class="fixed z-40 flex bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1.5 shadow-lg max-w-md mx-auto" style="left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)" id="ovSeg">
                 <div id="ovInd" class="absolute top-1.5 bottom-1.5 rounded-xl bg-sky-100" style="left:6px;width:calc((100% - 12px)/5);transition:transform .38s cubic-bezier(.3,1.35,.5,1),opacity .2s,background-color .3s;pointer-events:none"></div>
                 <button type="button" id="ovSegAcc" onclick="ovGo('acc')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-sky-500"><i data-lucide="wallet" class="w-5 h-5"></i><span>Accounts</span></button>
-                <button type="button" id="ovSegTx" onclick="ovGo('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
                 <button type="button" id="ovSegCards" onclick="ovGo('cards')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-violet-500"><i data-lucide="credit-card" class="w-5 h-5"></i><span>Cards</span></button>
+                <button type="button" id="ovSegTx" onclick="ovGo('tx')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-emerald-500"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Activity</span></button>
                 <button type="button" id="ovSegBills" onclick="ovGo('bills')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-amber-600"><i data-lucide="receipt" class="w-5 h-5"></i><span>Bills</span></button>
                 <button type="button" id="ovSegBudget" onclick="ovGo('budget')" class="flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition flex flex-col items-center gap-1 text-rose-500"><i data-lucide="piggy-bank" class="w-5 h-5"></i><span>Budget</span></button>
             </div>
@@ -3348,7 +3348,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         function accToggleHide() { accHide = !accHide; try { localStorage.setItem('acc_hide', accHide ? '1' : ''); } catch (e) { } renderAccounts(); }
         const OVC = { acc: ['bg-sky-100', 'text-sky-700', 'text-sky-500'], tx: ['bg-emerald-100', 'text-emerald-700', 'text-emerald-500'], cards: ['bg-violet-100', 'text-violet-700', 'text-violet-500'], bills: ['bg-amber-100', 'text-amber-700', 'text-amber-600'], budget: ['bg-rose-100', 'text-rose-700', 'text-rose-500'] };
-        const OVI = { acc: 0, tx: 1, cards: 2, bills: 3, budget: 4 };
+        const OVI = { acc: 0, cards: 1, tx: 2, bills: 3, budget: 4 };
         function ovSegPaint(v) {
             const cur = (typeof activeMainTab !== 'undefined' && activeMainTab !== 'overview') ? null : v;
             [['ovSegAcc', 'acc'], ['ovSegTx', 'tx'], ['ovSegCards', 'cards'], ['ovSegBills', 'bills'], ['ovSegBudget', 'budget']].forEach(p => { const b = document.getElementById(p[0]); if (b) b.className = 'relative z-10 flex-1 min-w-0 py-2.5 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 ' + (cur === p[1] ? OVC[p[1]][1] : OVC[p[1]][2]); });
