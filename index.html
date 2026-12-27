@@ -4313,7 +4313,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }; });
             w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => { inp.value = b.getAttribute('data-v'); lgCatPicker(); lgCatAccRule(inp.value); }; });
         }
-        // Public Transport is paid with a SimplyGo account: offer only those two and pick one (the one used last, else Maybank F&F)
+        // Public Transport is paid with a SimplyGo account: offer only those two and pick one (always Maybank F&F by default; the other can still be picked)
         function lgCatAccRule(cat) {
             const sel = document.getElementById('lgExpAcc'); if (!sel) return;
             const SG = ['a13', 'a14'];
@@ -4321,7 +4321,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 window.lgExpFilter = SG;
                 if (SG.indexOf(sel.value) < 0) {
                     let last = ''; try { last = localStorage.getItem('lg_sg_last') || ''; } catch (x) { }
-                    sel.value = SG.indexOf(last) >= 0 ? last : 'a13'; window._lgSgAuto = true;
+                    sel.value = 'a13'; window._lgSgAuto = true;
                 }
             } else {
                 window.lgExpFilter = null;
@@ -12113,7 +12113,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
     }
     function pinned() {
         var last = ''; try { last = localStorage.getItem('lg_sg_last') || ''; } catch (e) { }
-        var id = (last === 'a13' || last === 'a14') ? last : 'a13', a = accLoad().accounts.find(function (x) { return x.id === id; });
+        var id = 'a13', a = accLoad().accounts.find(function (x) { return x.id === id; });
         return a ? { cat: 'Transport \u203A Public Transport', acc: a, pin: true } : null;
     }
     function parent(toId) {
@@ -13685,7 +13685,7 @@ var ANIM=[
     }
     function out(h) { var o = document.getElementById('sfOut'); if (o) o.innerHTML = h; }
     function note(t) { out('<div class="note" style="text-align:center;padding:14px">' + esc(t) + '</div>'); }
-    function sgAcc() { var l = ''; try { l = localStorage.getItem('lg_sg_last') || ''; } catch (e) { } return l === 'a14' ? 'a14' : 'a13'; }
+    function sgAcc() { return 'a13'; }
     function dOf(v) { return String(v || '').slice(0, 10); }
     function mins(t) { var m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
     function isDup(f, acc) {
@@ -14561,7 +14561,7 @@ var ANIM=[
         if (type === 'reminder' && o.edit) { var rl = remList(), hit = remPick(rl, o.edit); x.edit = hit || ''; if (hit && hit.indexOf('\n') >= 0) x.name = String(x.name || '').replace(/ \/ /g, '\n'); }
         if (type === 'voucher') x.vkind = ['mall', 'rest'].indexOf(o.section) >= 0 ? o.section : vchKey(nm);
         if (type === 'voucher' && o.edit) { var vh = vfind(o.edit); if (vh) { x.vedit = vh.n; x.vsec = vh.sec; x.name = vh.n; } }
-        if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a14'; }
+        if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a13'; }
         x.note = String(o.note || '').trim().slice(0, 120);
         x.label = String(o.label || '').trim(); x.labelOther = String(o.labelOther || '').trim().slice(0, 20);
         return x;
