@@ -4747,24 +4747,47 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             });
             return rows;
         }
-        // Father's list: entries from DAD_CUT on show one by one; everything before that is one opening line, so his total always equals the Father account
-        const DAD_CUT = 1798560000000;
+        // Father's list: entries from DAD_FROM on (this app's log plus the imported history) show one by one; everything before that is one opening line, so his total always equals the Father account
+        const DAD_FROM = '2026-12-01';
+        // entries logged before the category pills covered him: a label worked out from the expense they were split from
+        function famGuess(cat, note, hh) {
+            const s = String(cat || '') + ' ' + String(note || ''), h = Number(hh);
+            if (/breakfast/i.test(s)) return '\u65e9\u9910'; if (/lunch/i.test(s)) return '\u5348\u9910'; if (/dinner|supper/i.test(s)) return '\u665a\u9910';
+            if (/\b4D\b/i.test(s)) return '4D'; if (/\bTOTO\b/i.test(s)) return 'TOTO';
+            if (/Meals/.test(s)) return h < 10 ? '\u65e9\u9910' : h < 16 ? '\u5348\u9910' : '\u665a\u9910';
+            if (/Snacks/.test(s)) return '\u9762\u5305/\u7cd5\u70b9'; if (/Groceries/.test(s)) return '\u8d85\u5e02\u8d2d\u7269';
+            if (/Taxi|PHV/i.test(s)) return '\u5fb7\u58eb';
+            return '\u8f6c\u8d26';
+        }
         function dadRowsFromLedger(uid) {
-            const rows = [], last = {}; let sum = 0;
+            const rows = [], last = {}, seen = {}, L = lgLoad(), H = txHistory(); let sum = 0;
             const push = (id, date, note, amt, st, ts) => { const r = { id: id, owner_id: uid, date: date, note: note, amt: lgR2(amt), st: st, ts: ts, confirmed: true }; rows.push(r); return r; };
-            lgLoad().slice().sort((a, b) => a.id - b.id).forEach(e => {
-                if (e.type !== 'transfer' || !(e.amt > 0) || e.nobal || e.inst || e.acc === e.to) return;
-                if (e.to === 'a19' && e.id >= DAD_CUT) {
+            const dad = accLoad().accounts.find(a => a.id === 'a19');
+            if (dad) H.forEach(r => {
+                const t = String((r && r[0]) || ''), amt = Math.abs(Number(r && r[5]) || 0), day = t.slice(0, 10);
+                if (!r || r[1] !== 't' || !(amt > 0) || day < DAD_FROM) return;
+                const to = accMatches(dad, r[4]), from = accMatches(dad, r[3]); if (to === from) return;
+                const x = to ? H.find(q => q && q[1] === 'e' && q[0] === r[0]) : null;
+                let id = 'm' + (to ? 'c' : 'p') + t.replace(/\D/g, '') + '-' + Math.round(amt * 100); seen[id] = (seen[id] || 0) + 1; if (seen[id] > 1) id += '-' + seen[id];
+                sum += to ? amt : -amt;
+                push(id, day, to ? famGuess((x && x[2]) || r[2], '', t.slice(11, 13)) : '\u8fd8\u6b3e', amt, to ? 'c' : 'p', Date.parse(t) || 2);
+            });
+            L.slice().sort((a, b) => a.id - b.id).forEach(e => {
+                if (e.type !== 'transfer' || !(e.amt > 0) || e.nobal || e.inst || e.acc === e.to || (e.acc !== 'a19' && e.to !== 'a19')) return;
+                if (e.acc === 'a19' && e.momRef) { sum -= e.amt; return; } // already on his list: he logged it there
+                if (!(e.date >= DAD_FROM)) return;
+                if (e.to === 'a19') {
                     sum += e.amt;
-                    const ml = e.ml || '\u8f6c\u8d26', k = e.date + '|' + ml, l = last[k];
+                    let ml = e.ml;
+                    if (!ml) { const nt = String(e.note || '').replace(/^split\s*/i, '').trim(), x = L.find(q => q.type === 'expense' && (e.grp != null ? q.grp === e.grp : /^split\b/i.test(e.note || '') && q.date === e.date && String(q.note || '').trim() === nt)); ml = famGuess(x && x.cat, nt, (e.t || txbLocal(e.id)).slice(11, 13)); }
+                    const k = e.date + '|' + ml, l = last[k];
                     if (l && e.id - l.lastId <= 20) { l.row.amt = lgR2(l.row.amt + e.amt); l.lastId = e.id; return; }
                     last[k] = { row: push('e' + e.id, e.date, ml, e.amt, 'c', e.id), lastId: e.id };
                 }
-                else if (e.acc === 'a19' && e.momRef) sum -= e.amt; // already on his list: he logged it there
-                else if (e.acc === 'a19' && e.id >= DAD_CUT) { sum -= e.amt; push('l' + e.id, e.date, '\u8fd8\u6b3e', e.amt, 'p', e.id); }
+                else { sum -= e.amt; push('l' + e.id, e.date, '\u8fd8\u6b3e', e.amt, 'p', e.id); }
             });
             const open = lgR2(accVal('a19') - sum);
-            if (Math.abs(open) > 0.004) push('h1', '2026-12-29', '\u4e4b\u524d\u7684\u4f59\u989d', Math.abs(open), open > 0 ? 'c' : 'p', 1);
+            if (Math.abs(open) > 0.004) push('h1', '2026-11-30', '\u4e4b\u524d\u7684\u4f59\u989d', Math.abs(open), open > 0 ? 'c' : 'p', 1);
             return rows;
         }
         const FAM = [
@@ -4786,7 +4809,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (sig !== P.chk) ops.push(sb.from(P.t).select('id,ts').then(q => {
                 if (q.error) throw q.error;
                 const keep = new Set(rows.map(r => r.id));
-                const stale = (q.data || []).filter(x => { if (P.k === 'dad' && x.id === 'h1') return !keep.has('h1'); const m = /^[el](\d+)$/.exec(x.id); return m && Number(x.ts) === Number(m[1]) && !keep.has(x.id); }).map(x => x.id);
+                const stale = (q.data || []).filter(x => { if (P.k === 'dad') return !/^p/.test(x.id) && !keep.has(x.id); const m = /^[el](\d+)$/.exec(x.id); return m && Number(x.ts) === Number(m[1]) && !keep.has(x.id); }).map(x => x.id);
                 return stale.length ? sb.from(P.t).delete().in('id', stale) : {};
             }).then(r => { if (r && r.error) throw r.error; P.chk = sig; }));
             Promise.all(ops.map(p => Promise.resolve(p).catch(fail))).then(() => P.offUntil > Date.now() ? null : sb.from(P.t).select('id,date,amt').eq('st', 'p').eq('confirmed', false)).then(r => {
