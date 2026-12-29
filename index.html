@@ -4534,7 +4534,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function lgDateVal() { const v = (document.getElementById('lgDate') || {}).value; return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : getTodayStr(); }
         function lgOpen() {
             try { document.getElementById('lgDate').value = getTodayStr(); } catch (e) { }
-            momSel = ''; momOth = '';
+            momSel = ''; momOth = ''; momAutoV = '';
             try { catLoad(); } catch (e) { }
             ['lgIncSrc', 'lgIncAmt', 'lgIncNote', 'lgTrAmt', 'lgTrNote', 'lgExpCat'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
             lgSrcOpen = false; lgSrcExp = null; lgSrcPicker(); lgIncOthers = false; lgIncAccRender();
@@ -4709,14 +4709,70 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function momTrNeeded() { const t = document.getElementById('lgTrTo'), f = document.getElementById('lgTrFrom'); return !!(t && f && famIs(t.value) && f.value !== t.value); }
         function momSplNeeded() { const b = document.getElementById('lgSplitBox'); return !!(b && !b.classList.contains('hidden') && lgSplSel.some(famIs)); }
         function famWho() { const ids = lgType === 'transfer' ? [(document.getElementById('lgTrTo') || {}).value] : lgSplSel; return [['a20', 'Mother'], ['a19', 'Father']].filter(p => ids.indexOf(p[0]) >= 0).map(p => p[1]).join(' & '); }
+        // works out the pill from the category, the note or merchant (also looked up in the merchant list) and the hour; '' when there is nothing to go on
+        const FAM_WORDS = [
+            [/grab ?food|food ?panda|deliveroo/i, 'M'], [/grab ?mart|panda ?mart/i, '\u8d85\u5e02\u8d2d\u7269'],
+            [/\b4d\b|\u4e07\u5b57/i, '4D'], [/\btoto\b|\u591a\u591a/i, 'TOTO'],
+            [/\b(taxi|cab|grab|gojek|tada|ryde|comfort ?delgro|cdg|zig|phv)\b|\u5fb7\u58eb/i, '\u5fb7\u58eb'],
+            [/\b(mrt|bus|simplygo|ez-?link|train)\b/i, '\u4ea4\u901a'],
+            [/\b(groceries|grocery|supermarket|ntuc|fair ?price|sheng ?siong|cold storage|giant|don don donki|donki|redmart|wet market|market)\b|\u8d85\u5e02/i, '\u8d85\u5e02\u8d2d\u7269'],
+            [/\b(bread ?talk|bakery|bread|buns?|cakes?|pastry|pastries|tarts?|donuts?|croissants?|waffles?|dessert|ice cream|snacks?|bubble tea|bbt|coffee|kopi|teh|tea|chagee|koi|liho|gong cha|starbucks|old chang kee|bengawan|polar puffs|four leaves|barcook|swee heng|prima deli)\b|\u9762\u5305|\u7cd5/i, '\u9762\u5305/\u7cd5\u70b9'],
+            [/\b(senoko|sp group|electricity|utilities)\b/i, '\u6c34\u7535\u8d39'],
+            [/\b(phone|mobile|telco|starhub|singtel|simba|m1|broadband)\b/i, '\u7535\u8bdd\u8d39'],
+            [/\b(clinic|polyclinic|hospital|doctor|dental|dentist|medicine|pharmacy|guardian|watsons|panadol|medical)\b/i, '\u533b\u836f\u8d39'],
+            [/\bhair ?cut|barber\b/i, '\u526a\u53d1'],
+            [/\b(meal|food|rice|noodles?|mee|ramen|sushi|chicken|fish|prata|biryani|dim sum|hot ?pot|steamboat|restaurant|kitchen|cafe|hawker|kopitiam|food ?court|koufu|mcdonald'?s?|mcd|kfc|burger king|subway|pizza|toast box|ya kun|zi char|din tai fung|yakiniku|sushiro|genki|hai ?di ?lao|putien|crystal jade|paradise|saizeriya|swensen'?s|astons|jollibee|popeyes|stuff'?d|bbq|buffet|porridge|laksa)\b/i, 'M']
+        ];
+        const FAM_MCC = { '5812': 'M', '5813': 'M', '5814': 'M', '5811': 'M', '5411': '\u8d85\u5e02\u8d2d\u7269', '5462': '\u9762\u5305/\u7cd5\u70b9', '5441': '\u9762\u5305/\u7cd5\u70b9', '4121': '\u5fb7\u58eb', '4111': '\u4ea4\u901a', '5912': '\u533b\u836f\u8d39', '5977': '\u533b\u836f\u8d39', '8011': '\u533b\u836f\u8d39', '8062': '\u533b\u836f\u8d39', '8021': '\u533b\u836f\u8d39', '4814': '\u7535\u8bdd\u8d39', '4900': '\u6c34\u7535\u8d39', '7230': '\u526a\u53d1', '5311': '\u8d2d\u7269', '5651': '\u8d2d\u7269', '5661': '\u8d2d\u7269', '5732': '\u8d2d\u7269' };
+        let famMer = null, famMerN = -1;
+        function famMerchant(text) {
+            const t = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim() + ' '; if (t.length < 5) return '';
+            let all = []; try { all = mccAll(); } catch (e) { return ''; }
+            if (!famMer || famMerN !== all.length) { famMerN = all.length; famMer = all.map(m => [' ' + String(m.name || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim() + ' ', String(m.mcc || '')]).filter(m => m[0].length >= 7).sort((a, b) => b[0].length - a[0].length); }
+            const hit = famMer.find(m => t.indexOf(m[0]) >= 0); return hit ? hit[1] : '';
+        }
+        function famGuess(cat, note, hh, mcc) {
+            const c = String(cat || ''), s = String(note || ''), h = hh === '' || hh == null ? NaN : Number(hh);
+            const meal = () => h < 4 ? '\u665a\u9910' : h < 10 ? '\u65e9\u9910' : h < 16 ? '\u5348\u9910' : h < 24 ? '\u665a\u9910' : '';
+            const word = /\bbreakfast\b|\u65e9\u9910/i.test(s) ? '\u65e9\u9910' : /\b(lunch|brunch)\b|\u5348\u9910/i.test(s) ? '\u5348\u9910' : /\b(dinner|supper)\b|\u665a\u9910|\u5bb5\u591c/i.test(s) ? '\u665a\u9910' : '';
+            if (/Lottery/.test(c)) return /4D/.test(c) ? '4D' : /TOTO/i.test(c) ? 'TOTO' : /Mahjong/.test(c) ? '\u9ebb\u5c06' : /\btoto\b/i.test(s) ? 'TOTO' : /\b4d\b/i.test(s) ? '4D' : '';
+            if (/Meals/.test(c)) return word || meal();
+            if (/Groceries/.test(c)) return '\u8d85\u5e02\u8d2d\u7269'; if (/Snacks/.test(c)) return '\u9762\u5305/\u7cd5\u70b9';
+            if (/Taxi|PHV/.test(c)) return '\u5fb7\u58eb'; if (/Public Transport/.test(c)) return '\u4ea4\u901a';
+            if (/Medical and Health/.test(c)) return '\u533b\u836f\u8d39'; if (/Haircut/.test(c)) return '\u526a\u53d1';
+            if (/Senoko/i.test(c)) return '\u6c34\u7535\u8d39'; if (/phone|Starhub|Singtel/i.test(c)) return '\u7535\u8bdd\u8d39';
+            if (/^\W*Shopping/.test(c)) return '\u8d2d\u7269';
+            if (word) return word;
+            const fit = v => v === 'M' ? meal() : v;
+            const w = FAM_WORDS.find(x => x[0].test(s)); if (w) return fit(w[1]);
+            const v = FAM_MCC[String(mcc || '') || famMerchant(s)]; if (v) return fit(v);
+            return /Transport/.test(c) ? '\u4ea4\u901a' : '';
+        }
+        // picks the pill on the form while you type; a pill you tap yourself is never changed
+        let momAutoV = '';
+        function momAuto() {
+            const now = momSel ? momSel + '|' + momOth : '';
+            if (now && now !== momAutoV) return false;
+            const g = id => { const e = document.getElementById(id); return e ? String(e.value || '') : ''; }, tm = g('lgTime');
+            const hh = /^\d\d:/.test(tm) && window._lgEdit ? tm.slice(0, 2) : lgDateVal() === getTodayStr() ? new Date().getHours() : '';
+            const v = lgType === 'transfer' ? famGuess('', g('lgTrNote'), hh) : famGuess(g('lgExpCat'), g('lgExpNote') + ' ' + g('mccSearch'), hh, /^\d{4}$/.test(g('mccCodeInput')) ? g('mccCodeInput') : '');
+            const sel = !v ? '' : MOM_CATS.indexOf(v) >= 0 ? v : '\u5176\u4ed6', oth = sel === '\u5176\u4ed6' ? v : '', nx = sel ? sel + '|' + oth : '';
+            if (nx === now) return false;
+            momSel = sel; momOth = oth; momAutoV = nx; return true;
+        }
+        ['input', 'change', 'click'].forEach(n => document.addEventListener(n, ev => {
+            if (!ev.target.closest || !ev.target.closest('#mccModal') || ev.target.closest('#lgTrMomBox,#lgSplMomBox')) return;
+            setTimeout(() => { try { if ((lgType === 'transfer' ? momTrNeeded() : lgType === 'expense' && momSplNeeded()) && momAuto()) momRender(); } catch (e) { } }, 60);
+        }));
         function momRender() {
+            try { if (lgType === 'transfer' ? momTrNeeded() : lgType === 'expense' && momSplNeeded()) momAuto(); } catch (e) { }
             [['lgTrMomBox', lgType === 'transfer' && momTrNeeded()], ['lgSplMomBox', lgType === 'expense' && momSplNeeded()]].forEach(p => {
                 const b = document.getElementById(p[0]); if (!b) return;
                 b.classList.toggle('hidden', !p[1]); if (!p[1]) { b.innerHTML = ''; return; }
                 b.innerHTML = '<label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">' + famWho().replace('&', '&amp;') + '</label><div class="flex flex-wrap gap-2">'
                     + MOM_CATS.map(c => '<button type="button" data-mc="' + c + '" style="border-radius:999px;padding:7px 14px;font-size:13px;font-weight:800;border:1.5px solid #4f46e5;' + (momSel === c ? 'background:#4f46e5;color:#fff' : 'background:#fff;color:#4f46e5') + '">' + c + '</button>').join('') + '</div>'
                     + (momSel === '\u5176\u4ed6' ? '<input data-mo="1" type="text" maxlength="20" autocomplete="off" value="' + momOth.replace(/"/g, '&quot;') + '" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900">' : '');
-                b.querySelectorAll('[data-mc]').forEach(x => { x.onclick = () => { momSel = x.getAttribute('data-mc'); momRender(); }; });
+                b.querySelectorAll('[data-mc]').forEach(x => { x.onclick = () => { momSel = x.getAttribute('data-mc'); if (momAutoV) momOth = ''; momAutoV = 'x'; momRender(); }; });
                 const oi = b.querySelector('[data-mo]'); if (oi) oi.oninput = () => { momOth = oi.value; };
             });
         }
@@ -4749,16 +4805,6 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         // Father's list: entries from DAD_FROM on (this app's log plus the imported history) show one by one; everything before that is one opening line, so his total always equals the Father account
         const DAD_FROM = '2026-12-01';
-        // entries logged before the category pills covered him: a label worked out from the expense they were split from
-        function famGuess(cat, note, hh) {
-            const s = String(cat || '') + ' ' + String(note || ''), h = Number(hh);
-            if (/breakfast/i.test(s)) return '\u65e9\u9910'; if (/lunch/i.test(s)) return '\u5348\u9910'; if (/dinner|supper/i.test(s)) return '\u665a\u9910';
-            if (/\b4D\b/i.test(s)) return '4D'; if (/\bTOTO\b/i.test(s)) return 'TOTO';
-            if (/Meals/.test(s)) return h < 10 ? '\u65e9\u9910' : h < 16 ? '\u5348\u9910' : '\u665a\u9910';
-            if (/Snacks/.test(s)) return '\u9762\u5305/\u7cd5\u70b9'; if (/Groceries/.test(s)) return '\u8d85\u5e02\u8d2d\u7269';
-            if (/Taxi|PHV/i.test(s)) return '\u5fb7\u58eb';
-            return '\u8f6c\u8d26';
-        }
         function dadRowsFromLedger(uid) {
             const rows = [], last = {}, seen = {}, L = lgLoad(), H = txHistory(); let sum = 0;
             const push = (id, date, note, amt, st, ts) => { const r = { id: id, owner_id: uid, date: date, note: note, amt: lgR2(amt), st: st, ts: ts, confirmed: true }; rows.push(r); return r; };
@@ -4767,10 +4813,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const t = String((r && r[0]) || ''), amt = Math.abs(Number(r && r[5]) || 0), day = t.slice(0, 10);
                 if (!r || r[1] !== 't' || !(amt > 0) || day < DAD_FROM) return;
                 const to = accMatches(dad, r[4]), from = accMatches(dad, r[3]); if (to === from) return;
-                const x = to ? H.find(q => q && q[1] === 'e' && q[0] === r[0]) : null;
+                const x = to ? H.find(q => q && q[1] === 'e' && q[0] === r[0]) || H.find(q => q && q[1] === 'e' && q[3] === r[3] && Math.abs(Date.parse(q[0]) - Date.parse(t)) <= 120000) : null;
                 let id = 'm' + (to ? 'c' : 'p') + t.replace(/\D/g, '') + '-' + Math.round(amt * 100); seen[id] = (seen[id] || 0) + 1; if (seen[id] > 1) id += '-' + seen[id];
                 sum += to ? amt : -amt;
-                push(id, day, to ? famGuess((x && x[2]) || r[2], '', t.slice(11, 13)) : '\u8fd8\u6b3e', amt, to ? 'c' : 'p', Date.parse(t) || 2);
+                push(id, day, to ? famGuess(x && x[2], r[2], t.slice(11, 13)) || '\u8f6c\u8d26' : '\u8fd8\u6b3e', amt, to ? 'c' : 'p', Date.parse(t) || 2);
             });
             L.slice().sort((a, b) => a.id - b.id).forEach(e => {
                 if (e.type !== 'transfer' || !(e.amt > 0) || e.nobal || e.inst || e.acc === e.to || (e.acc !== 'a19' && e.to !== 'a19')) return;
@@ -4779,7 +4825,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.to === 'a19') {
                     sum += e.amt;
                     let ml = e.ml;
-                    if (!ml) { const nt = String(e.note || '').replace(/^split\s*/i, '').trim(), x = L.find(q => q.type === 'expense' && (e.grp != null ? q.grp === e.grp : /^split\b/i.test(e.note || '') && q.date === e.date && String(q.note || '').trim() === nt)); ml = famGuess(x && x.cat, nt, (e.t || txbLocal(e.id)).slice(11, 13)); }
+                    if (!ml) {
+                        // the same purchase: entries saved together, or an expense that day with the same note
+                        const nt = String(e.note || '').replace(/^split\s*/i, '').trim(), sp = /^split\b/i.test(e.note || '');
+                        const mates = L.filter(q => q !== e && (e.grp != null ? q.grp === e.grp : sp && q.date === e.date && String(q.note || '').replace(/^split\s*/i, '').trim() === nt));
+                        const mum = mates.find(q => q.to === 'a20' && q.ml), x = mates.find(q => q.type === 'expense' && q.cat), tt = e.t || txbLocal(e.id);
+                        ml = (mum && mum.ml) || famGuess(x && x.cat, nt, tt.slice(0, 10) === e.date ? tt.slice(11, 13) : '') || '\u8f6c\u8d26';
+                    }
                     const k = e.date + '|' + ml, l = last[k];
                     if (l && e.id - l.lastId <= 20) { l.row.amt = lgR2(l.row.amt + e.amt); l.lastId = e.id; return; }
                     last[k] = { row: push('e' + e.id, e.date, ml, e.amt, 'c', e.id), lastId: e.id };
@@ -5694,7 +5746,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             lgCatXs = cats.slice(1).map(c => ({ cat: c.cat, amt: c.amt.toFixed(2), open: false, exp: lgEdParent(EXPENSE_CATS, c.cat) })); lgCatXRender();
             lgAccXs = aO.slice(1).map(a => ({ acc: a, amt: aS[a].toFixed(2) })); lgAccXRender();
             const ml = (tr.find(x => famIs(x.to) && x.ml) || {}).ml;
-            if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } }
+            if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } momAutoV = 'x'; }
             if (pO.length) {
                 lgSplSel = pO.slice(); const bx = document.getElementById('lgSplitBox'); if (bx) bx.classList.remove('hidden'); const sb = document.getElementById('lgSplitBtn'); if (sb) sb.classList.add('spl-on');
                 lgSplitRender(); pO.forEach(id => { const i = document.querySelector('#lgSplRows input[data-spl="' + id + '"]'); if (i) i.value = pS[id].toFixed(2); });
@@ -5785,7 +5837,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const from = ed.hist ? ed.accId : one.acc, to = ed.hist ? ed.toId : one.to;
                 v('lgTrFrom').value = from; v('lgTrTo').value = to; ['lgTrFrom', 'lgTrTo'].forEach(i => lgPicker(v(i)));
                 v('lgTrAmt').value = String(it.amt); v('lgTrNote').value = ed.hist ? '' : (one.note || '');
-                const ml = one && one.ml; if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } }
+                const ml = one && one.ml; if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } momAutoV = 'x'; }
             } else if (ed.hist) {
                 const sel = v('lgExpAcc'); sel.value = ed.accId; sel._pend = null; lgPicker(sel);
                 v('lgExpCat').value = ed.origCat; lgCatExp = lgEdParent(EXPENSE_CATS, ed.origCat); lgCatOpen = false; lgCatPicker();
@@ -14715,14 +14767,14 @@ var ANIM=[
                 if (sp.length) {
                     lgSplitToggle(); lgSplSel = sp.map(function (q) { return q.to; }); lgSplitRender();
                     sp.forEach(function (q) { var i = document.querySelector('#lgSplRows input[data-spl="' + q.to + '"]'); if (i) i.value = q.amt; });
-                    if (sp.some(function (q) { return famIs(q.to); })) { momSel = mumFor(x); momRender(); }
+                    if (sp.some(function (q) { return famIs(q.to); })) { momSel = mumFor(x); momAutoV = momSel ? 'x' : ''; momRender(); }
                 }
                 lgExpApply(); lgSplitUpdate(); try { renderMccResults(true); } catch (er) { }
             } else if (x.type === 'income') {
                 setVal('lgIncSrc', x.src); try { lgSrcPicker(); } catch (er) { } setVal('lgIncAcc', x.acc); try { lgIncAccRender(); } catch (er) { } setVal('lgIncAmt', x.amt); setVal('lgIncNote', (x.note != null ? x.note : x.name));
             } else {
                 setSel('lgTrFrom', x.acc); setSel('lgTrTo', x.to); setVal('lgTrAmt', x.amt); setVal('lgTrNote', (x.note != null ? x.note : x.name));
-                if (famIs(x.to) && x.acc !== x.to) momSel = mumFor(x); try { momRender(); } catch (er) { }
+                if (famIs(x.to) && x.acc !== x.to) { momSel = mumFor(x); momAutoV = momSel ? 'x' : ''; } try { momRender(); } catch (er) { }
             }
         } catch (er) { console.error(er); }
         if (view) view.style.display = 'none';
