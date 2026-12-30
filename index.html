@@ -1389,6 +1389,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             <div id="lgTransfer" class="hidden space-y-4">
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Transfer from</label><select id="lgTrFrom" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1 block pt-1">to</label><select id="lgTrTo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></select></section>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Amount</label><div class="flex items-center gap-2 px-3 rounded-xl border border-slate-200 bg-white"><span class="text-sm font-bold text-slate-500">$</span><input id="lgTrAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" class="w-full py-2.5 text-sm font-medium text-slate-900 bg-transparent outline-none"></div></section>
+                <style>#lgTrCardBox #mccResults>p,#lgTrCardBox #mccResults [data-sel="0"],#lgTrCardBox #mccResults .mt-2,#lgTrCardBox h2{display:none!important}#lgTrCardBox #mccResults [data-sel="1"]{outline:0}</style>
+                <div id="lgTrCardBox" class="hidden space-y-4"></div>
                 <section class="space-y-2"><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">Note</label><input id="lgTrNote" type="text" autocomplete="off" placeholder="" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900"></section>
                 <section id="lgTrMomBox" class="hidden space-y-2"></section>
                 <button type="button" onclick="lgSaveTransfer()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm transition active:scale-95">Save</button>
@@ -4066,6 +4068,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const f = document.getElementById('lgTrFrom'), t = document.getElementById('lgTrTo');
             if (f) { f.value = id; if (f._pk) f._pk._open = false; lgPicker(f); }
             if (t) { t.value = ''; if (t._pk) t._pk._open = false; lgPicker(t); }
+            lgTrCardApply();
             const am = document.getElementById('lgTrAmt'); if (am) setTimeout(() => { try { am.focus(); } catch (e) { } }, 60);
         }
         function accTxList(id, page) {
@@ -4437,7 +4440,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 sel._cv = false;
                 if (rows.length === 1 && !(rows[0].id === 'a2' && d.accounts.some(a => a.p === 'a2'))) { sel.value = rows[0].id; post(); return; }
                 sel._pend = gid; w._open = false;
-                if (g0 && g0.id !== gid) { sel.value = ''; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); } else { if (g0 && g0.id === gid) sel._pend = null; lgPicker(sel); }
+                if (g0 && g0.id !== gid) { sel.value = ''; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); if (sel.id === 'lgTrFrom') lgTrCardApply(); } else { if (g0 && g0.id === gid) sel._pend = null; lgPicker(sel); }
             }; });
             w.querySelectorAll('.lgp-pill').forEach(b => { b.onclick = () => {
                 if (b.getAttribute('data-cv')) { sel._cv = true; sel._pend = 'cash'; sel.value = ''; w._open = false; lgPicker(sel); if (sel.id === 'lgExpAcc') lgExpApply(); return; }
@@ -4529,6 +4532,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const TC = { income: ['#059669', '#d1fae5'], expense: ['#e11d48', '#ffe4e6'], transfer: ['#4f46e5', '#e0e7ff'] };
             [['income', 'lgTabIncome'], ['expense', 'lgTabExpense'], ['transfer', 'lgTabTransfer']].forEach(p => { const b = document.getElementById(p[1]); if (!b) return; b.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition'; const c = TC[p[0]], on = p[0] === t; b.style.background = on ? c[0] : c[1]; b.style.color = on ? '#fff' : c[0]; b.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,.2)' : 'none'; });
             const m = document.getElementById('mccMainContent'); if (m) m.scrollTop = 0;
+            try { lgTrCardApply(); } catch (e) { console.error(e); }
             try { momRender(); } catch (e) { }
         }
         function lgDateVal() { const v = (document.getElementById('lgDate') || {}).value; return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : getTodayStr(); }
@@ -4542,7 +4546,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             lgFillSelect(document.getElementById('lgIncAcc'), true);
             lgFillSelect(document.getElementById('lgTrFrom'), true);
             lgFillSelect(document.getElementById('lgTrTo'), true);
-            ['lgTrFrom', 'lgTrTo'].forEach(i => { const e = document.getElementById(i); if (e) { e.onchange = momRender; e._onpick = momRender; } });
+            ['lgTrFrom', 'lgTrTo'].forEach(i => { const e = document.getElementById(i); if (e) { e.onchange = e._onpick = () => { momRender(); lgTrCardApply(); }; } });
             lgFillSelect(document.getElementById('lgExpAcc'), true);
             ['lgIncAcc', 'lgTrFrom', 'lgTrTo', 'lgExpAcc'].forEach(i => { const e = document.getElementById(i); e.value = ''; e._pend = null; });
             lgRefreshPickers();
@@ -4755,7 +4759,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (now && now !== momAutoV) return false;
             const g = id => { const e = document.getElementById(id); return e ? String(e.value || '') : ''; }, tm = g('lgTime');
             const hh = /^\d\d:/.test(tm) && window._lgEdit ? tm.slice(0, 2) : lgDateVal() === getTodayStr() ? new Date().getHours() : '';
-            const v = lgType === 'transfer' ? famGuess('', g('lgTrNote'), hh) : famGuess(g('lgExpCat'), g('lgExpNote') + ' ' + g('mccSearch'), hh, /^\d{4}$/.test(g('mccCodeInput')) ? g('mccCodeInput') : '');
+            const v = lgType === 'transfer' ? (lgTrCard() ? famGuess('', g('lgTrNote') + ' ' + g('mccSearch'), hh, /^\d{4}$/.test(g('mccCodeInput')) ? g('mccCodeInput') : '') : famGuess('', g('lgTrNote'), hh)) : famGuess(g('lgExpCat'), g('lgExpNote') + ' ' + g('mccSearch'), hh, /^\d{4}$/.test(g('mccCodeInput')) ? g('mccCodeInput') : '');
             const sel = !v ? '' : MOM_CATS.indexOf(v) >= 0 ? v : '\u5176\u4ed6', oth = sel === '\u5176\u4ed6' ? v : '', nx = sel ? sel + '|' + oth : '';
             if (nx === now) return false;
             momSel = sel; momOth = oth; momAutoV = nx; return true;
@@ -4915,14 +4919,79 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)], ['Fares', nFares + ' pending fare' + (nFares === 1 ? '' : 's') + ' confirmed'], ['Tracker', actM(a2) + ' logged as ' + (sgc.cat === 'commute' ? 'Commute' : 'Transportation') + ' on ' + lgAccName(to)]]);
                 return;
             }
-            lgAdd(Object.assign({ id: Date.now(), type: 'transfer', date: lgDateVal(), amt: a2, acc: from, to: to, note: note }, famIs(to) && from !== to ? { ml: momLabel() } : {}));
+            const ent = Object.assign({ type: 'transfer', date: lgDateVal(), amt: a2, acc: from, to: to, note: note }, famIs(to) && from !== to ? { ml: momLabel() } : {}), card = lgTrCard();
+            if (card) {
+                if (!lgTrCardOk(card)) { showToast('Enter a merchant or MCC first'); return; }
+                lgTrCardLog(card, { entry: ent }); closeMccModal(); lgBackToTx(); return;
+            }
+            const cm = lgTrChocoAdd(lgAdd(Object.assign({ id: Date.now() }, ent)));
             closeMccModal(); showToast('Transferred $' + amt.toFixed(2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to));
-            actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]]);
+            actToast([['Transfer', actM(a2) + ' from ' + lgAccName(from) + ' to ' + lgAccName(to)]].concat(cm ? [['Card', '+' + cm.toFixed(1) + ' Max Miles pending']] : []));
             lgBackToTx();
         }
         // Expense: only the card trackers need merchant / MCC / the card comparison
         const LG_TRACKER = { a7: 'Maybank F&F', a8: 'Maybank XL', a9: 'HSBC Revolution', a10: 'KrisFlyer UOB', a5: 'Chocolate Visa' };
-        function lgExpCard() { const e = document.getElementById('lgExpAcc'); return e ? (LG_TRACKER[e.value] || '') : ''; }
+        // a transfer paid with a card earns like a purchase: the merchant section moves into the transfer form and the card tracker gets an entry
+        const lgTrMode = () => lgType === 'transfer' && !window._lgHeyLeg;
+        function lgTrCard() {
+            if (!lgTrMode()) return '';
+            const f = (document.getElementById('lgTrFrom') || {}).value, ed = window._lgEdit;
+            if (!f || f === 'a5' || (ed && (ed.hist || ed.trFrom === f))) return '';
+            return LG_TRACKER[f] || '';
+        }
+        function lgTrCardApply() {
+            const box = document.getElementById('lgTrCardBox'); if (!box) return;
+            if (!window._lgCardSecs) window._lgCardSecs = [...document.querySelectorAll('#mccExpenseWrap .lgx-card')].map(s => { const m = document.createComment(''); s.parentNode.insertBefore(m, s); return [s, m]; });
+            const on = !!lgTrCard(), was = !box.classList.contains('hidden');
+            if (on) {
+                if (lgHey.st !== null) lgHeyReset();
+                if (!was) window._lgCardSecs.forEach(p => box.appendChild(p[0]));
+                box.classList.remove('hidden');
+                lgTrCardCalc();
+            } else if (was) {
+                window._lgCardSecs.forEach(p => p[1].parentNode.insertBefore(p[0], p[1].nextSibling));
+                box.classList.add('hidden');
+                document.getElementById('mccSpend').value = ''; lgSplitUpdate(); renderMccResults();
+            }
+        }
+        function lgTrCardCalc() {
+            const a = lgR2(lgNum('lgTrAmt')); clearTimeout(mccSpendTimer); mccSpendTimer = null;
+            document.getElementById('mccSpend').value = a > 0 ? a.toFixed(2) : ''; renderMccResults();
+        }
+        function lgTrCardOk(card) { lgTrCardCalc(); return !!(mccSelected && mccLogCtx && mccLogCtx.spend > 0 && mccLogCtx.cats[card]); }
+        // log = { entry } for a new transfer, or { id } for one that is already in the ledger
+        function lgTrCardLog(card, log) {
+            try { if (mccSelected && mccSelected.isNew) mccRememberNew(mccSelected.name, mccSelected.mcc, mccLocation === 'overseas'); } catch (e) { }
+            window._lgTrLog = log; mccLoggedSig = {};
+            try { logMccTransaction(card); } catch (e) { console.error(e); } finally { window._lgTrLog = null; }
+            if (log.entry && !log.done) lgAdd(Object.assign({ id: Date.now() }, log.entry));
+        }
+        // Chocolate Finance: every transfer out earns Max Miles by the card's rule, except between its own sub-accounts
+        const lgTrChoco = (from, to) => from === 'a5' && !CHOCO[to];
+        const lgChocMiles = amt => Math.ceil(Math.round(amt * 100) / 10) / 10;
+        function lgTrChocoAdd(id) {
+            const e = lgLoad().find(x => x.id === id); if (!e || !lgTrChoco(e.acc, e.to)) return 0;
+            let mid = id; while (milesEntries.some(m => m.id === mid)) mid++;
+            const n = lgChocMiles(e.amt); milesEntries.push({ id: mid, source: 'max_chocolate', amount: n, note: e.note || '', date: e.date, postedDate: null, confirmed: false }); saveMilesEntries();
+            e.mIds = [mid]; lgSave(); try { renderApp(); } catch (x) { } return n;
+        }
+        // after a transfer is edited, what it earned follows the new amount, date and accounts
+        function lgTrEdMiles(ed, e) {
+            const had = lgTrChoco(ed.trFrom, ed.trTo), has = lgTrChoco(e.acc, e.to);
+            if (e.mIds && e.mIds.length) {
+                if (ed.trFrom !== e.acc || had !== has) { milesEntries = milesEntries.filter(m => e.mIds.indexOf(m.id) < 0); delete e.mIds; }
+                else milesEntries.forEach(m => {
+                    if (e.mIds.indexOf(m.id) < 0) return;
+                    if (Math.abs(ed.trAmt - e.amt) > 0.004) m.amount = m.source === 'max_chocolate' ? lgChocMiles(e.amt) : m.source === 'kf_krisplus' ? Math.floor(m.amount * e.amt / ed.trAmt + 1e-9) : Math.round(m.amount * e.amt / ed.trAmt * 10) / 10;
+                    if (m.source !== 'max_chocolate' && m.postedDate === m.date) m.postedDate = e.date; else if (m.postedDate && m.postedDate < e.date) m.postedDate = e.date;
+                    m.date = e.date;
+                });
+                saveMilesEntries();
+            }
+            if (has && !had) lgTrChocoAdd(e.id);
+        }
+        document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'lgTrAmt' && lgTrCard()) { clearTimeout(mccSpendTimer); mccSpendTimer = setTimeout(() => { if (lgTrCard()) lgTrCardCalc(); }, 300); } });
+        function lgExpCard() { const e = document.getElementById(lgTrMode() ? 'lgTrFrom' : 'lgExpAcc'); return e ? (LG_TRACKER[e.value] || '') : ''; }
         function lgExpPlain() { if (window._lgEdit) return true; const e = document.getElementById('lgExpAcc'); return !!(e && e.value && !LG_TRACKER[e.value]); }
         function lgExpApply() {
             const w = document.getElementById('mccExpenseWrap'); if (!w) return;
@@ -4947,7 +5016,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const r = document.getElementById('mccResults'); if (r) r.style.display = '';
         }
         function lgHeyCheck() {
-            if (window._lgHeyLeg) return;
+            if (window._lgHeyLeg || lgType === 'transfer') return;
             if (!mccSelected || mccSelected.name !== 'Grab Food') { if (lgHey.st !== null) lgHeyReset(); return; }
             if (lgHey.st !== null) return;
             lgHey.st = 'ask'; lgHeyAskOpen();
@@ -5189,6 +5258,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             return ids;
         }
         function lgFromCard(ctx) {
+            const tl = window._lgTrLog;
+            if (tl) { tl.done = true; if (tl.id == null) tl.id = lgAdd(Object.assign({ id: Date.now() + 7 }, tl.entry, { note: tl.entry.note || ctx.note || '' })); return [tl.id]; }
             const acc = document.getElementById('lgExpAcc') ? document.getElementById('lgExpAcc').value : '';
             if (!acc || !(ctx.spend > 0)) return null;
             if (window._lgHeyLeg) return null;
@@ -5834,7 +5905,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 lgIncOthers = !lst.some(n => { const a = n !== '*' && lgAccByName(n); return a && a.id === acc; }); lgIncAccRender();
                 v('lgIncNote').value = ed.hist ? '' : (one.note || '');
             } else if (ty === 't') {
-                const from = ed.hist ? ed.accId : one.acc, to = ed.hist ? ed.toId : one.to;
+                const from = ed.hist ? ed.accId : one.acc, to = ed.hist ? ed.toId : one.to; ed.trFrom = from; ed.trTo = to; ed.trAmt = Number(it.amt);
                 v('lgTrFrom').value = from; v('lgTrTo').value = to; ['lgTrFrom', 'lgTrTo'].forEach(i => lgPicker(v(i)));
                 v('lgTrAmt').value = String(it.amt); v('lgTrNote').value = ed.hist ? '' : (one.note || '');
                 const ml = one && one.ml; if (ml) { if (MOM_CATS.indexOf(ml) >= 0 && ml !== '\u5176\u4ed6') { momSel = ml; momOth = ''; } else { momSel = '\u5176\u4ed6'; momOth = ml; } momAutoV = 'x'; }
@@ -5861,6 +5932,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (momTrNeeded() && !momLabel()) { showToast('Select a category for ' + famWho()); return; }
                 const from = g('lgTrFrom'), to = g('lgTrTo'), amt = lgR2(lgNum('lgTrAmt'));
                 if (!from || !to) { showToast('Select both accounts'); return; } if (from === to) { showToast('Choose two different accounts'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; }
+                ed.trCard = lgTrCard(); if (ed.trCard && !lgTrCardOk(ed.trCard)) { showToast('Enter a merchant or MCC first'); return; }
                 const b = { type: 'transfer', amt: amt, acc: from, to: to, note: g('lgTrNote').trim() }; if (famIs(to) && from !== to) b.ml = momLabel(); built = [b];
             } else {
                 const acc = g('lgExpAcc'), amt = lgNum('mccSpend');
@@ -5895,15 +5967,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             old.slice(built.length).forEach(e => { const j = L.indexOf(e); if (j >= 0) L.splice(j, 1); });
             old.slice(0, built.length).forEach(e => { if (e.kfTx != null) { const kt = sgTrkList(e.trk || 'kf').find(x => x.id === e.kfTx); if (kt) { kt.amount = e.amt; kt.date = String(e.t || e.date).slice(0, 10); if (kt.postedDate && kt.postedDate < kt.date) kt.postedDate = kt.date; if (e.trk === 'ff') saveTransactions(); else saveKfUobTransactions(); } } });
             if (ck) {
-                const arr = xlnkArr(ck.k), tr = arr.find(x => x.id === ck.id), cardAcc = Object.keys(LG_TRACKER).find(a => XLNK[LG_TRACKER[a]] === ck.k), mainAcc = (document.getElementById('lgExpAcc') || {}).value;
-                if (tr && out.length && mainAcc === cardAcc && ed.ty === 'e') {
+                const arr = xlnkArr(ck.k), tr = arr.find(x => x.id === ck.id), cardAcc = Object.keys(LG_TRACKER).find(a => XLNK[LG_TRACKER[a]] === ck.k), mainAcc = (document.getElementById(ed.ty === 't' ? 'lgTrFrom' : 'lgExpAcc') || {}).value;
+                if (tr && out.length && mainAcc === cardAcc && (ed.ty === 'e' || ed.ty === 't')) {
                     const tot = lgR2(out.reduce((s, x) => s + x.amt, 0));
                     tr.lg = out.map(x => x.id); tr.amount = tot; tr.note = out[0].type === 'expense' ? out[0].note : (tr.note || ''); tr.date = date; if (tr.postedDate && tr.postedDate < date) tr.postedDate = date;
                     out[0].cardTx = { k: ck.k, id: ck.id }; lgSave(); xlnkPut(ck.k, arr);
                     try { xlnkCatSync(ck, oldCat, out[0].type === 'expense' ? out[0].cat : ''); } catch (x) { console.error(x); }
                 } else if (tr) { xlnkPut(ck.k, arr.filter(x => x.id !== ck.id)); }
             }
-            lgSave(); try { renderApp(); } catch (x) { }
+            if (ed.ty === 't' && out[0]) { try { lgTrEdMiles(ed, out[0]); } catch (x) { console.error(x); } }
+            lgSave(); if (ed.trCard && out[0]) lgTrCardLog(ed.trCard, { id: out[0].id });
+            try { renderApp(); } catch (x) { }
         }
         function lgEdHist(ed, t, b) {
             const it = ed.hist, ty = it.ty, a = txHistory(), r = a[it.hi]; if (!r) return;
@@ -9365,7 +9439,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 saveMilesEntries();
                 milesMsg = ' + ' + ctx.chocMiles.toFixed(1) + ' Max Miles';
             } else {
-                const tx = { id, amount: lgAccXVals().length ? Math.max(lgAccRem(), 0) : ctx.spend, category: cat, note: ctx.note, date, postedDate: null, confirmed: false };
+                const tx = { id, amount: !window._lgTrLog && lgAccXVals().length ? Math.max(lgAccRem(), 0) : ctx.spend, category: cat, note: ctx.note, date, postedDate: null, confirmed: false };
                 if (cardName === 'Maybank F&F') {
                     if (ctx.isMerchant) saveMerchantForKey('ff_' + cat, ctx.note);
                     transactions.push(tx); saveTransactions();
@@ -9402,7 +9476,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             showToast('Logged $' + ctx.spend.toFixed(2) + ' on ' + cardName + ' (pending)' + milesMsg);
             try {
                 const accEl = document.getElementById('lgExpAcc'), accId = accEl ? accEl.value : '';
-                const snap = (ctx.cardsSnap || []).find(c => c.name === cardName) || {}, rows = [['Expense', actM(ctx.spend) + ' using ' + (accId ? lgAccName(accId) : cardName)]];
+                const snap = (ctx.cardsSnap || []).find(c => c.name === cardName) || {}, tl = window._lgTrLog, te = tl && lgLoad().find(x => x.id === tl.id), rows = [te ? ['Transfer', actM(ctx.spend) + ' from ' + lgAccName(te.acc) + ' to ' + lgAccName(te.to)] : ['Expense', actM(ctx.spend) + ' using ' + (accId ? lgAccName(accId) : cardName)]];
                 if (cardName === 'Maybank F&F') rows.push(['Card', '+' + actM(snap.value || 0) + ' cashback pending']);
                 else if (cardName === 'Maybank XL') rows.push(['Card', '+' + formatMilesNumber((snap.miles || 0) / 0.4) + ' TreatsPoints (' + formatMilesNumber(snap.miles || 0) + ' miles) pending']);
                 else if (cardName === 'HSBC Revolution') rows.push(['Card', '+' + formatMilesNumber((snap.miles || 0) * 3) + ' reward points (' + formatMilesNumber(snap.miles || 0) + ' miles) pending']);
@@ -9410,7 +9484,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
                 else if (cardName === 'Chocolate Visa') rows.push(['Card', '+' + ctx.chocMiles.toFixed(1) + ' Max Miles pending']);
                 if (ctx.krisMiles > 0) rows.push(['Miles', '+' + formatMilesNumber(ctx.krisMiles) + ' additional miles from Kris+']);
                 if (ctx.voucherMiles > 0) rows.push(['Miles', '+' + ctx.voucherMiles.toFixed(1) + ' Max Miles from the voucher']);
-                actSplitRows(ctx.spend).forEach(r => rows.push(r));
+                if (!te) actSplitRows(ctx.spend).forEach(r => rows.push(r));
                 actToast(rows);
             } catch (e) { }
         }
@@ -14389,7 +14463,7 @@ var ANIM=[
     function getTok() { try { var k = Object.keys(localStorage).find(function (k) { return /^sb-.*-auth-token$/.test(k); }); return k ? JSON.parse(localStorage.getItem(k)).access_token || '' : ''; } catch (e) { return ''; } }
     var sampleP = null; function getSample() { if (!sampleP) sampleP = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; }) : Promise.resolve(null); return sampleP; }
     function sfx() { var rl = remList().slice(0, 40).map(function (t, i) { return (i + 1) + '. ' + t.replace(/\n/g, ' / ').slice(0, 500); }).join(' | '); return SFX0 + ' The note may contain typos, spelling mistakes, nicknames or mixed English and Chinese; as long as the meaning is clear, treat it as correct and use the right account, merchant, category, voucher or reminder. For a reminder you may add "edit" (the NUMBER of the existing reminder in the list below) when the note is about something an existing reminder already tracks, such as adding spend to a promotion total, and then "name" is the full new text of that reminder, keeping everything else exactly as listed and only the asked change made (do the arithmetic). Example: existing 1. "Dining Promotion [Total Spent: $100.00]", the note says additional $20 spent to the dining promo, gives edit 1 and name "Dining Promotion [Total Spent: $120.00]". Existing reminders: ' + (rl || 'none') + '. Points accounts (loyalty programmes that hold points): ' + (ptl() || 'none') + '. Existing vouchers and loyalty points: ' + (vcl() || 'none') + '. When the user says the expiry of one of these changed or was extended, use type voucher with "edit" the NUMBER of the voucher in its list and "date" the new expiry date. If an existing reminder also mentions it, add a second item of type reminder with "edit" the reminder number and "name" the full new reminder text with only the date changed. When the user says SimplyGo fares were billed or charged to a card use type simplygo with account the card (Maybank Family & Friends or KrisFlyer UOB) and amount what was billed. When the user says a credit card bill was paid, settled or cleared use type paybill with account the card and amount what was paid or null. Use type bill only for a new statement amount with a due date. For airline miles use type miles with "kind" log earn, convert or redeem, "source" one of kf_flights, kf_krisplus, kf_chope, kf_creditcards, kf_yuu, kf_others (KrisFlyer) or max_chocolate, max_atome, max_voucher, max_heymax, max_others (Max Miles) for earn, "convert" choco (Chocolate Finance returns in dollars become Max Miles) or max (Max Miles become KrisFlyer miles) for convert, "amount" the miles (dollars for convert choco), "flightCost" the dollar value of the flight for redeem or null, and "name" a short note.'; }
-    var SFX0 = ' For an expense you may also add "merchant" (the shop or restaurant name only), "mcc" (a 4 digit merchant category code only if the user wrote one, else empty) and "split" (a list of {"who":"Mother|Father|Others","amount":number} for what other people owe the user; the user\'s own share is not listed and amount stays the total charged). Example: Lunch at Yakiniku Like (MCC 5812) total $50 on XL, mom $20, dad $20, me $10 gives one expense, name Lunch at Yakiniku Like, amount 50, account Maybank XL Rewards Card, merchant Yakiniku Like, mcc 5812, category Meals, split Mother 20 and Father 20. When any part is for or with Mother or Father (an expense split or a transfer to them), also add "label", the one pill that fits best, whether the note is in English or Chinese: \u65e9\u9910 (breakfast), \u5348\u9910 (lunch), \u665a\u9910 (dinner or supper), \u9762\u5305/\u7cd5\u70b9 (pastries, cakes, bread, snacks, dessert, drinks, bubble tea, coffee), \u5fb7\u58eb (taxi, Grab, Gojek, any ride), 4D, TOTO, \u8d85\u5e02\u8d2d\u7269 (supermarket, groceries, household shopping) or \u5176\u4ed6 (anything else, then also add "labelOther", a short Chinese description such as \u836f\u8d39 for medicine). Meals that are not clearly a time of day follow the time of day now. For any public transport fare (MRT, LRT, bus, train, tram, ferry, EZ-Link, SimplyGo) the merchant is SimplyGo, mcc 4111 and category Transport; taxis, Grab and Gojek are not public transport. For a new reminder leave "date" empty unless the user states a date, deadline or expiry, or a relative one such as 15 days before 8 June, tomorrow or next Friday; then work out the real date as YYYY-MM-DD (an offset counts from the stated date, and a date without a year is the next upcoming one) and keep "name" to the task alone, with no date written in it (for an expiry end the name with the word expires). Example: Remind me to purchase China Train Tickets 15 days before 8 June gives name Purchase China Train Tickets and date 24 May of the next year it falls in. A reminder with no date is fine and stays without one. If the note is a greeting, thanks, casual chat, a question about how the app works or what it can do, or a question or a request to look something up, show, list, total, compare, check or explain something about the user\'s own money, accounts, cards, spending, miles, reminders or vouchers (for example how much did I spend on dining last month, what is my net worth, when does my voucher expire, which card has the most owed) and does not ask to log, change or add anything, reply with exactly [{"type":"ask"}] and nothing else. If the note asks to change or recategorise several existing logs at once (for example change all my Grab logs to Transport, move the Dine out logs to Meals) and does not add a new log, reply with exactly [{"type":"bulk","find":"words to look for in the log note, written in lowercase, alternatives separated by |, or empty","fromCat":"the category the logs are in now if the user named one, else empty","to":"the new category, written exactly as listed with its sub category if one fits","since":"YYYY-MM-DD or empty","until":"YYYY-MM-DD or empty"}] and nothing else; a month with no year is the current year, and this month means from its first day to today. If the note is about a loyalty programme that appears in the list of points accounts below (earning points, using or redeeming points, stating a new points total, or changing or extending the expiry date of the points), give an item of type points: "account" the programme name as listed, "op" add for earned points, sub for points used or redeemed, or set when the user states the new total, "points" the number (or null when only the expiry changes), "expiry" the new expiry date as YYYY-MM-DD (work out the real date from the current expiry shown in the list when the user says extend by some months; empty when the expiry is not mentioned), and "create" true only when the user says to add a new loyalty programme that is not in the list. Use type points instead of voucher for these programmes. Only add "note" when the user wrote it after the word note (for example note: no onions), exactly as written; otherwise leave note empty, never copy the title or merchant into it.';
+    var SFX0 = ' For an expense, or a transfer from a credit card, you may also add "merchant" (the shop or restaurant name only), "mcc" (a 4 digit merchant category code only if the user wrote one, else empty) and "split" (a list of {"who":"Mother|Father|Others","amount":number} for what other people owe the user; the user\'s own share is not listed and amount stays the total charged). Example: Lunch at Yakiniku Like (MCC 5812) total $50 on XL, mom $20, dad $20, me $10 gives one expense, name Lunch at Yakiniku Like, amount 50, account Maybank XL Rewards Card, merchant Yakiniku Like, mcc 5812, category Meals, split Mother 20 and Father 20. When any part is for or with Mother or Father (an expense split or a transfer to them), also add "label", the one pill that fits best, whether the note is in English or Chinese: \u65e9\u9910 (breakfast), \u5348\u9910 (lunch), \u665a\u9910 (dinner or supper), \u9762\u5305/\u7cd5\u70b9 (pastries, cakes, bread, snacks, dessert, drinks, bubble tea, coffee), \u5fb7\u58eb (taxi, Grab, Gojek, any ride), 4D, TOTO, \u8d85\u5e02\u8d2d\u7269 (supermarket, groceries, household shopping) or \u5176\u4ed6 (anything else, then also add "labelOther", a short Chinese description such as \u836f\u8d39 for medicine). Meals that are not clearly a time of day follow the time of day now. For any public transport fare (MRT, LRT, bus, train, tram, ferry, EZ-Link, SimplyGo) the merchant is SimplyGo, mcc 4111 and category Transport; taxis, Grab and Gojek are not public transport. For a new reminder leave "date" empty unless the user states a date, deadline or expiry, or a relative one such as 15 days before 8 June, tomorrow or next Friday; then work out the real date as YYYY-MM-DD (an offset counts from the stated date, and a date without a year is the next upcoming one) and keep "name" to the task alone, with no date written in it (for an expiry end the name with the word expires). Example: Remind me to purchase China Train Tickets 15 days before 8 June gives name Purchase China Train Tickets and date 24 May of the next year it falls in. A reminder with no date is fine and stays without one. If the note is a greeting, thanks, casual chat, a question about how the app works or what it can do, or a question or a request to look something up, show, list, total, compare, check or explain something about the user\'s own money, accounts, cards, spending, miles, reminders or vouchers (for example how much did I spend on dining last month, what is my net worth, when does my voucher expire, which card has the most owed) and does not ask to log, change or add anything, reply with exactly [{"type":"ask"}] and nothing else. If the note asks to change or recategorise several existing logs at once (for example change all my Grab logs to Transport, move the Dine out logs to Meals) and does not add a new log, reply with exactly [{"type":"bulk","find":"words to look for in the log note, written in lowercase, alternatives separated by |, or empty","fromCat":"the category the logs are in now if the user named one, else empty","to":"the new category, written exactly as listed with its sub category if one fits","since":"YYYY-MM-DD or empty","until":"YYYY-MM-DD or empty"}] and nothing else; a month with no year is the current year, and this month means from its first day to today. If the note is about a loyalty programme that appears in the list of points accounts below (earning points, using or redeeming points, stating a new points total, or changing or extending the expiry date of the points), give an item of type points: "account" the programme name as listed, "op" add for earned points, sub for points used or redeemed, or set when the user states the new total, "points" the number (or null when only the expiry changes), "expiry" the new expiry date as YYYY-MM-DD (work out the real date from the current expiry shown in the list when the user says extend by some months; empty when the expiry is not mentioned), and "create" true only when the user says to add a new loyalty programme that is not in the list. Use type points instead of voucher for these programmes. Only add "note" when the user wrote it after the word note (for example note: no onions), exactly as written; otherwise leave note empty, never copy the title or merchant into it.';
     function sysPrompt() { return 'You turn short personal notes into entries for a finance app. Today is ' + iso(now0()) + '. Reply with a JSON array only, no other text. Each item: {"type":"voucher|bill|reminder|expense|income|transfer","name":"","amount":number|null,"date":"YYYY-MM-DD","repeat":"monthly|","account":"","to":"","category":""}. Accounts: ' + accs().map(function (a) { return a.name; }).join(', ') + '. Expense categories: ' + catPrompt(EXPENSE_CATS) + '. Income sources: ' + catPrompt(INCOME_SOURCES) + '. Use "category" for the expense category or income source, always the full form with its sub category when one fits, written exactly as listed (for example Meals \u203A Dine out/Takeaway, Transport \u203A Public Transport, Transport \u203A Taxi/PHV). Dates without a year mean the next upcoming one, except spending which is today or earlier. For a voucher put its dollar value in amount and its expiry in date, and add "section" using your own knowledge of the brand: mall (shopping mall, department store, supermarket, retail or general gift vouchers such as Takashimaya, CapitaLand, NTUC FairPrice, Uniqlo), rest (restaurant, cafe, food and drink or dining vouchers such as Din Tai Fung, Paradise Dynasty, Starbucks drink vouchers, Toast Box). Nicknames: XL = Maybank XL Rewards Card, F&F = Maybank Family & Friends, HSBC = HSBC Revolution, KF or KrisFlyer = KrisFlyer UOB, Citi = Citi Cashback+, DBS = DBS Multiplier, Choco = Chocolate Finance, Mum or Mom = Mother, Dad = Father. Meals out, kopi and bubble tea are Meals or Snacks, MRT, bus, Grab and Gojek rides are Transport. Name is a short title in sentence case without the amount. When the account is not stated leave it empty, never guess. Include one item per thing mentioned.' + sfx(); }
     async function run() { var txt = document.getElementById('sfIn').value; if (chatOn && txt.trim() && !busy && !(/\d/.test(txt) && !/[?\uff1f]/.test(txt))) { await answerQ(txt.trim()); return; } if (txt.trim() && !busy) { var hasTok = !!getTok(), smp = hasTok ? null : await getSample(); if (hasTok || smp) { items = []; ai = null; askAI(txt); return; } } items = parse(txt); ai = txt.trim() ? 'Claude was not available, so this is the basic reading.' : null; if (!items.length) { document.getElementById('sfOut').innerHTML = '<div class="note" style="text-align:center;padding:14px">Nothing found.</div>'; return; } render(); }
     /* ---------- Claude (through the private Supabase function) ---------- */
@@ -14665,7 +14739,7 @@ var ANIM=[
         var d = /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : '', amt = typeof o.amount === 'number' && o.amount > 0 ? o.amount : null, acc = accByName(o.account), to = accByName(o.to), cat = catOf(EXPENSE_CATS, o.category), nm = String(o.name || '').slice(0, 80);
         if (isTx({ type: type }) && !d) d = iso(now0());
         var spl = Array.isArray(o.split) ? o.split.map(function (q) { return q && { to: accByName(q.who), amt: typeof q.amount === 'number' && q.amount > 0 ? q.amount : null }; }).filter(function (q) { return q && q.to && q.to !== acc; }) : [];
-        var x = { id: id, on: true, type: type, name: nm, merchant: type === 'expense' ? String(o.merchant || '').slice(0, 60) : '', mcc: type === 'expense' && /^\d{4}$/.test(String(o.mcc || '')) ? String(o.mcc) : '', split: type === 'expense' ? spl : [], amt: amt, date: d, repeat: '', acc: acc, to: to, cat: cat, catGuess: false, src: type === 'income' ? (catOf(INCOME_SOURCES, o.category) || incSrc(nm)) : '', log: true, mer: '', raw: 'Read by Claude: ' + nm, hits: [] };
+        var x = { id: id, on: true, type: type, name: nm, merchant: type === 'expense' || type === 'transfer' ? String(o.merchant || '').slice(0, 60) : '', mcc: (type === 'expense' || type === 'transfer') && /^\d{4}$/.test(String(o.mcc || '')) ? String(o.mcc) : '', split: type === 'expense' ? spl : [], amt: amt, date: d, repeat: '', acc: acc, to: to, cat: cat, catGuess: false, src: type === 'income' ? (catOf(INCOME_SOURCES, o.category) || incSrc(nm)) : '', log: true, mer: '', raw: 'Read by Claude: ' + nm, hits: [] };
         if (type === 'bill' && !x.acc) x.acc = acc;
         if (type === 'simplygo') x.acc = { a7: 'a13', a10: 'a14', a13: 'a13', a14: 'a14' }[acc] || '';
         if (type === 'paybill') { x.acc = /^a(7|8|9|10|11|12)$/.test(acc) ? acc : ''; }
@@ -14690,7 +14764,7 @@ var ANIM=[
                 var card = lgExpCard(); if (card) { var c = mccLogCtx; return !!(c && c.spend > 0 && c.cats && c.cats[card]); } return true;
             }
             if (x.type === 'income') return !!(x.acc && x.src && x.amt > 0);
-            if (x.type === 'transfer') return !!(x.acc && x.to && x.acc !== x.to && x.amt > 0) && !(momTrNeeded() && !momLabel());
+            if (x.type === 'transfer') return !!(x.acc && x.to && x.acc !== x.to && x.amt > 0) && !(momTrNeeded() && !momLabel()) && (!lgTrCard() || lgTrCardOk(lgTrCard()));
         } catch (e) { }
         return false;
     }
@@ -14773,7 +14847,7 @@ var ANIM=[
             } else if (x.type === 'income') {
                 setVal('lgIncSrc', x.src); try { lgSrcPicker(); } catch (er) { } setVal('lgIncAcc', x.acc); try { lgIncAccRender(); } catch (er) { } setVal('lgIncAmt', x.amt); setVal('lgIncNote', (x.note != null ? x.note : x.name));
             } else {
-                setSel('lgTrFrom', x.acc); setSel('lgTrTo', x.to); setVal('lgTrAmt', x.amt); setVal('lgTrNote', (x.note != null ? x.note : x.name));
+                setSel('lgTrFrom', x.acc); setSel('lgTrTo', x.to); setVal('lgTrAmt', x.amt); setVal('lgTrNote', (x.note != null ? x.note : x.name)); try { lgTrCardApply(); if (lgTrCard() && x.merchant) { mccSetCodeInput(x.mcc || '', false); setVal('mccSearch', x.merchant); onMccSearch(); } } catch (er) { console.error(er); }
                 if (famIs(x.to) && x.acc !== x.to) { momSel = mumFor(x); momAutoV = momSel ? 'x' : ''; } try { momRender(); } catch (er) { }
             }
         } catch (er) { console.error(er); }
@@ -14885,7 +14959,12 @@ var ANIM=[
                 if (x.type === 'voucher') { var o = vchLoad(); var key = x.vkind || vchKey(x.name); o[key].push({ n: x.name + (x.amt > 0 && !/\$/.test(x.name) ? ' $' + x.amt : ''), d: x.date }); vchSave(o); rows.push(['Voucher', x.name + ' expires ' + fmtD(x.date)]); }
                 else if (x.type === 'reminder') { var a = []; try { a = JSON.parse(localStorage.getItem('rem_v1') || '[]'); if (!Array.isArray(a)) a = []; } catch (e) { } a.push({ t: x.name + (x.date ? ' on ' + fmtD(x.date) : '') }); localStorage.setItem('rem_v1', JSON.stringify(a)); rows.push(['Reminder', x.name]); }
                 else if (x.type === 'bill') { var bj = {}; try { bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}; } catch (e) { } bj[x.acc] = [Math.round(x.amt * 100) / 100, x.date]; localStorage.setItem('acc_bill_v1', JSON.stringify(bj)); rows.push(['Bill', accById(x.acc).name + ' ' + m2(x.amt) + ' due ' + fmtD(x.date)]); }
-                else if (x.type === 'transfer') { lgAdd(Object.assign({ id: id, type: 'transfer', date: x.date, amt: Math.round(x.amt * 100) / 100, acc: x.acc, to: x.to, note: (x.note != null ? x.note : x.name) || '' }, famIs(x.to) && x.acc !== x.to ? { ml: x.name || '\u5176\u4ed6' } : {})); rows.push(['Transfer', m2(x.amt) + ' ' + accById(x.acc).name + ' \u2192 ' + accById(x.to).name]); }
+                else if (x.type === 'transfer') {
+                    var tcd = x.acc !== 'a5' && x.acc !== x.to && LG_TRACKER[x.acc], tcs = tcd ? merCands(x.merchant) : [], tcu = !tcs.length && !!x.merchant && /^\d{4}$/.test(String(x.mcc || ''));
+                    if (tcd && tcs.length !== 1 && !tcu) { bad.push(x); errs.push('Open the ' + accById(x.acc).name + ' transfer in the form to enter the merchant'); return; }
+                    lgAdd(Object.assign({ id: id, type: 'transfer', date: x.date, amt: Math.round(x.amt * 100) / 100, acc: x.acc, to: x.to, note: (x.note != null ? x.note : x.name) || '' }, famIs(x.to) && x.acc !== x.to ? { ml: x.name || '\u5176\u4ed6' } : {})); rows.push(['Transfer', m2(x.amt) + ' ' + accById(x.acc).name + ' \u2192 ' + accById(x.to).name]);
+                    if (tcd) { var dE = document.getElementById('lgDate'), dK = dE.value; dE.value = x.date; window._lgTrLog = { id: id }; try { logCard(x, tcs[0] || x.merchant, x.mcc); } finally { window._lgTrLog = null; dE.value = dK; } } else lgTrChocoAdd(id);
+                }
                 else if (x.type === 'income') { lgAdd({ id: id, type: 'income', date: x.date, amt: Math.round(x.amt * 100) / 100, acc: x.acc, src: x.src, note: (x.note != null ? x.note : x.name) || '' }); if (!inc1) inc1 = x; rows.push(['Income', m2(x.amt) + ' to ' + accById(x.acc).name + ' (' + x.src + ')']); }
                 else {
                     var cands = merFor(x), mer = x.log && cands.length ? (x.mer && cands.indexOf(x.mer) >= 0 ? x.mer : cands[0]) : '', logged = false;
