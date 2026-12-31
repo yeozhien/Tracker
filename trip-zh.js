@@ -25,7 +25,7 @@
 #tripView .tv-n{flex:1;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#tripView .tv-row small{display:block;font-size:13px;font-weight:500;color:#55677a;margin-top:2px}#tripView .tv-m{font-size:15px;font-weight:700;text-align:right;white-space:nowrap}#tripView .tv-chip{display:inline-block;background:#0b63c4;color:#fff;border-radius:10px;padding:8px 13px;font-size:14px}
 #tripView .ok{color:#15803d}#tripView .pj,#tripView .tv-row small.pj{color:#bf4b08}
 #tripView .tv-gh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 0 8px;border-bottom:2px solid #0c1b2a}#tripView .tv-gh h3{font-size:17px;line-height:1.2;font-weight:800}#tripView .tv-gh p{font-size:13px;font-weight:600;color:#55677a;margin-top:2px}#tripView .tv-gh>div{flex:1}#tripView .tv-gh b{flex:none;font-size:15px;font-weight:800;white-space:nowrap}#tripView .tv-gs{display:flex;flex-direction:column;gap:22px;padding-top:4px}
-#tripView .tv-plus{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0b63c4}#tripView .tv-t{flex:none;width:48px;font-size:15px;font-weight:700;color:#55677a}#tripView .tv-day1 .tv-gh{align-items:center}#tripView .tv-day1 .tv-row{min-height:48px}
+#tripView .tv-plus{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0b63c4}#tripView .tv-t{flex:none;width:48px;font-size:15px;font-weight:700;color:#55677a}#tripView .tv-day1 .tv-gh{align-items:center;gap:14px;padding-bottom:10px}#tripView .tv-day1 .tv-gh p{font-size:16px;line-height:1.3;font-weight:800;color:#0c1b2a;margin:0}#tripView .tv-gh .tv-cal{flex:none;width:58px;border-radius:11px;overflow:hidden;background:#fff;border:1px solid #ccd5df;box-shadow:0 2px 5px rgba(12,27,42,.14);text-align:center;color:#0c1b2a;font-size:12px;line-height:1;font-weight:700}#tripView .tv-cal i,#tripView .tv-cal b,#tripView .tv-cal span{display:block;font-style:normal}#tripView .tv-cal i{background:#c8102e;color:#fff;padding:4px 0;font-weight:800}#tripView .tv-gh .tv-cal b{font-size:26px;line-height:1;padding:5px 0 2px}#tripView .tv-cal span{padding-bottom:6px;color:#55677a}#tripView .tv-day1 .tv-row{min-height:48px}
 @media(min-width:900px){#tripView .tv-pg{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:24px;padding:24px}#tripView .tv-hero{position:sticky;top:24px;height:calc(100vh - 48px);max-height:760px;border-radius:26px}#tripView #tvBox{margin:0;padding:0 0 24px;border-radius:0}#tripView .tv-tot b{font-size:24px}}
 @media(prefers-reduced-motion:no-preference){#tripView .tv-sl{scroll-behavior:smooth}}
 #tripView{font-family:system-ui,-apple-system,'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif}
@@ -33,6 +33,7 @@
 #tripView .tv-d{font-family:'Barlow Condensed','PingFang SC','Noto Sans SC',sans-serif}
 #tripView .tv-tabs button{font-size:17px;min-height:50px}#tripView .tv-tot span{font-size:16px}#tripView .tv-tot small{font-size:15px}
 #tripView .tv-n,#tripView .tv-m{font-size:18px}#tripView .tv-row small{font-size:15px}#tripView .tv-gh h3{font-size:20px}#tripView .tv-gh p{font-size:15px}#tripView .tv-gh b{font-size:18px}
+#tripView .tv-gh .tv-cal{width:66px;font-size:15px}#tripView .tv-gh .tv-cal b{font-size:30px}#tripView .tv-day1 .tv-gh p{font-size:18px}
 #tripView .tv-t{width:56px;font-size:17px}#tripView .tv-tbd{color:#55677a;font-weight:600}
 #tripView .tv-cr{font-size:12px;color:#5b6170;margin:6px 0 0}#tripView .tv-cr a{color:inherit}
 #tripCard{position:relative;display:block;width:100%;height:132px;padding:0;border:0;border-radius:18px;overflow:hidden;color:#fff;text-align:left;font:inherit;cursor:pointer;background:#24435c}
@@ -87,6 +88,7 @@
     return r || n;
   }
   var day = function (s) { var p = String(s || '').split('-'); return p.length === 3 ? +p[1] + '月' + +p[2] + '日' : ''; };
+  var wk = function (s) { return '日一二三四五六'[new Date(s + 'T00:00:00Z').getUTCDay()]; };
   function photo(k) { return photos[k] && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photos[k][1]) ? photos[k][1] : 'trip/' + k + '.jpg'; }
   function range() { var a = data.info.start.split('-'), b = data.info.end.split('-'); return +a[0] + '年' + +a[1] + '月' + +a[2] + '日至' + (a[1] === b[1] ? '' : +b[1] + '月') + +b[2] + '日'; }
 
@@ -181,7 +183,7 @@
     var a = sum(pre), b = sum(trip);
     if (tab === 'pre') { var ac = pre.reduce(function (s, x) { return s + (+x.a || 0); }, 0), p = a > ac + 0.001; h += tot([['已花费', ac, p && a], ['每人', ac / 3, p && a / 3]]) + list('pre', pre); }
     else if (tab === 'trip') h += tot([['已花费', b], ['每人', b / 3]]) + list('trip', trip);
-    else h += days().map(function (d) { return '<section class="tv-day1" data-d="' + d.d + '"><div class="tv-gh"><div><h3>' + day(d.d) + ' 周' + '日一二三四五六'[new Date(d.d + 'T00:00:00Z').getUTCDay()] + '</h3>' + (d.at ? '<p>' + d.at + '</p>' : '') + '</div></div>' + d.list.map(function (x) { return '<div class="tv-row"><span class="tv-t">' + esc(x.t || '') + '</span><span class="tv-n">' + esc(zh(x.n)) + '</span></div>'; }).join('') + '</section>'; }).join('');
+    else h += days().map(function (d) { return '<section class="tv-day1" data-d="' + d.d + '"><div class="tv-gh"><h3 class="tv-cal" aria-label="' + day(d.d) + ' 周' + wk(d.d) + '"><i>' + +d.d.slice(5, 7) + '月</i><b>' + +d.d.slice(8) + '</b><span>周' + wk(d.d) + '</span></h3><div>' + (d.at ? '<p>' + d.at + '</p>' : '') + '</div></div>' + d.list.map(function (x) { return '<div class="tv-row"><span class="tv-t">' + esc(x.t || '') + '</span><span class="tv-n">' + esc(zh(x.n)) + '</span></div>'; }).join('') + '</section>'; }).join('');
     box.innerHTML = h + '<p class="tv-cr">照片：汮汐、kallerna、LN9267、Frank Schulenburg、Liljimbo，<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>，<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>，已裁剪</p>';
     if (foc) { var f = box.querySelector('[data-v="' + foc + '"]'); if (f) f.focus({ preventScroll: true }); }
   }
