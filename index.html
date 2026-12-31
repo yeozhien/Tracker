@@ -4000,7 +4000,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function vchDel(k, i) { const o = vchLoad(); o[k].splice(i, 1); vchSave(o); vchRender(); }
         // ===== Family Trip tracker, opened inside the app by double tapping the Family Trip account =====
         const TV_CATS = ['Food', 'Transport', 'Attractions', 'Shopping', 'Cruise onboard', 'Tips', 'Other'], TV_CITIES = ['Nanjing', 'Shanghai', 'Cruise', 'Seoul', 'Other'], TV_PAYERS = ['Me', 'Mum', 'Dad'];
-        let tvTab = 'pre', tvTimer = null, tvCur = null;
+        let tvTab = 'pre', tvTimer = null, tvCur = null, tvSlide = null;
         function tvLoad(k) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
         function tvSave(k, a) { try { localStorage.setItem(k, JSON.stringify(a)); return true; } catch (e) { return false; } }
         const tvKey = l => l === 'pre' ? 'trip_pre_v1' : 'trip_trip_v1';
@@ -4029,13 +4029,17 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 #tripView *{box-sizing:border-box;min-width:0}#tripView button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}#tripView h1,#tripView h2,#tripView h3,#tripView p{margin:0}
 #tripView :focus-visible{outline:3px solid #0b63c4;outline-offset:2px}
 #tripView .tv-pg{max-width:560px;margin:0 auto}
-#tripView .tv-hero{position:relative;height:440px;color:#fff;background:#24435c;overflow:hidden}
+#tripView .tv-hero{position:relative;height:480px;color:#fff;background:#24435c;overflow:hidden}
 #tripView .tv-sl{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#tripView .tv-sl::-webkit-scrollbar{display:none}#tripView .tv-sl img{display:block;flex:none;width:100%;max-width:none;height:100%;object-fit:cover;scroll-snap-align:start}
 #tripView .tv-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,18,32,.4),rgba(6,18,32,0) 26%,rgba(6,18,32,.7) 55%,rgba(6,18,32,.92))}
 #tripView .tv-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;border-radius:22px;background:rgba(10,14,24,.72);color:#fff;font-size:14px;font-weight:700}
-#tripView .tv-tx{position:absolute;left:20px;right:20px;bottom:44px;pointer-events:none}#tripView .tv-tx p{font-size:15px;font-weight:700}#tripView .tv-tx h1{font-size:33px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:6px 0 12px;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
-#tripView #tvCd{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700}#tripView #tvCd b{font-size:46px;line-height:1;font-weight:800}
-#tripView .tv-dots{position:absolute;right:8px;bottom:30px;display:flex}#tripView .tv-dots button{width:26px;height:44px;display:flex;align-items:center;justify-content:center}#tripView .tv-dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.55)}#tripView .tv-dots [aria-current=true] i{width:22px;background:#fff}
+#tripView .tv-tx{position:absolute;left:20px;right:20px;bottom:76px;pointer-events:none}#tripView .tv-tx p{font-size:15px;font-weight:700}#tripView .tv-tx h1{font-size:33px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:6px 0 12px;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
+#tripView #tvCd{display:flex;flex-wrap:wrap;gap:8px clamp(8px,2.6vw,14px);--w:clamp(24px,8.3vw,38px);--h:calc(var(--w)*1.5)}#tripView .tv-g{text-align:center;font-size:13px;font-weight:600}#tripView .tv-g>div{display:flex;gap:3px;margin-bottom:5px}
+#tripView .tv-d{position:relative;width:var(--w);height:var(--h);perspective:180px;font:600 calc(var(--w)*1.28)/var(--h) 'Barlow Condensed','Arial Narrow',sans-serif;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#tripView .tv-d i{position:absolute;left:0;right:0;height:calc(50% - .5px);overflow:hidden;font-style:normal;background:#2b2d33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);backface-visibility:hidden}#tripView .tv-d i span{position:absolute;left:0;right:0;height:var(--h);text-align:center}
+#tripView .tv-d .t{top:0;border-radius:4px 4px 0 0;transform-origin:50% 100%}#tripView .tv-d .t span{top:0}#tripView .tv-d .b{bottom:0;background:#1b1c21;border-radius:0 0 4px 4px;transform-origin:50% 0}#tripView .tv-d .b span{bottom:0}
+#tripView .tv-d .f1{animation:tvF1 .22s ease-in forwards}#tripView .tv-d .f2{transform:rotateX(90deg);animation:tvF2 .22s .22s ease-out forwards}@keyframes tvF1{to{transform:rotateX(-90deg)}}@keyframes tvF2{to{transform:rotateX(0)}}
+#tripView .tv-dots{position:absolute;left:0;right:0;bottom:28px;display:flex;justify-content:center}#tripView .tv-dots button{width:26px;height:44px;display:flex;align-items:center;justify-content:center}#tripView .tv-dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.55)}#tripView .tv-dots [aria-current=true] i{width:22px;background:#fff}
 #tripView #tvBox{position:relative;margin-top:-26px;background:#fff;border-radius:26px 26px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 40px);display:flex;flex-direction:column;gap:16px}
 #tripView .tv-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:18px;background:#eef2f6;padding:4px}#tripView .tv-tabs button{min-height:44px;font-size:14px;font-weight:700;border-radius:14px}#tripView .tv-tabs [aria-selected=true]{background:#0c1b2a;color:#fff}
 #tripView .tv-tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#tripView .tv-tot div{background:#e6f0fb;border-radius:14px;padding:12px 14px}#tripView .tv-tot div:first-child{background:#eef2f6}#tripView .tv-tot span{display:block;font-size:14px;font-weight:600}#tripView .tv-tot b{display:block;font-size:clamp(18px,5.6vw,24px);font-weight:800;line-height:1.3}#tripView .tv-tot small{font-size:13px}
@@ -4055,7 +4059,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 @media(prefers-reduced-motion:no-preference){#tripView .tv-sl{scroll-behavior:smooth}}`;
         function openTripView() {
             closeTripView();
-            if (!document.getElementById('tvFont')) { const f = document.createElement('link'); f.id = 'tvFont'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'; document.head.appendChild(f); }
+            if (!document.getElementById('tvFont')) { const f = document.createElement('link'); f.id = 'tvFont'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Barlow+Condensed:wght@600&display=swap'; document.head.appendChild(f); }
             const w = document.createElement('div'); w.id = 'tripView';
             w.innerHTML = '<style>' + TV_CSS + '</style><div class="tv-pg"><section class="tv-hero" id="tvHero"></section><section id="tvBox"></section></div>';
             document.body.appendChild(w);
@@ -4070,27 +4074,44 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             w.addEventListener('submit', e => { e.preventDefault(); tvSubmit(); });
             w.addEventListener('change', e => { const k = e.target.getAttribute('data-ph'); if (k) tvSetPhoto(e.target, k); });
             w.addEventListener('keydown', e => { if (e.key === 'Escape' && tvCur) { e.stopPropagation(); tvSheetClose(); } });
-            tvHero(); tvDraw(); tvTimer = setInterval(tvTick, 1000);
+            tvHero(); tvDraw(); tvTimer = setInterval(tvTick, 250);
         }
-        function closeTripView() { clearInterval(tvTimer); tvTimer = null; tvCur = null; const w = document.getElementById('tripView'); if (w) w.remove(); }
+        function closeTripView() { clearInterval(tvTimer); clearTimeout(tvSlide); tvTimer = null; tvCur = null; const w = document.getElementById('tripView'); if (w) w.remove(); }
         function tvHero() {
             const h = document.getElementById('tvHero'); if (!h) return;
-            h.innerHTML = '<div class="tv-sl" id="tvSl" tabindex="0" aria-label="Photos">' + TV_PHOTOS.map(p => '<img src="' + tvPhoto(p[0]) + '" alt="' + p[1] + '">').join('') + '</div><div class="tv-sh"></div>'
+            h.innerHTML = '<div class="tv-sl" id="tvSl" tabindex="0" aria-label="Photos">' + TV_PHOTOS.map(p => '<img src="' + tvPhoto(p[0]) + '" alt="' + p[1] + '">').join('') + '<img src="' + tvPhoto(TV_PHOTOS[0][0]) + '" alt=""></div><div class="tv-sh"></div>'
                 + '<button type="button" class="tv-top" style="left:14px" data-tv="close" aria-label="Back">' + tvIco('<path d="M15 5l-7 7 7 7"/>', 22) + '</button><button type="button" class="tv-top" style="right:14px;padding:0 14px" data-tv="info">' + tvIco('<path d="M4 20l1-4L16 5l3 3L8 19z"/>', 17) + 'Edit</button>'
-                + '<div class="tv-tx"><p>' + tvRange() + '</p><h1>' + accEsc(tvInfo().title) + '</h1><div id="tvCd"></div></div>'
+                + '<div class="tv-tx"><p>' + tvRange() + '</p><h1>' + accEsc(tvInfo().title) + '</h1><div id="tvCd" role="timer"></div></div>'
                 + '<div class="tv-dots">' + TV_PHOTOS.map((p, i) => '<button type="button" data-tv="dot" data-i="' + i + '" aria-label="' + p[1] + '" aria-current="' + !i + '"><i></i></button>').join('') + '</div>';
-            const s = document.getElementById('tvSl');
-            s.addEventListener('scroll', () => { const n = Math.round(s.scrollLeft / s.clientWidth); h.querySelectorAll('.tv-dots button').forEach((b, j) => b.setAttribute('aria-current', String(n === j))); });
+            const s = document.getElementById('tvSl'), N = TV_PHOTOS.length, at = () => Math.round(s.scrollLeft / s.clientWidth); let idle = null, held = false;
+            const next = () => { clearTimeout(tvSlide); tvSlide = setTimeout(() => { if (!s.isConnected) return; if (!held && !tvCur && !document.hidden) s.scrollTo({ left: s.clientWidth * (at() % N + 1) }); next(); }, 3000); };
+            s.addEventListener('scroll', () => {
+                h.querySelectorAll('.tv-dots button').forEach((b, j) => b.setAttribute('aria-current', String(at() % N === j)));
+                clearTimeout(idle); idle = setTimeout(() => { if (!held && at() >= N) s.scrollTo({ left: 0, behavior: 'instant' }); }, 120);
+            });
+            // a swipe or a tap on a dot gives that photo its own full 3 seconds
+            const hold = v => () => { held = v; next(); };
+            s.addEventListener('touchstart', hold(true), { passive: true }); ['touchend', 'touchcancel'].forEach(e => s.addEventListener(e, hold(false), { passive: true }));
+            s.addEventListener('wheel', next, { passive: true }); h.querySelector('.tv-dots').addEventListener('click', next);
+            next();
             tvTick();
         }
         function tvTick() {
             const el = document.getElementById('tvCd'); if (!el) return;
             const t = tvInfo(), n = Date.now(), d = Date.parse(t.start + 'T' + t.time + ':00+08:00') - n, s0 = Date.parse(t.start + 'T00:00:00+08:00'), en = Date.parse(t.end + 'T00:00:00+08:00') + 864e5;
-            let h;
-            if (d > 0) { const q = d >= 864e5 ? [Math.floor(d / 864e5), 'day'] : d >= 36e5 ? [Math.floor(d / 36e5), 'hour'] : [Math.ceil(d / 6e4), 'minute']; h = '<b>' + q[0] + '</b><span>' + q[1] + (q[0] === 1 ? '' : 's') + ' to go</span>'; }
-            else if (n < en) h = '<b>Day ' + (Math.floor((n - s0) / 864e5) + 1) + '</b><span>of ' + Math.round((en - s0) / 864e5) + '</span>';
-            else h = '<b style="font-size:30px">Welcome home</b>';
-            if (el.innerHTML !== h) el.innerHTML = h;
+            const p2 = v => String(Math.floor(v)).padStart(2, '0'), day = String(Math.floor((n - s0) / 864e5) + 1), all = Math.round((en - s0) / 864e5);
+            const g = d > 0 ? [[p2(d / 864e5), 'days'], [p2(d % 864e5 / 36e5), 'hrs'], [p2(d % 36e5 / 6e4), 'mins'], [p2(d % 6e4 / 1e3), 'secs']] : n < en ? [['DAY', ''], [day.padStart(2, '0'), 'of ' + all]] : [['WELCOME', ''], ['HOME', '']];
+            const sig = g.map(x => x[0].length + x[1]).join();
+            if (el._sig !== sig) { el._sig = sig; el.innerHTML = g.map(x => '<div class="tv-g" aria-hidden="true"><div>' + '<span class="tv-d"></span>'.repeat(x[0].length) + '</div>' + x[1] + '</div>').join(''); }
+            const lab = d > 0 ? g.slice(0, 3).map(x => +x[0] + ' ' + x[1]).join(' ') + ' to go' : n < en ? 'Day ' + day + ' of ' + all : 'Welcome home'; if (el.getAttribute('aria-label') !== lab) el.setAttribute('aria-label', lab);
+            const ch = g.map(x => x[0]).join(''); el.querySelectorAll('.tv-d').forEach((e, i) => tvFlip(e, ch[i]));
+        }
+        // one split-flap tile: the top half falls away to show the new character
+        function tvFlip(e, v) {
+            const o = e._v; if (o === v) return; e._v = v;
+            const f = (c, x) => '<i class="' + c + '"><span>' + x + '</span></i>', from = o || '';
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) { e.innerHTML = f('t', v) + f('b', v); return; }
+            e.innerHTML = f('t', v) + f('b', from) + f('t f1', from) + f('b f2', v);
         }
         function tvOpts(a, v) { return (v && !a.includes(v) ? a.concat(v) : a).map(o => '<option' + (o === v ? ' selected' : '') + '>' + accEsc(o) + '</option>').join(''); }
         function tvBars(title, rows) { rows = rows.filter(r => r[1] > 0); const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="tv-bars"><h3>' + title + '</h3>' + rows.map(r => '<div><span>' + accEsc(r[0]) + '</span><span>' + tvF(r[1]) + '</span><i><u style="width:' + (r[1] / mx * 100) + '%"></u></i></div>').join('') + '</div>' : ''; }
@@ -4171,7 +4192,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
                 try { localStorage.setItem('trip_ph_' + k + '_v1', c.toDataURL('image/jpeg', 0.75)); } catch (e) { tvMsg('Not enough space for this photo'); return; }
                 const t = el.closest('label'); if (t) t.querySelector('img').src = tvPhoto(k);
-                const n = TV_PHOTOS.findIndex(p => p[0] === k), b = document.querySelectorAll('#tvSl img')[n]; if (b) b.src = tvPhoto(k);
+                const n = TV_PHOTOS.findIndex(p => p[0] === k), b = document.querySelectorAll('#tvSl img'); [b[n], n ? null : b[TV_PHOTOS.length]].forEach(x => { if (x) x.src = tvPhoto(k); });
             } catch (e) { tvMsg('That photo could not be opened. Try a JPG.'); }
         }
         function accOweTransfer(id) {
