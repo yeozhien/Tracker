@@ -4036,8 +4036,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         }
         const tvGrp = (l, x) => tvGroups(l).some(g => g[0] === x.g) ? x.g : tvGuess(l, x);
         function tvInfo() {
-            const d = { title: 'Nanjing, Shanghai & Seoul', start: '2027-06-06', time: '10:00', end: '2027-06-16' };
-            try { const o = JSON.parse(localStorage.getItem('trip_info_v1') || '{}') || {}, D = /^\d{4}-\d{2}-\d{2}$/; if (o.title) d.title = String(o.title); if (D.test(o.start)) d.start = o.start; if (D.test(o.end)) d.end = o.end; if (/^\d{2}:\d{2}$/.test(o.time)) d.time = o.time; } catch (e) { }
+            const d = { title: 'Nanjing, Shanghai & Seoul Cruise', start: '2027-06-06', time: '10:00', end: '2027-06-16' };
+            try { const o = JSON.parse(localStorage.getItem('trip_info_v1') || '{}') || {}, D = /^\d{4}-\d{2}-\d{2}$/; if (o.title && o.title !== 'Nanjing, Shanghai & Seoul') d.title = String(o.title); if (D.test(o.start)) d.start = o.start; if (D.test(o.end)) d.end = o.end; if (/^\d{2}:\d{2}$/.test(o.time)) d.time = o.time; } catch (e) { }
             return d;
         }
         function tvPhoto(k) { const v = localStorage.getItem('trip_ph_' + k + '_v1'); return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || '') ? v : 'trip/' + k + '.jpg'; }
