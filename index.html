@@ -3866,8 +3866,13 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function chocoRate(id) { return Math.pow(1 + CHOCO[id].r, 1 / 365.25) - 1; }
         function chocoLoad() { try { const o = JSON.parse(localStorage.getItem('choco_v1') || '{}') || {}; if (!o.logs) o.logs = {}; return o; } catch (e) { return { logs: {} }; } }
         function chocoIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        // a day's return is credited at 12:00am the next day. The logs (and 'chd' on the income entry) keep the day it was earned; every date shown or counted is the credit day.
+        function chocoNext(iso) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + 1); return chocoIso(d); }
+        // income entries saved at 11:59pm on the day itself move to 12:00am the next day
+        function chocoShift() { let n = 0; lgLoad().forEach(e => { if (e.chd && e.date === e.chd) { e.date = chocoNext(e.chd); e.t = e.date + 'T00:00:00'; n++; } }); if (n) { lgSave(); accData = null; } }
         // logs each finished day's return (up to yesterday), compounding on the balance
         function chocoCatchUp() {
+            try { chocoShift(); } catch (e) { }
             const o = chocoLoad(), d = accLoad(), yest = new Date(); yest.setHours(0, 0, 0, 0); yest.setDate(yest.getDate() - 1);
             const yi = chocoIso(yest); let ch = false; const days = {};
             Object.keys(CHOCO).forEach(id => {
@@ -3888,7 +3893,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { }
                 // one income log per day: the sum of all four accounts (the balances already include the returns, so it does not move them again)
                 const led = lgLoad(); let n = 0;
-                Object.keys(days).sort().forEach(iso => { const amt = Math.round(days[iso] * 100) / 100; if (!(amt > 0) || led.some(e => e.chd === iso)) return; led.push({ id: Date.now() + (n++), type: 'income', date: iso, amt: amt, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: iso, t: iso + 'T23:59:59' }); });
+                Object.keys(days).sort().forEach(iso => { const amt = Math.round(days[iso] * 100) / 100; if (!(amt > 0) || led.some(e => e.chd === iso)) return; led.push({ id: Date.now() + (n++), type: 'income', date: chocoNext(iso), amt: amt, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: iso, t: chocoNext(iso) + 'T00:00:00' }); });
                 lgSave(); ledgerMap = null; accData = null;
                 // new day's returns: play the Investment Payouts animation with the total
                 const tot = Math.round(Object.keys(days).reduce((s, k) => s + days[k], 0) * 100) / 100;
@@ -3900,7 +3905,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     let t2 = 0;
                     Object.keys(CHOCO).forEach(id => { const a = d.accounts.find(x => x.id === id); (o.logs[id] || []).forEach(r => { if (r[0] === yi) t2 += (+r[1] || 0) * (CHOCO[id].usd ? (Number(a && a.rate) || 1) : 1); }); });
                     t2 = Math.round(t2 * 100) / 100;
-                    if (t2 > 0) { const led2 = lgLoad(); led2.push({ id: Date.now() + 77, type: 'income', date: yi, amt: t2, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: yi, t: yi + 'T23:59:59' }); lgSave(); ledgerMap = null; accData = null; }
+                    if (t2 > 0) { const led2 = lgLoad(); led2.push({ id: Date.now() + 77, type: 'income', date: chocoNext(yi), amt: t2, acc: 'a5', src: 'Investment Payouts \u203A Chocolate Finance', note: 'Daily returns', nobal: 1, chd: yi, t: chocoNext(yi) + 'T00:00:00' }); lgSave(); ledgerMap = null; accData = null; }
                 }
             } catch (e) { }
         }
@@ -3909,7 +3914,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function chocoFlowAfter(id, iso, a) {
             let s = 0; const usd = CHOCO[id].usd, rt = Number(a.rate) || 1;
             lgLoad().forEach(e => {
-                if (!(e.date > iso)) return; const m = Number(e.amt) || 0;
+                if (!(e.date > iso) || e.chd) return; const m = Number(e.amt) || 0;
                 if (e.type === 'income' && e.acc === id) s += usd ? m / rt : m;
                 else if (e.type === 'expense' && e.acc === id) s -= usd ? m / rt : m;
                 else if (e.type === 'transfer') { const sg = e.inst ? -1 : 1; if (e.acc === id) s -= sg * (usd ? m / rt : m); if (e.to === id) s += sg * (usd ? (e.usd > 0 ? Number(e.usd) : m / rt) : m); }
@@ -3930,7 +3935,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<div style="display:flex;gap:8px;margin-top:12px"><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Total returns</div><div style="font-size:17px;font-weight:800;color:#059669">' + f(tot) + '</div></div><div style="flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px"><div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Rate p.a.</div><div style="font-size:17px;font-weight:800;color:#0f172a">' + (c.r * 100).toFixed(1) + '%</div></div></div>'
                 + '<div style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">';
             if (!L.length) h += '<div style="padding:14px;color:#94a3b8;font-size:13px;font-weight:600;text-align:center">No returns yet</div>';
-            L.forEach((x, i) => { h += '<div data-i="' + (L.length - 1 - i) + '" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(x[0]) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
+            L.forEach((x, i) => { h += '<div data-i="' + (L.length - 1 - i) + '" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;justify-content:space-between;padding:10px 14px;font-size:14px;font-weight:600;color:#0f172a' + (i ? ';border-top:1px solid #f1f5f9' : '') + '"><span>' + fm(chocoNext(x[0])) + '</span><span style="color:#059669;font-variant-numeric:tabular-nums">+' + f(Number(x[1]) || 0) + '</span></div>'; });
             w.innerHTML = h + '</div></div>'; document.body.appendChild(w);
             let tm = null; const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
             w.addEventListener('pointerdown', e => { const r = e.target.closest('[data-i]'); if (!r) return; w._p = [e.clientX, e.clientY]; stop(); tm = setTimeout(() => { tm = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } chocoEdit(id, Number(r.getAttribute('data-i'))); }, 600); });
@@ -3941,7 +3946,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function chocoEditClose() { const e = document.getElementById('chocoEdit'); if (e) e.remove(); }
         function chocoEdit(id, i) {
             chocoEditClose(); const o = chocoLoad(), L = o.logs[id]; if (!L || !L[i]) return;
-            const c = CHOCO[id], fm = new Date(L[i][0] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const c = CHOCO[id], fm = new Date(chocoNext(L[i][0]) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
             const w = document.createElement('div'); w.id = 'chocoEdit';
             w.style.cssText = 'position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
             w.addEventListener('click', e => { if (e.target === w) chocoEditClose(); });
@@ -8315,7 +8320,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const d = chocoPrevMonth(), mk = getMonthKey(d);
             let earned = 0;
             // the daily income log adds up all four accounts, so the daily part comes from the SGD account's own returns
-            (chocoLoad().logs.a5 || []).forEach(x => { if (String(x[0]).slice(0, 7) === mk) earned += Number(x[1]) || 0; });
+            (chocoLoad().logs.a5 || []).forEach(x => { if (chocoNext(String(x[0])).slice(0, 7) === mk) earned += Number(x[1]) || 0; });
             lgLoad().forEach(e => { if (e.type === 'income' && e.acc === 'a5' && !e.chd && e.src === 'Investment Payouts \u203A Chocolate Finance' && String(e.date || '').slice(0, 7) === mk) earned += Number(e.amt) || 0; });
             let used = 0; milesEntries.forEach(e => { if (e.chocoConv === mk) used += Number(e.dollars) || 0; });
             try { const ov = JSON.parse(localStorage.getItem('choco_ovr_v1') || '{}'); if (ov && ov[mk] != null && isFinite(Number(ov[mk]))) earned = Number(ov[mk]); } catch (e) { }
@@ -14199,6 +14204,7 @@ var ANIM=[
         { id: 'd_atome', g: 'task', task: 1, n: 'Atome Daily Challenges', sub: 'Daily', color: '#eab308' },
         { id: 'd_kris', g: 'task', task: 1, n: 'Kris+ Daily Gift Box', sub: 'Daily', color: '#f43f5e' },
         { id: 'd_heymax', g: 'task', task: 1, n: 'HeyMax 12 Days of Christmas', sub: 'Until 24 Dec', color: '#7c3aed', until: '2026-12-24' },
+        { id: 'd_mbttw', g: 'task', task: 1, n: 'Maybank Tap Track Win', sub: 'Until 7 Jan', color: '#f59e0b', until: '2027-01-07' },
         { id: 'a3', g: 'card', k: 'dbs', n: 'DBS Multiplier' },
                 { id: 'a7', g: 'card', k: 'cashback', n: 'Maybank F&F', arr: function () { return typeof transactions !== 'undefined' ? transactions : []; }, ok: 'confirmCashbackTransaction', del: 'deleteTransaction', edit: 'openEditModal' },
         { id: 'a8', g: 'card', k: 'xl', n: 'Maybank XL', arr: function () { return typeof xlTransactions !== 'undefined' ? xlTransactions : []; }, ok: 'confirmXlTransaction', del: 'deleteXlTransaction', edit: 'openEditXlModal' },
@@ -14786,7 +14792,7 @@ var ANIM=[
         });
         try { var mk1 = document.getElementById('milesRow1Value'), mk2 = document.getElementById('milesRow4TotalValue'); if (mk1 || mk2) out.push('\nMILES TOTALS AS SHOWN IN THE APP: KrisFlyer Miles ' + (mk1 ? mk1.textContent.trim() : 'unknown') + '; Max Miles ' + (mk2 ? mk2.textContent.trim() : 'unknown')); } catch (e) { }
         try { var me = (milesEntries || []).slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }), bs = {}; me.forEach(function (m) { var k = m.source + (m.confirmed ? ' confirmed' : ' pending'); bs[k] = n2((bs[k] || 0) + (Number(m.amount) || 0)); }); out.push('\nMILES LOG, ' + me.length + ' entries. Totals by source: ' + JSON.stringify(bs) + '. Latest first (date | source | amount | note | confirmed):'); me.slice(0, 100).forEach(function (m) { out.push(m.date + ' | ' + m.source + ' | ' + m.amount + ' | ' + ce(m.note) + ' | ' + (m.confirmed ? 'yes' : 'no')); }); } catch (e) { }
-        try { var ch = J('choco_v1', {}).logs || {}, co = J('choco_ovr_v1', {}); Object.keys(ch).forEach(function (k) { var sum = ch[k].reduce(function (s2, r) { return s2 + (+r[1] || 0); }, 0); out.push('\nCHOCOLATE FINANCE daily returns for ' + (an[k] || k) + ': total logged ' + n2(sum) + ' over ' + ch[k].length + ' days; latest: ' + ch[k].slice(-10).map(function (r) { return r[0] + ' ' + r[1]; }).join(', ')); }); if (Object.keys(co).length) out.push('Monthly corrections: ' + JSON.stringify(co)); } catch (e) { }
+        try { var ch = J('choco_v1', {}).logs || {}, co = J('choco_ovr_v1', {}); Object.keys(ch).forEach(function (k) { var sum = ch[k].reduce(function (s2, r) { return s2 + (+r[1] || 0); }, 0); out.push('\nCHOCOLATE FINANCE daily returns for ' + (an[k] || k) + ': total logged ' + n2(sum) + ' over ' + ch[k].length + ' days; latest: ' + ch[k].slice(-10).map(function (r) { return chocoNext(r[0]) + ' ' + r[1]; }).join(', ')); }); if (Object.keys(co).length) out.push('Monthly corrections: ' + JSON.stringify(co)); } catch (e) { }
         ['trip_pre_v1', 'trip_trip_v1'].forEach(function (k) { var a = J(k, []); if (Array.isArray(a) && a.length) { out.push('\n' + (k === 'trip_pre_v1' ? 'PRE-TRIP SPENDING' : 'SPENDING DURING TRIP') + ' (name | amount):'); a.forEach(function (x) { out.push(ce(x.n) + ' | ' + n2(+x.a > 0 ? x.a : x.p)); }); } });
         var rows = [];
         txHistory().forEach(function (h) { rows.push({ d: String(h[0]).slice(0, 10), k: h[1], c: ce(h[2]), a: h[3], n: ce(h[4]), v: +h[5] || 0 }); });
