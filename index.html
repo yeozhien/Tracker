@@ -15237,13 +15237,16 @@ var ANIM=[
         if (!em) em = '\uD83E\uDDFE';
         return '<span class="text-base leading-none shrink-0">' + em + '</span>';
     }
-    function cyc(b, td) { if (b.once) return 'once'; var y = +td.slice(0, 4), m = +td.slice(5, 7), t = +td.slice(8, 10); if (t < 15) { m--; if (m < 1) { m = 12; y--; } } var am = y + '-' + pad(m); if (dueOf(b, am) >= am + '-15') return am; m++; if (m > 12) { m = 1; y++; } return y + '-' + pad(m); }
+    // a recurring bill can run for a set number of months: b.mon of them counted from b.start, the last one being b.end
+    function addM(ym, n) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+    function cyc(b, td) { if (b.once) return 'once'; var c = cyc0(b, td); return b.lo && c < b.lo ? b.lo : b.end && c > b.end ? b.end : c; }
+    function cyc0(b, td) { var y = +td.slice(0, 4), m = +td.slice(5, 7), t = +td.slice(8, 10); if (t < 15) { m--; if (m < 1) { m = 12; y--; } } var am = y + '-' + pad(m); if (dueOf(b, am) >= am + '-15') return am; m++; if (m > 12) { m = 1; y++; } return y + '-' + pad(m); }
     function paidEntry(b, ym) { return lgLoad().find(function (e) { return e.bill === key(b, ym); }); }
     // one-time bills: one due after this cycle waits under Upcoming; a paid one leaves the list when the next cycle starts
     function cycStart(td, add) { var d = new Date(+td.slice(0, 4), +td.slice(5, 7) - 1 - (+td.slice(8, 10) < 15 ? 1 : 0) + add, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-15'; }
     function isPaid(b, td) { var c = cyc(b, td); return !!paidEntry(b, c) || b.pm === c; }
-    function onceLater(b, td) { return !!b.once && !isPaid(b, td) && b.once >= cycStart(td, 1); }
-    function onceDone(b, td) { if (!b.once || !isPaid(b, td)) return false; var e = paidEntry(b, 'once'); return (e ? String(e.t || e.date).slice(0, 10) : b.once) < cycStart(td, 0); }
+    function onceLater(b, td) { return !!(b.once || b.lo) && !isPaid(b, td) && dueOf(b, cyc(b, td)) >= cycStart(td, 1); }
+    function onceDone(b, td) { if (b.end && !b.once) return cyc0(b, td) > b.end && isPaid(b, td); if (!b.once || !isPaid(b, td)) return false; var e = paidEntry(b, 'once'); return (e ? String(e.t || e.date).slice(0, 10) : b.once) < cycStart(td, 0); }
     function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
     function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 
@@ -15418,7 +15421,7 @@ var ANIM=[
             + '<label style="' + lbl + '" for="blName">Name</label><input id="blName" type="text" autocomplete="off" style="' + inp + '" value="' + esc(b.name) + '">'
             + '<label style="' + lbl + '" for="blAmt">Amount ($)</label><input id="blAmt" type="number" inputmode="decimal" step="0.01" style="' + inp + '" value="' + esc(b.amt) + '">'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button type="button" id="blRec">Recurring</button><button type="button" id="blOne">One time</button></div>'
-            + '<div id="blDayBox"><label style="' + lbl + '" for="blDay">Day of the month</label><input id="blDay" type="number" inputmode="numeric" min="1" max="31" style="' + inp + '" value="' + esc(b.day) + '"></div>'
+            + '<div id="blDayBox"><label style="' + lbl + '" for="blDay">Day of the month</label><input id="blDay" type="number" inputmode="numeric" min="1" max="31" style="' + inp + '" value="' + esc(b.day) + '"><label style="' + lbl + '" for="blMon">Months</label><select id="blMon" style="' + inp + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0].map(function (n) { return '<option value="' + n + '"' + ((Number(b.mon) || 0) === n ? ' selected' : '') + '>' + (n || 'Until turned off') + '</option>'; }).join('') + '</select></div>'
             + '<div id="blDateBox"><label style="' + lbl + '" for="blDate">Date</label><input id="blDate" type="date" style="' + inp + '" value="' + esc(b.once || '') + '"></div>'
             + '<label style="' + lbl + '">Category</label><div id="blCatPk"></div><input id="blCat" type="hidden">'
             + '<label style="' + lbl + '">Account</label><select id="blAcc" style="' + inp + '"></select>'
@@ -15453,12 +15456,21 @@ var ANIM=[
             if (!name) { showToast('Enter a name'); return; } if (!(amt > 0)) { showToast('Enter an amount'); return; } if (one ? !/^\d{4}-\d{2}-\d{2}$/.test(dt) : !(day >= 1 && day <= 31)) { showToast(one ? 'Pick a date' : 'Enter a day from 1 to 31'); return; }
             if (one) day = +dt.slice(8);
             if (!g('blAcc')) { showToast('Select an account'); return; }
-            var A = load(), x = A.filter(function (q) { return q.id === b.id; })[0];
+            var wasPaid = false, A = load(), x = A.filter(function (q) { return q.id === b.id; })[0];
             var nb = { id: b.id, n: b.n, name: name, amt: Math.round(amt * 100) / 100, day: day, acc: g('blAcc'), cat: g('blCat').trim(), on: w.querySelector('#blOn').checked, last: x && x.last ? x.last : '', pm: x && x.pm ? x.pm : undefined, once: one ? dt : undefined };
             if (x) {
-                var td = getTodayStr(), wasPaid = isPaid(x, td);
+                var td = getTodayStr(); wasPaid = isPaid(x, td);
                 if (!!x.once !== one) { nb.last = ''; delete nb.pm; if (wasPaid && !(one && dt >= cycStart(td, 1))) nb.pm = nb.last = cyc(nb, td); }
                 else if (one && x.once !== dt && !wasPaid) nb.last = '';
+            }
+            var mon = one ? 0 : Number(g('blMon')) || 0;
+            if (mon) {
+                var t0 = getTodayStr(), c0 = cyc0(nb, t0); nb.mon = mon;
+                if (x && !x.once && x.mon && x.start) { // already counting: keep the first month, moved along if the new day falls in another month of the cycle
+                    var c1 = cyc0(x, t0), sh = c0 > c1 ? 1 : c0 < c1 ? -1 : 0; nb.start = addM(x.start, sh); if (x.lo) nb.lo = addM(x.lo, sh);
+                } else if (!x || (x.once && !wasPaid)) nb.start = nb.lo = dueOf(nb, c0) < t0 ? addM(c0, 1) : c0; // new: the first due date from today
+                else nb.start = wasPaid ? addM(c0, 1) : c0;
+                nb.end = addM(nb.start, mon - 1);
             }
             if (x) A[A.indexOf(x)] = nb; else A.push(nb);
             save(A); billClose(); renderBillsTab(); run();
