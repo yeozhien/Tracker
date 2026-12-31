@@ -6301,6 +6301,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const hsbcBalance = getCumulativeHsbcPointsBalance();
             const yearInfo = getKfUobMembershipYearInfo(currentDate);
             const kfUobStats = calculateKfUobRewards(monthKey, yearInfo);
+            // this month's share only (the card's own page keeps the membership-year total); still 0 until the year's bonus is unlocked
+            const kfUobMonthAccel = kfUobStats.isYearBonusUnlocked || kfUobStats.earnedYearlyBonusMiles > 0 ? KFUOB_CATEGORIES.reduce((t, c) => t + (kfUobStats.catStats[c.id] ? kfUobStats.catStats[c.id].blocks * c.bonusRatePer5 : 0), 0) : 0;
             const milesStats = calculateMilesMetrics(monthKey);
 
             const container = document.getElementById('overviewCardsContainer');
@@ -6511,7 +6513,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                         </div>
                         <div class="text-right">
                             <p class="text-[10px] font-bold uppercase whitespace-nowrap" style="color:#1e293b">Monthly Accelerated Miles</p>
-                            <p class="text-sm font-extrabold tabular-nums" style="color:#be185d">${formatWholeNumber(kfUobStats.earnedYearlyBonusMiles)}</p>
+                            <p class="text-sm font-extrabold tabular-nums" style="color:#be185d">${formatWholeNumber(kfUobMonthAccel)}</p>
                         </div>
                     </div>
                 </div>
