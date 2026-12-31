@@ -4038,7 +4038,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 #tripView .tv-d{position:relative;width:var(--w);height:var(--h);perspective:180px;font:600 calc(var(--w)*1.28)/var(--h) 'Barlow Condensed','Arial Narrow',sans-serif;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #tripView .tv-d i{position:absolute;left:0;right:0;height:calc(50% - .5px);overflow:hidden;font-style:normal;background:#2b2d33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);backface-visibility:hidden}#tripView .tv-d i span{position:absolute;left:0;right:0;height:var(--h);text-align:center}
 #tripView .tv-d .t{top:0;border-radius:4px 4px 0 0;transform-origin:50% 100%}#tripView .tv-d .t span{top:0}#tripView .tv-d .b{bottom:0;background:#1b1c21;border-radius:0 0 4px 4px;transform-origin:50% 0}#tripView .tv-d .b span{bottom:0}
-#tripView .tv-d .f1{animation:tvF1 .22s ease-in forwards}#tripView .tv-d .f2{transform:rotateX(90deg);animation:tvF2 .22s .22s ease-out forwards}@keyframes tvF1{to{transform:rotateX(-90deg)}}@keyframes tvF2{to{transform:rotateX(0)}}
+#tripView .tv-d .f1{animation:tvF1 .22s ease-in forwards}#tripView .tv-d .f2{transform:rotateX(90deg);animation:tvF2 .22s .22s ease-out forwards}
+#tripView .tv-day .tv-d{color:#17181d}#tripView .tv-day .tv-d i{background:#ffd02e}#tripView .tv-day .tv-d .b{background:#f5bd00}
+@keyframes tvF1{to{transform:rotateX(-90deg)}}@keyframes tvF2{to{transform:rotateX(0)}}
 #tripView .tv-dots{position:absolute;left:0;right:0;bottom:28px;display:flex;justify-content:center}#tripView .tv-dots button{width:26px;height:44px;display:flex;align-items:center;justify-content:center}#tripView .tv-dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.55)}#tripView .tv-dots [aria-current=true] i{width:22px;background:#fff}
 #tripView #tvBox{position:relative;margin-top:-26px;background:#fff;border-radius:26px 26px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 40px);display:flex;flex-direction:column;gap:16px}
 #tripView .tv-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:18px;background:#eef2f6;padding:4px}#tripView .tv-tabs button{min-height:44px;font-size:14px;font-weight:700;border-radius:14px}#tripView .tv-tabs [aria-selected=true]{background:#0c1b2a;color:#fff}
@@ -4102,7 +4104,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const p2 = v => String(Math.floor(v)).padStart(2, '0'), day = String(Math.floor((n - s0) / 864e5) + 1), all = Math.round((en - s0) / 864e5);
             const g = d > 0 ? [[p2(d / 864e5), 'days'], [p2(d % 864e5 / 36e5), 'hrs'], [p2(d % 36e5 / 6e4), 'mins'], [p2(d % 6e4 / 1e3), 'secs']] : n < en ? [['DAY', ''], [day.padStart(2, '0'), 'of ' + all]] : [['WELCOME', ''], ['HOME', '']];
             const sig = g.map(x => x[0].length + x[1]).join();
-            if (el._sig !== sig) { el._sig = sig; el.innerHTML = g.map(x => '<div class="tv-g" aria-hidden="true"><div>' + '<span class="tv-d"></span>'.repeat(x[0].length) + '</div>' + x[1] + '</div>').join(''); }
+            if (el._sig !== sig) { el._sig = sig; el.innerHTML = g.map(x => '<div class="tv-g' + (x[1] === 'days' || /^of /.test(x[1]) ? ' tv-day' : '') + '" aria-hidden="true"><div>' + '<span class="tv-d"></span>'.repeat(x[0].length) + '</div>' + x[1] + '</div>').join(''); }
             const lab = d > 0 ? g.slice(0, 3).map(x => +x[0] + ' ' + x[1]).join(' ') + ' to go' : n < en ? 'Day ' + day + ' of ' + all : 'Welcome home'; if (el.getAttribute('aria-label') !== lab) el.setAttribute('aria-label', lab);
             const ch = g.map(x => x[0]).join(''); el.querySelectorAll('.tv-d').forEach((e, i) => tvFlip(e, ch[i]));
         }
