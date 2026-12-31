@@ -4017,6 +4017,24 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         const TV_BAG = '<path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/>', TV_PLUS = '<path d="M12 5v14M5 12h14"/>';
         // older rows have no type: take it from the name
         function tvKind(x) { if (TV_ICONS[x.kind]) return x.kind; const n = String(x.n || ''); return /flight|air|plane|⇄|scoot|\bsia\b/i.test(n) ? 'Flight' : /hotel|hostel|airbnb|stay/i.test(n) ? 'Hotel' : /cruise|ferry/i.test(n) ? 'Cruise' : /insur/i.test(n) ? 'Insurance' : /train|rail|metro/i.test(n) ? 'Train' : 'Other'; }
+        const TV_GROUPS = [['nanjing', 'Nanjing', '6\u20138 June'], ['baoshan', 'Shanghai (Baoshan)', '8\u20139 June'], ['cruise', 'Spectrum of the Seas (Seoul Cruise)', '9\u201313 June'], ['shanghai', 'Shanghai', '13\u201316 June'], ['general', 'General', '']];
+        const tvGroups = l => l === 'pre' ? TV_GROUPS : TV_GROUPS.slice(0, 4);
+        const tvDay = d => d < 8 ? 'nanjing' : d < 9 ? 'baoshan' : d < 13 ? 'cruise' : 'shanghai';
+        // the group an item belongs to when none was picked: pre-trip from its name, during the trip from its date and city
+        function tvGuess(l, x) {
+            const n = String(x.n || '');
+            if (l === 'pre') {
+                if (/flight|\bair(fare|line)|insur|visa|e-?sim|passport/i.test(n)) return 'general';
+                const m = /(\d{1,2})(?:st|nd|rd|th)?\s*(?:[-\u2013]\s*\d{1,2}(?:st|nd|rd|th)?)?\s*jun/i.exec(n); if (m && +m[1] >= 6 && +m[1] <= 16) return tvDay(+m[1]);
+                return /cruise|spectrum|royal caribbean|seoul|korea/i.test(n) ? 'cruise' : /baoshan/i.test(n) ? 'baoshan' : /nanjing/i.test(n) ? 'nanjing' : /shanghai|disney/i.test(n) ? 'shanghai' : 'general';
+            }
+            const d = String(x.d || ''), c = x.city, sea = c === 'Cruise' || c === 'Seoul';
+            if (d === '2027-06-08' && c === 'Nanjing') return 'nanjing';
+            if (d === '2027-06-09' && c === 'Shanghai') return 'baoshan';
+            if (d === '2027-06-13' && sea) return 'cruise';
+            return d < '2027-06-08' ? 'nanjing' : d > '2027-06-16' ? 'shanghai' : tvDay(+d.slice(8));
+        }
+        const tvGrp = (l, x) => tvGroups(l).some(g => g[0] === x.g) ? x.g : tvGuess(l, x);
         function tvInfo() {
             const d = { title: 'Nanjing, Shanghai & Seoul', start: '2027-06-06', time: '10:00', end: '2027-06-16' };
             try { const o = JSON.parse(localStorage.getItem('trip_info_v1') || '{}') || {}, D = /^\d{4}-\d{2}-\d{2}$/; if (o.title) d.title = String(o.title); if (D.test(o.start)) d.start = o.start; if (D.test(o.end)) d.end = o.end; if (/^\d{2}:\d{2}$/.test(o.time)) d.time = o.time; } catch (e) { }
@@ -4047,6 +4065,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 #tripView .tv-tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#tripView .tv-tot div{background:#e6f0fb;border-radius:14px;padding:12px 14px}#tripView .tv-tot div:first-child{background:#eef2f6}#tripView .tv-tot span{display:block;font-size:14px;font-weight:600}#tripView .tv-tot b{display:block;font-size:clamp(18px,5.6vw,24px);font-weight:800;line-height:1.3}#tripView .tv-tot small{font-size:13px}
 #tripView .tv-row{display:flex;width:100%;align-items:center;gap:12px;min-height:60px;padding:8px 0;text-align:left;border-bottom:1px solid #e6ebf0}#tripView .tv-row:last-child{border-bottom:0}#tripView .tv-ic{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:#e6f0fb;color:#0b63c4}
 #tripView .tv-n{flex:1;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#tripView .tv-row small{display:block;font-size:13px;font-weight:500;color:#55677a;margin-top:2px}#tripView .tv-m{font-size:15px;font-weight:700;text-align:right;white-space:nowrap}#tripView .tv-chip{display:inline-block;background:#0b63c4;color:#fff;border-radius:10px;padding:8px 13px;font-size:14px}
+#tripView .tv-gh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 0 8px;border-bottom:2px solid #0c1b2a}#tripView .tv-gh h3{font-size:17px;line-height:1.2;font-weight:800}#tripView .tv-gh p{font-size:13px;font-weight:600;color:#55677a;margin-top:2px}#tripView .tv-gh>div{flex:1}#tripView .tv-gh b{flex:none;font-size:15px;font-weight:800;white-space:nowrap}#tripView .tv-gs{display:flex;flex-direction:column;gap:22px;padding-top:4px}
 #tripView .tv-add{min-height:50px;width:100%;border-radius:14px;background:#0b63c4;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}#tripView .tv-empty{padding:22px 14px;text-align:center;color:#55677a;font-size:15px}
 #tripView .tv-bars{padding:4px 0}#tripView .tv-bars h3{font-size:16px;font-weight:700}#tripView .tv-bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px;font-weight:600;margin-top:10px;gap:4px 10px}#tripView .tv-bars i{grid-column:1/-1;height:8px;border-radius:4px;background:#e6f0fb}#tripView .tv-bars u{display:block;height:100%;border-radius:4px;background:#0b63c4}
 #tvSheet{position:fixed;inset:0;z-index:2;background:rgba(8,10,18,.6);display:flex;align-items:flex-end;justify-content:center}
@@ -4124,7 +4143,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         function tvDraw() {
             const box = document.getElementById('tvBox'); if (!box) return;
             const pre = tvLoad('trip_pre_v1'), trip = tvLoad('trip_trip_v1'), tot = (...r) => '<div class="tv-tot">' + r.map(c => '<div><span>' + c[0] + '</span><b>' + tvF(c[1]) + '</b>' + (c[2] ? '<small>' + tvF(c[2]) + ' with projected</small>' : '') + '</div>').join('') + '</div>';
-            const list = (l, a) => '<div>' + (a.map((x, i) => tvRow(l, x, i)).join('') || '<p class="tv-empty">Nothing yet</p>') + '</div><button type="button" class="tv-add" data-tv="add" data-l="' + l + '">' + tvIco(TV_PLUS) + (l === 'pre' ? 'Add item' : 'Add expense') + '</button>';
+            const list = (l, a) => '<div class="tv-gs">' + tvGroups(l).map(g => { const m = a.map((x, i) => [x, i]).filter(y => tvGrp(l, y[0]) === g[0]); return '<section data-g="' + g[0] + '"><div class="tv-gh"><div><h3>' + g[1] + '</h3>' + (g[2] ? '<p>' + g[2] + '</p>' : '') + '</div><b>' + tvF(tvSum(m.map(y => y[0]))) + '</b></div>' + m.map(y => tvRow(l, y[0], y[1])).join('') + '</section>'; }).join('') + '</div><button type="button" class="tv-add" data-tv="add" data-l="' + l + '">' + tvIco(TV_PLUS) + (l === 'pre' ? 'Add item' : 'Add expense') + '</button>';
             const foc = box.contains(document.activeElement) && document.activeElement.getAttribute('data-v');
             let h = '<div class="tv-tabs" role="tablist">' + [['pre', 'Pre-trip'], ['trip', 'During trip'], ['sum', 'Summary']].map(t => '<button type="button" role="tab" data-tv="tab" data-v="' + t[0] + '" aria-selected="' + (tvTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
             if (tvTab === 'pre') { const t = tvSum(pre), ac = pre.reduce((s, x) => s + (+x.a || 0), 0), p = t > ac + 0.001; h += tot(['Spent', ac, p && t], ['Per person', ac / 3, p && t / 3]) + list('pre', pre); }
@@ -4151,14 +4170,21 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                     + '<p class="full tv-cr">Photo credits: \u6c6e\u6c50, kallerna, LN9267, Frank Schulenburg and Liljimbo, <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped</p>';
             } else if (l === 'pre') {
                 const r = old || { kind: 'Other' };
-                h = '<h2>' + (old ? 'Edit item' : 'Add item') + '</h2>' + inp('n', 'Item', r.n, 'maxlength="80"', 'full') + inp('p', 'Projected (S$)', r.p || '', num) + inp('a', 'Actual (S$)', r.a || '', num) + sel('kind', 'Type', Object.keys(TV_ICONS), tvKind(r)) + '<label class="full tv-ck"><input type="checkbox" id="tv_fx"' + (r.fx ? ' checked' : '') + '>Confirmed</label>';
+                h = '<h2>' + (old ? 'Edit item' : 'Add item') + '</h2>' + inp('n', 'Item', r.n, 'maxlength="80"', 'full') + '<label class="full">Group<select class="tv-in" id="tv_g">' + tvGroups(l).map(g => '<option value="' + g[0] + '"' + (g[0] === tvGrp(l, r) ? ' selected' : '') + '>' + g[1] + (g[2] ? ', ' + g[2] : '') + '</option>').join('') + '</select></label>' + inp('p', 'Projected (S$)', r.p || '', num) + inp('a', 'Actual (S$)', r.a || '', num) + sel('kind', 'Type', Object.keys(TV_ICONS), tvKind(r)) + '<label class="full tv-ck"><input type="checkbox" id="tv_fx"' + (r.fx ? ' checked' : '') + '>Confirmed</label>';
             } else {
                 const t = tvInfo(), now = new Date(Date.now() + 288e5).toISOString().slice(0, 10), r = old || { d: now >= t.start && now <= t.end ? now : t.start, city: 'Nanjing', c: 'Food', by: 'Me' };
-                h = '<h2>' + (old ? 'Edit expense' : 'Add expense') + '</h2>' + inp('n', 'Description', r.n, 'maxlength="80"', 'full') + inp('a', 'Amount (S$)', r.a || '', num) + sel('by', 'Paid by', TV_PAYERS, r.by) + inp('d', 'Date', r.d, 'type="date"') + sel('city', 'City', TV_CITIES, r.city) + sel('c', 'Category', TV_CATS, r.c);
+                h = '<h2>' + (old ? 'Edit expense' : 'Add expense') + '</h2>' + inp('n', 'Description', r.n, 'maxlength="80"', 'full') + inp('a', 'Amount (S$)', r.a || '', num) + sel('by', 'Paid by', TV_PAYERS, r.by) + inp('d', 'Date', r.d, 'type="date"') + sel('city', 'City', TV_CITIES, r.city) + sel('c', 'Category', TV_CATS, r.c) + '<label class="full">Group<select class="tv-in" id="tv_g">' + tvGroups(l).map(g => '<option value="' + g[0] + '"' + (g[0] === tvGrp(l, r) ? ' selected' : '') + '>' + g[1] + (g[2] ? ', ' + g[2] : '') + '</option>').join('') + '</select></label>';
             }
             const s = document.createElement('div'); s.id = 'tvSheet';
             s.innerHTML = '<form novalidate role="dialog" aria-modal="true">' + h + '<p class="full" id="tvMsg" role="alert"></p><div class="full tv-act">' + (old ? '<button type="button" class="del" data-tv="del">Delete</button>' : '<button type="button" data-tv="x">Cancel</button>') + '<button type="submit" class="go">Save</button></div></form>';
             w.appendChild(s); if (!old && l !== 'info') document.getElementById('tv_n').focus();
+            // the group follows the name, date and city until it is picked by hand
+            const gs = document.getElementById('tv_g');
+            if (gs) {
+                let auto = !old || !old.g || old.g === tvGuess(l, old); gs.addEventListener('change', () => { auto = false; });
+                const val = k => { const e = document.getElementById('tv_' + k); return e ? e.value : ''; };
+                s.addEventListener('input', e => { if (auto && /^tv_(n|d|city)$/.test(e.target.id)) gs.value = tvGuess(l, { n: val('n'), d: val('d'), city: val('city') }); });
+            }
         }
         const tvMsg = t => { const m = document.getElementById('tvMsg'); if (m) m.textContent = t; };
         // the row may have moved if another device synced meanwhile: find the same one again
@@ -4174,7 +4200,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             }
             if (!v('n')) { tvMsg('Enter a name'); document.getElementById('tv_n').focus(); return; }
             if (l === 'trip' && !v('d')) { tvMsg('Pick a date'); return; }
-            const f = l === 'pre' ? { n: v('n'), p: n2('p'), a: n2('a'), fx: v('fx'), kind: v('kind') } : { n: v('n'), a: n2('a'), by: v('by'), d: v('d'), city: v('city'), c: v('c') };
+            const f = l === 'pre' ? { n: v('n'), p: n2('p'), a: n2('a'), fx: v('fx'), kind: v('kind'), g: v('g') } : { n: v('n'), a: n2('a'), by: v('by'), d: v('d'), city: v('city'), c: v('c'), g: v('g') };
             const arr = tvLoad(tvKey(l));
             if (tvCur.was) { const i = tvFind(arr); if (i < 0) { tvMsg('This was changed on another device. Close and try again.'); return; } arr[i] = Object.assign({}, arr[i], f); }
             else arr.push(Object.assign({ id: (l === 'pre' ? 'p' : 't') + Date.now() }, f));
