@@ -172,7 +172,7 @@
     var P = data.plan || [], R = [[6, 8], [8, 9], [9, 13], [13, 16]], set = {}, D1 = /^\d{4}-\d\d-\d\d$/;
     for (var m = Date.parse(data.info.start), k = 0; m <= Date.parse(data.info.end) && k < 60; m += 864e5, k++) set[new Date(m).toISOString().slice(0, 10)] = 1;
     P.forEach(function (x) { if (D1.test(x.d)) set[x.d] = 1; });
-    return Object.keys(set).sort().map(function (d) { var n = +d.slice(8); return { d: d, at: d.slice(0, 7) === '2027-06' ? GROUPS.filter(function (g, i) { return R[i] && n >= R[i][0] && n <= R[i][1]; }).map(function (g) { return g[1]; }).join(' → ') : '', list: P.filter(function (x) { return x.d === d; }) }; });
+    return Object.keys(set).sort().map(function (d) { var n = +d.slice(8); return { d: d, at: d === '2027-06-11' ? '首尔（仁川）上午7时30分至下午6时30分' : d.slice(0, 7) === '2027-06' ? GROUPS.filter(function (g, i) { return R[i] && n >= R[i][0] && n <= R[i][1]; }).map(function (g) { return g[1]; }).join('和') : '', list: P.filter(function (x) { return x.d === d; }) }; });
   }
   function draw() {
     var box = $('tvBox'); if (!box) return; var pre = data.pre, trip = data.trip;
