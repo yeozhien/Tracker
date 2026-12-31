@@ -54,7 +54,7 @@
   var amt = function (x) { return +x.a > 0 ? +x.a : +x.p || 0; }, sum = function (l) { return l.reduce(function (t, x) { return t + amt(x); }, 0); };
   var ico = function (p, s) { return '<svg width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
 
-  // ---- item names: put into Chinese when every word is known, otherwise shown as typed ----
+  // ---- item names: the main app sends a translation with each one (data.z); until it does, they are put into Chinese when every word is known, otherwise shown as typed ----
   var D = {
     'royal caribbean': '皇家加勒比', 'spectrum of the seas': '海洋光谱号', 'shore excursions?': '岸上观光', 'base fare': '基本船费', 'port (?:tax|taxes|fees?)': '港务费', 'add-?ons?|extras?': '附加项目', 'gratu\\w*|tips?|tipping': '小费', 'drinks? package': '饮料套餐', 'wi-?fi': '无线网络', 'onboard': '船上', 'balcony': '阳台房', 'cabins?': '船舱', 'cruise': '邮轮',
     'flight tickets?|air ?tickets?|plane tickets?|flights?|airfare': '机票', 'travel insurance': '旅行保险', 'insurance': '保险', 'visas?': '签证', 'passports?': '护照', 'e-?sim|sim cards?': '电话卡', 'data plan': '流量套餐', 'luggage|baggage|suitcases?': '行李', 'high-?speed (?:train|rail)': '高铁', 'train tickets?': '火车票', 'trains?': '火车', 'metro|subway|mrt': '地铁', 'bus(?:es)?': '巴士', 'taxis?|cabs?|didi|grab': '德士', 'ferry': '渡轮', 'airport': '机场', 'transfers?': '接送', 'transport': '交通', 'parking': '停车费',
@@ -78,6 +78,7 @@
   }
   function zh(n) {
     n = String(n || '').trim(); if (!/[a-z]/i.test(n)) return n || '未命名';
+    var z = data && data.z; if (z && Object.prototype.hasOwnProperty.call(z, n) && typeof z[n] === 'string' && z[n]) return z[n];
     if (n === 'Nanjing, Shanghai & Seoul Cruise') return '南京、上海和首尔邮轮之旅';
     var m = /^(.*?)\s*\bfrom\s+(.+?)\s+to\s+([^(]+?)\s*(\(.*\))?$/i.exec(n), r;
     if (m) { var a = words(m[2]), b = words(m[3]), k = words(m[1]), t = m[4] ? words(m[4]) : ''; r = a && b && k != null && t != null ? a + '到' + b + k + t : null; }
