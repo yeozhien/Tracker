@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/mom-180.png">
 <link rel="icon" href="icons/mom-192.png">
 <title>羊咩咩贷款公司</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Barlow+Condensed:wght@600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{
@@ -117,6 +117,7 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
       <span class="s" id="tots" hidden></span></div>
       <div class="lamb"><img id="lambimg" alt="" src=""><div class="bub" id="lambub"></div></div>
     </div>
+    <button type="button" id="tripCard" hidden></button>
     <div class="card"><div class="list" id="list"></div></div>
     <button class="link" id="out" type="button">退出登录</button>
   </section>
@@ -133,6 +134,7 @@ select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12
   </div>
 </div>
 
+<script src="trip-zh.js?v=1"></script>
 <script>
 // st: 'c' = charge, 'p' = repayment she logs here, 'old' = earlier payment shown for reference only
 var items = [], owner = null, sb = null, timer = null, me = null, isOwner = false, editId = null;
@@ -167,7 +169,8 @@ function render(){
 function show(app){$('login').hidden=app;$('app').hidden=!app;$('fab').hidden=!app||isOwner;if(!app)$('sheetBg').hidden=true;if(app)render()}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function load(){
-  sb.from('mom_entries').select('*').then(function(r){
+  if(window.TripZh)TripZh.load();
+  sb.from('mom_entries').select('*').not('id','like','ptrip%').then(function(r){
     if(r.error||!r.data)return;
     items=r.data.filter(function(x){return !x.hidden}).map(function(x){return {id:x.id,date:x.date,note:x.note,amt:Number(x.amt)||0,st:x.st,ts:Number(x.ts)||0}});
     render();
@@ -181,12 +184,12 @@ function enter(){
     isOwner=!!me&&(!owner||owner===me);
     if(isOwner)owner=me;
     $('out').hidden=isOwner;
-    show(true);load();
+    show(true);if(window.TripZh)TripZh.start(sb,'mom_entries');load();
     clearInterval(timer);timer=setInterval(load,20000);
   });
   });
 }
-function leave(){clearInterval(timer);items=[];owner=null;isOwner=false;show(false)}
+function leave(){clearInterval(timer);items=[];owner=null;isOwner=false;if(window.TripZh)TripZh.stop();show(false)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&owner)load()});
 $('loginForm').onsubmit=function(e){
   e.preventDefault();var er=$('loginErr');er.hidden=true;

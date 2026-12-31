@@ -4002,8 +4002,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         const TV_CATS = ['Food', 'Transport', 'Attractions', 'Shopping', 'Cruise onboard', 'Tips', 'Other'], TV_CITIES = ['Nanjing', 'Shanghai', 'Cruise', 'Seoul', 'Other'], TV_PAYERS = ['Me', 'Mum', 'Dad'];
         let tvTab = 'pre', tvTimer = null, tvCur = null, tvSlide = null;
         function tvLoad(k) { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-        function tvSave(k, a) { try { localStorage.setItem(k, JSON.stringify(a)); return true; } catch (e) { return false; } }
-        const tvKey = l => l === 'pre' ? 'trip_pre_v1' : 'trip_trip_v1';
+        function tvSave(k, a) { try { localStorage.setItem(k, JSON.stringify(a)); try { momSyncSoon(); } catch (x) { } return true; } catch (e) { return false; } }
+        const tvKey = l => l === 'pre' ? 'trip_pre_v1' : l === 'plan' ? 'trip_plan_v1' : 'trip_trip_v1';
         const tvF = v => 'S$' + (+v || 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const tvAmt = x => (+x.a > 0 ? +x.a : (+x.p || 0));
         const tvSum = l => l.reduce((t, x) => t + tvAmt(x), 0);
@@ -4065,9 +4065,10 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
 #tripView .tv-tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#tripView .tv-tot div{background:#e6f0fb;border-radius:14px;padding:12px 14px}#tripView .tv-tot div:first-child{background:#eef2f6}#tripView .tv-tot span{display:block;font-size:14px;font-weight:600}#tripView .tv-tot b{display:block;font-size:clamp(18px,5.6vw,24px);font-weight:800;line-height:1.3}#tripView .tv-tot small{font-size:13px}
 #tripView .tv-row{display:flex;width:100%;align-items:center;gap:12px;min-height:60px;padding:8px 0;text-align:left;border-bottom:1px solid #e6ebf0}#tripView .tv-row:last-child{border-bottom:0}#tripView .tv-ic{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:#e6f0fb;color:#0b63c4}
 #tripView .tv-n{flex:1;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#tripView .tv-row small{display:block;font-size:13px;font-weight:500;color:#55677a;margin-top:2px}#tripView .tv-m{font-size:15px;font-weight:700;text-align:right;white-space:nowrap}#tripView .tv-chip{display:inline-block;background:#0b63c4;color:#fff;border-radius:10px;padding:8px 13px;font-size:14px}
+#tripView .ok{color:#15803d}#tripView .pj,#tripView .tv-row small.pj{color:#bf4b08}
 #tripView .tv-gh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 0 8px;border-bottom:2px solid #0c1b2a}#tripView .tv-gh h3{font-size:17px;line-height:1.2;font-weight:800}#tripView .tv-gh p{font-size:13px;font-weight:600;color:#55677a;margin-top:2px}#tripView .tv-gh>div{flex:1}#tripView .tv-gh b{flex:none;font-size:15px;font-weight:800;white-space:nowrap}#tripView .tv-gs{display:flex;flex-direction:column;gap:22px;padding-top:4px}
 #tripView .tv-add{min-height:50px;width:100%;border-radius:14px;background:#0b63c4;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}#tripView .tv-empty{padding:22px 14px;text-align:center;color:#55677a;font-size:15px}
-#tripView .tv-bars{padding:4px 0}#tripView .tv-bars h3{font-size:16px;font-weight:700}#tripView .tv-bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px;font-weight:600;margin-top:10px;gap:4px 10px}#tripView .tv-bars i{grid-column:1/-1;height:8px;border-radius:4px;background:#e6f0fb}#tripView .tv-bars u{display:block;height:100%;border-radius:4px;background:#0b63c4}
+#tripView .tv-plus{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0b63c4}#tripView .tv-t{flex:none;width:48px;font-size:15px;font-weight:700;color:#55677a}#tripView .tv-day1 .tv-gh{align-items:center}#tripView .tv-day1 .tv-row{min-height:48px}
 #tvSheet{position:fixed;inset:0;z-index:2;background:rgba(8,10,18,.6);display:flex;align-items:flex-end;justify-content:center}
 #tvSheet form{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 22px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #tvSheet h2,#tvSheet .full{grid-column:1/-1}#tvSheet h2{font-size:21px;font-weight:800}#tvSheet label{display:block;font-size:14px;font-weight:600;color:#4b5160}
@@ -4088,7 +4089,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 if (e.target.id === 'tvSheet') { tvSheetClose(); return; }
                 const b = e.target.closest('[data-tv]'); if (!b) return; const a = b.getAttribute('data-tv'), l = b.getAttribute('data-l');
                 if (a === 'close') closeTripView(); else if (a === 'tab') { tvTab = b.getAttribute('data-v'); tvDraw(); }
-                else if (a === 'add') tvOpen(l); else if (a === 'edit') tvOpen(l, +b.getAttribute('data-i')); else if (a === 'info') tvOpen('info');
+                else if (a === 'add') tvOpen(l, null, b.getAttribute('data-d')); else if (a === 'edit') tvOpen(l, +b.getAttribute('data-i')); else if (a === 'info') tvOpen('info');
                 else if (a === 'x') tvSheetClose(); else if (a === 'del') tvDel();
                 else if (a === 'dot') { const s = document.getElementById('tvSl'); s.scrollTo({ left: s.clientWidth * b.getAttribute('data-i') }); }
             });
@@ -4098,6 +4099,20 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             tvHero(); tvDraw(); tvTimer = setInterval(tvTick, 250);
         }
         function closeTripView() { clearInterval(tvTimer); clearTimeout(tvSlide); tvTimer = null; tvCur = null; const w = document.getElementById('tripView'); if (w) w.remove(); }
+        // itinerary: take-off, bookings that carry a June date in their name, and the plans added by hand
+        function tvPlans() {
+            const t = tvInfo(), out = [{ d: t.start, t: t.time, n: 'Take-off' }];
+            tvLoad('trip_pre_v1').forEach((x, i) => { const m = /\(?\s*(\d{1,2})(?:st|nd|rd|th)?\s*(?:[-\u2013]\s*\d{1,2}(?:st|nd|rd|th)?)?\s*jun(?:e)?\s*\)?/i.exec(String(x.n || '')); if (m && +m[1] >= 1 && +m[1] <= 30) out.push({ d: '2027-06-' + m[1].padStart(2, '0'), t: '', n: x.n.replace(m[0], ' ').replace(/\s+/g, ' ').replace(/[\s,\-\u2013]+$/, '').trim() || x.n, l: 'pre', i: i, h: tvKind(x) === 'Hotel' }); });
+            tvLoad('trip_plan_v1').forEach((x, i) => out.push({ d: x.d, t: x.t || '', n: x.n, l: 'plan', i: i }));
+            const K = x => x.t || (x.h ? '99b' : '99a'); // no time: hotel check-in comes last
+            return out.map((x, i) => [x, i]).sort((a, b) => a[0].d < b[0].d ? -1 : a[0].d > b[0].d ? 1 : K(a[0]) < K(b[0]) ? -1 : K(a[0]) > K(b[0]) ? 1 : a[1] - b[1]).map(y => y[0]);
+        }
+        function tvDays() {
+            const t = tvInfo(), P = tvPlans(), R = [[6, 8], [8, 9], [9, 13], [13, 16]], days = [];
+            const add = d => { const n = +d.slice(8); days.push({ d: d, lab: new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }), at: d.slice(0, 7) === '2027-06' ? TV_GROUPS.filter((g, i) => R[i] && n >= R[i][0] && n <= R[i][1]) : [], list: P.filter(x => x.d === d) }); };
+            const set = new Set(); for (let m = Date.parse(t.start), k = 0; m <= Date.parse(t.end) && k < 60; m += 864e5, k++) set.add(new Date(m).toISOString().slice(0, 10));
+            P.forEach(x => { if (/^\d{4}-\d{2}-\d{2}$/.test(x.d)) set.add(x.d); }); [...set].sort().forEach(add); return days;
+        }
         function tvHero() {
             const h = document.getElementById('tvHero'); if (!h) return;
             h.innerHTML = '<div class="tv-sl" id="tvSl" tabindex="0" aria-label="Photos">' + TV_PHOTOS.map(p => '<img src="' + tvPhoto(p[0]) + '" alt="' + p[1] + '">').join('') + '<img src="' + tvPhoto(TV_PHOTOS[0][0]) + '" alt=""></div><div class="tv-sh"></div>'
@@ -4135,28 +4150,25 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             e.innerHTML = f('t', v) + f('b', from) + f('t f1', from) + f('b f2', v);
         }
         function tvOpts(a, v) { return (v && !a.includes(v) ? a.concat(v) : a).map(o => '<option' + (o === v ? ' selected' : '') + '>' + accEsc(o) + '</option>').join(''); }
-        function tvBars(title, rows) { rows = rows.filter(r => r[1] > 0); const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? '<div class="tv-bars"><h3>' + title + '</h3>' + rows.map(r => '<div><span>' + accEsc(r[0]) + '</span><span>' + tvF(r[1]) + '</span><i><u style="width:' + (r[1] / mx * 100) + '%"></u></i></div>').join('') + '</div>' : ''; }
         function tvRow(l, x, i) {
             const m = tvAmt(x), d = /^\d{4}-\d{2}-\d{2}$/.test(x.d) ? new Date(x.d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
-            return '<button type="button" class="tv-row" data-tv="edit" data-l="' + l + '" data-i="' + i + '"><span class="tv-ic">' + tvIco(l === 'pre' ? TV_ICONS[tvKind(x)] : TV_BAG) + '</span><span class="tv-n">' + accEsc(x.n || 'Untitled') + (l === 'trip' ? '<small>' + accEsc([d, x.city, x.c, x.by].filter(Boolean).join(' \u00b7 ')) + '</small>' : '') + '</span><span class="tv-m">' + (m ? tvF(m) + (+x.a > 0 ? '' : '<small>projected</small>') : '<span class="tv-chip">Add</span>') + '</span></button>';
+            return '<button type="button" class="tv-row" data-tv="edit" data-l="' + l + '" data-i="' + i + '"><span class="tv-ic">' + tvIco(l === 'pre' ? TV_ICONS[tvKind(x)] : TV_BAG) + '</span><span class="tv-n">' + accEsc(x.n || 'Untitled') + (l === 'trip' ? '<small>' + accEsc([d, x.city, x.c, x.by].filter(Boolean).join(' \u00b7 ')) + '</small>' : '') + '</span><span class="tv-m' + (+x.a > 0 ? ' ok' : m ? ' pj' : '') + '">' + (m ? tvF(m) + (+x.a > 0 ? '' : '<small class="pj">projected</small>') : '<span class="tv-chip">Add</span>') + '</span></button>';
         }
         function tvDraw() {
             const box = document.getElementById('tvBox'); if (!box) return;
-            const pre = tvLoad('trip_pre_v1'), trip = tvLoad('trip_trip_v1'), tot = (...r) => '<div class="tv-tot">' + r.map(c => '<div><span>' + c[0] + '</span><b>' + tvF(c[1]) + '</b>' + (c[2] ? '<small>' + tvF(c[2]) + ' with projected</small>' : '') + '</div>').join('') + '</div>';
+            const pre = tvLoad('trip_pre_v1'), trip = tvLoad('trip_trip_v1'), tot = (...r) => '<div class="tv-tot">' + r.map(c => '<div><span>' + c[0] + '</span><b class="ok">' + tvF(c[1]) + '</b>' + (c[2] ? '<small class="pj">' + tvF(c[2]) + ' with projected</small>' : '') + '</div>').join('') + '</div>';
             const list = (l, a) => '<div class="tv-gs">' + tvGroups(l).map(g => { const m = a.map((x, i) => [x, i]).filter(y => tvGrp(l, y[0]) === g[0]); return '<section data-g="' + g[0] + '"><div class="tv-gh"><div><h3>' + g[1] + '</h3>' + (g[2] ? '<p>' + g[2] + '</p>' : '') + '</div><b>' + tvF(tvSum(m.map(y => y[0]))) + '</b></div>' + m.map(y => tvRow(l, y[0], y[1])).join('') + '</section>'; }).join('') + '</div><button type="button" class="tv-add" data-tv="add" data-l="' + l + '">' + tvIco(TV_PLUS) + (l === 'pre' ? 'Add item' : 'Add expense') + '</button>';
             const foc = box.contains(document.activeElement) && document.activeElement.getAttribute('data-v');
-            let h = '<div class="tv-tabs" role="tablist">' + [['pre', 'Pre-trip'], ['trip', 'During trip'], ['sum', 'Summary']].map(t => '<button type="button" role="tab" data-tv="tab" data-v="' + t[0] + '" aria-selected="' + (tvTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
+            let h = '<div class="tv-tabs" role="tablist">' + [['pre', 'Pre-trip'], ['trip', 'During trip'], ['plan', 'Itinerary']].map(t => '<button type="button" role="tab" data-tv="tab" data-v="' + t[0] + '" aria-selected="' + (tvTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>';
             if (tvTab === 'pre') { const t = tvSum(pre), ac = pre.reduce((s, x) => s + (+x.a || 0), 0), p = t > ac + 0.001; h += tot(['Spent', ac, p && t], ['Per person', ac / 3, p && t / 3]) + list('pre', pre); }
             else if (tvTab === 'trip') { const t = tvSum(trip); h += tot(['Spent', t], ['Per person', t / 3]) + list('trip', trip); }
-            else {
-                const a = tvSum(pre), b = tvSum(trip), by = (k, arr) => arr.map(c => [c, tvSum(trip.filter(x => x[k] === c))]);
-                h += tot(['Grand total', a + b], ['Per person', (a + b) / 3], ['Pre-trip', a], ['During trip', b]) + tvBars('Pre-trip', pre.map(x => [x.n, tvAmt(x)])) + tvBars('By category', by('c', TV_CATS)) + tvBars('By city', by('city', TV_CITIES)) + tvBars('By who paid', by('by', TV_PAYERS));
-            }
+            else h += tvDays().map(d => '<section class="tv-day1" data-d="' + d.d + '"><div class="tv-gh"><div><h3>' + d.lab + '</h3>' + (d.at.length ? '<p>' + d.at.map(g => g[1]).join(' \u2192 ') + '</p>' : '') + '</div><button type="button" class="tv-plus" data-tv="add" data-l="plan" data-d="' + d.d + '" aria-label="Add to ' + d.lab + '">' + tvIco(TV_PLUS, 22) + '</button></div>'
+                + d.list.map(x => '<' + (x.l ? 'button type="button" data-tv="edit" data-l="' + x.l + '" data-i="' + x.i + '"' : 'button type="button" data-tv="info"') + ' class="tv-row"><span class="tv-t">' + accEsc(x.t || '') + '</span><span class="tv-n">' + accEsc(x.n) + '</span></button>').join('') + '</section>').join('');
             box.innerHTML = h;
             if (foc) { const f = box.querySelector('[data-v="' + foc + '"]'); if (f) f.focus({ preventScroll: true }); }
         }
         function tvSheetClose() { tvCur = null; const s = document.getElementById('tvSheet'); if (s) s.remove(); }
-        function tvOpen(l, i) {
+        function tvOpen(l, i, d0) {
             tvSheetClose();
             const w = document.getElementById('tripView'); if (!w) return;
             const old = i == null ? null : tvLoad(tvKey(l))[i]; if (i != null && !old) { tvDraw(); return; }
@@ -4168,6 +4180,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 h = '<h2>Edit trip</h2>' + inp('title', 'Title', t.title, 'maxlength="60"', 'full') + inp('start', 'Leave', t.start, 'type="date"') + inp('time', 'Take-off', t.time, 'type="time"') + inp('end', 'Return', t.end, 'type="date"')
                     + '<div class="full"><label>Photos</label><div class="tv-ph">' + TV_PHOTOS.map(p => '<label><img src="' + tvPhoto(p[0]) + '" alt=""><span>Change</span><input type="file" accept="image/*" data-ph="' + p[0] + '" aria-label="Change ' + p[1] + ' photo"></label>').join('') + '</div></div>'
                     + '<p class="full tv-cr">Photo credits: \u6c6e\u6c50, kallerna, LN9267, Frank Schulenburg and Liljimbo, <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped</p>';
+            } else if (l === 'plan') {
+                const r = old || { d: d0 };
+                h = '<h2>' + (old ? 'Edit plan' : 'Add plan') + '</h2>' + inp('n', 'Plan', r.n, 'maxlength="80"', 'full') + inp('d', 'Date', r.d, 'type="date"') + inp('t', 'Time', r.t, 'type="time"');
             } else if (l === 'pre') {
                 const r = old || { kind: 'Other' };
                 h = '<h2>' + (old ? 'Edit item' : 'Add item') + '</h2>' + inp('n', 'Item', r.n, 'maxlength="80"', 'full') + '<label class="full">Group<select class="tv-in" id="tv_g">' + tvGroups(l).map(g => '<option value="' + g[0] + '"' + (g[0] === tvGrp(l, r) ? ' selected' : '') + '>' + g[1] + (g[2] ? ', ' + g[2] : '') + '</option>').join('') + '</select></label>' + inp('p', 'Projected (S$)', r.p || '', num) + inp('a', 'Actual (S$)', r.a || '', num) + sel('kind', 'Type', Object.keys(TV_ICONS), tvKind(r)) + '<label class="full tv-ck"><input type="checkbox" id="tv_fx"' + (r.fx ? ' checked' : '') + '>Confirmed</label>';
@@ -4199,11 +4214,11 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 tvSheetClose(); tvHero(); return;
             }
             if (!v('n')) { tvMsg('Enter a name'); document.getElementById('tv_n').focus(); return; }
-            if (l === 'trip' && !v('d')) { tvMsg('Pick a date'); return; }
-            const f = l === 'pre' ? { n: v('n'), p: n2('p'), a: n2('a'), fx: v('fx'), kind: v('kind'), g: v('g') } : { n: v('n'), a: n2('a'), by: v('by'), d: v('d'), city: v('city'), c: v('c'), g: v('g') };
+            if (l !== 'pre' && !v('d')) { tvMsg('Pick a date'); return; }
+            const f = l === 'plan' ? { n: v('n'), d: v('d'), t: v('t') } : l === 'pre' ? { n: v('n'), p: n2('p'), a: n2('a'), fx: v('fx'), kind: v('kind'), g: v('g') } : { n: v('n'), a: n2('a'), by: v('by'), d: v('d'), city: v('city'), c: v('c'), g: v('g') };
             const arr = tvLoad(tvKey(l));
             if (tvCur.was) { const i = tvFind(arr); if (i < 0) { tvMsg('This was changed on another device. Close and try again.'); return; } arr[i] = Object.assign({}, arr[i], f); }
-            else arr.push(Object.assign({ id: (l === 'pre' ? 'p' : 't') + Date.now() }, f));
+            else arr.push(Object.assign({ id: (l === 'pre' ? 'p' : l === 'plan' ? 'i' : 't') + Date.now() }, f));
             if (!tvSave(tvKey(l), arr)) { tvMsg('Could not save'); return; }
             tvSheetClose(); tvDraw();
         }
@@ -4218,7 +4233,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
                 const z = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * z); c.height = Math.round(im.naturalHeight * z);
                 const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-                try { localStorage.setItem('trip_ph_' + k + '_v1', c.toDataURL('image/jpeg', 0.75)); } catch (e) { tvMsg('Not enough space for this photo'); return; }
+                try { localStorage.setItem('trip_ph_' + k + '_v1', c.toDataURL('image/jpeg', 0.75)); try { momSyncSoon(); } catch (x) { } } catch (e) { tvMsg('Not enough space for this photo'); return; }
                 const t = el.closest('label'); if (t) t.querySelector('img').src = tvPhoto(k);
                 const n = TV_PHOTOS.findIndex(p => p[0] === k), b = document.querySelectorAll('#tvSl img'); [b[n], n ? null : b[TV_PHOTOS.length]].forEach(x => { if (x) x.src = tvPhoto(k); });
             } catch (e) { tvMsg('That photo could not be opened. Try a JPG.'); }
@@ -5010,7 +5025,30 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             { k: 'mom', t: 'mom_entries', acc: 'a20', who: 'Mum', rows: momRowsFromLedger },
             { k: 'dad', t: 'dad_entries', acc: 'a19', who: 'Dad', rows: dadRowsFromLedger }
         ];
-        function momSync() { FAM.forEach(P => { try { famSync(P); } catch (e) { P.busy = false; console.error(P.k + ' sync', e); } }); }
+        function momSync() { FAM.forEach(P => { try { famSync(P); } catch (e) { P.busy = false; console.error(P.k + ' sync', e); } try { famTrip(P); } catch (e) { console.error(P.k + ' trip', e); } }); }
+        // the Family Trip page in the mini apps: one hidden row holds the trip, and one more for each photo that was changed. 'old' rows never count towards what they owe.
+        function famTrip(P) {
+            const sb = window._sbc, uid = window._sbUid; if (!sb || !uid || !window._sbReady || P.offUntil > Date.now() || P.tripOff > Date.now() || (P.tripBusy && Date.now() - P.tripBusy < 30000)) return;
+            const ph = {}, img = {};
+            TV_PHOTOS.forEach(p => { const v = tvPhoto(p[0]); if (v.slice(0, 5) !== 'data:') return; let h = 5381; for (let i = 0; i < v.length; i++) h = ((h * 33) ^ v.charCodeAt(i)) >>> 0; ph[p[0]] = v.length + '-' + h; img[p[0]] = v; });
+            const note = JSON.stringify({
+                info: tvInfo(), ph: ph,
+                pre: tvLoad('trip_pre_v1').map(x => ({ n: x.n, p: +x.p || 0, a: +x.a || 0, kind: tvKind(x), g: tvGrp('pre', x) })),
+                plan: tvPlans().map(x => ({ d: x.d, t: x.t, n: x.n })),
+                trip: tvLoad('trip_trip_v1').map(x => ({ n: x.n, a: +x.a || 0, d: x.d, city: x.city, c: x.c, by: x.by, g: tvGrp('trip', x) }))
+            });
+            if (note === P.tripSig) return;
+            P.tripBusy = Date.now();
+            const row = (id, t) => ({ id: id, owner_id: uid, date: '2027-06-06', note: t, amt: 0.01, st: 'old', ts: 1, confirmed: true, hidden: true });
+            const put = rows => sb.from(P.t).upsert(rows, { onConflict: 'id' }).then(r => { if (r.error && /hidden/.test(r.error.message || '')) return sb.from(P.t).upsert(rows.map(x => { const y = Object.assign({}, x); delete y.hidden; return y; }), { onConflict: 'id' }); return r; }).then(r => { if (r.error) throw r.error; });
+            sb.from(P.t).select('id,note').eq('id', 'ptrip').then(r => {
+                if (r.error) throw r.error;
+                const cur = r.data && r.data[0] ? r.data[0].note : ''; if (cur === note) return;
+                let was = {}; try { was = JSON.parse(cur).ph || {}; } catch (e) { }
+                const need = Object.keys(ph).filter(k => was[k] !== ph[k]).map(k => row('ptripph-' + k, img[k]));
+                return (need.length ? put(need) : Promise.resolve()).then(() => put([row('ptrip', note)]));
+            }).then(() => { P.tripSig = note; P.tripBusy = 0; }).catch(e => { P.tripBusy = 0; P.tripOff = Date.now() + 120000; if (!e || (e.code !== '42P01' && e.code !== 'PGRST205')) console.error(P.k + ' trip', e); });
+        }
         function famSync(P) {
             const sb = window._sbc, uid = window._sbUid; if (!sb || !uid || !window._sbReady) return;
             if (P.offUntil > Date.now()) return;
@@ -11988,7 +12026,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         // ==========================================
         // UNDO (reverts the last data change; writes made together count as one action)
         // ==========================================
-        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'trip_info_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'checkin_v1', 'bills_v1'];
+        const UNDO_DATA_KEYS = [STORAGE_KEY, XL_STORAGE_KEY, XL_TRANSFERS_KEY, XL_CONVERSIONS_KEY, KFUOB_STORAGE_KEY, KFUOB_TRANSFERS_KEY, HSBC_STORAGE_KEY, HSBC_BONUS_TRANSFERS_KEY, HSBC_CONVERSIONS_KEY, MILES_STORAGE_KEY, MANUAL_OVERRIDES_KEY, 'ledger_v1', 'tx_history_v1', 'acc_bal_v1', 'acc_bill_v1', 'acc_del_v1', 'acc_cfg_v1', 'cat_inc_v1', 'cat_exp_v1', 'trip_pre_v1', 'trip_trip_v1', 'trip_info_v1', 'trip_plan_v1', 'rem_v1', 'vouchers_v1', 'loy_pts_v1', 'checkin_v1', 'bills_v1'];
         let undoStack = [];
         let undoPending = null;
         let undoRestoring = false;
