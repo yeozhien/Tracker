@@ -8306,7 +8306,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 + '<p class="text-[10px] text-slate-400">Effective cashback = miles earned per $1 \u00d7 cents per mile.</p>';
             box.classList.remove('hidden');
         }
-        // ===== Chocolate Finance returns -> Max Miles (62.5 Max Miles per $1, previous month's returns only) =====
+        // ===== Chocolate Finance returns -> Max Miles (62.5 Max Miles per $1, previous month's returns on the owner's own SGD account 'a5' only) =====
         const CHOCO_MAX_PER_USD = 62.5;
         let milesConvKind = 'choco';
         function chocoPrevMonth() { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() - 1); return d; }
@@ -8314,7 +8314,9 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             try { chocoCatchUp(); } catch (e) { }
             const d = chocoPrevMonth(), mk = getMonthKey(d);
             let earned = 0;
-            lgLoad().forEach(e => { if (e.type === 'income' && e.src === 'Investment Payouts \u203A Chocolate Finance' && String(e.date || '').slice(0, 7) === mk) earned += Number(e.amt) || 0; });
+            // the daily income log adds up all four accounts, so the daily part comes from the SGD account's own returns
+            (chocoLoad().logs.a5 || []).forEach(x => { if (String(x[0]).slice(0, 7) === mk) earned += Number(x[1]) || 0; });
+            lgLoad().forEach(e => { if (e.type === 'income' && e.acc === 'a5' && !e.chd && e.src === 'Investment Payouts \u203A Chocolate Finance' && String(e.date || '').slice(0, 7) === mk) earned += Number(e.amt) || 0; });
             let used = 0; milesEntries.forEach(e => { if (e.chocoConv === mk) used += Number(e.dollars) || 0; });
             try { const ov = JSON.parse(localStorage.getItem('choco_ovr_v1') || '{}'); if (ov && ov[mk] != null && isFinite(Number(ov[mk]))) earned = Number(ov[mk]); } catch (e) { }
             earned = Math.round(earned * 100) / 100; used = Math.round(used * 100) / 100;
