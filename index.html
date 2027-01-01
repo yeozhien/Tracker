@@ -14973,6 +14973,7 @@ var ANIM=[
         if (type === 'voucher') x.vkind = ['mall', 'rest'].indexOf(o.section) >= 0 ? o.section : vchKey(nm);
         if (type === 'voucher' && o.edit) { var vh = vfind(o.edit); if (vh) { x.vedit = vh.n; x.vsec = vh.sec; x.name = vh.n; } }
         if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a13'; }
+        if (type === 'expense' && /\batome\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'Atome'; x.mcc = '5999'; }
         x.note = String(o.note || '').trim().slice(0, 120);
         x.label = String(o.label || '').trim(); x.labelOther = String(o.labelOther || '').trim().slice(0, 20);
         return x;
@@ -15431,6 +15432,9 @@ var ANIM=[
 (function () {
     var KEY = 'bills_v1', MS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     var TRK_CAT = { ff: 'others', xl: 'base', hsbc: 'base', kf: 'others' };
+    // Atome bills are MCC 5999: HSBC shopping bonus and KrisFlyer UOB accelerated miles, no bonus on the two Maybank cards
+    var ATOME_CAT = { ff: 'others', xl: 'base', hsbc: 'bonus_shopping', kf: 'accel_online_shopping' };
+    function isAtome(b) { return /\batome\b/i.test(String(b.cat || '') + ' ' + String(b.name || '')); }
     function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
     function pad(n) { return String(n).padStart(2, '0'); }
@@ -15494,7 +15498,7 @@ var ANIM=[
         if (b.acc === 'a5') { try { cm = Math.ceil(Math.round(amt * 100) / 10) / 10; var mid = eid; while (milesEntries.some(function (m) { return m.id === mid; })) mid++; milesEntries.push({ id: mid, source: 'max_chocolate', amount: cm, note: '', date: date, postedDate: null, confirmed: false }); saveMilesEntries(); mIds = [mid]; } catch (e) { console.error(e); } }
         lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym), bauto: auto ? 1 : undefined, mIds: mIds || undefined });
         var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
-        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: k === 'ff' ? (/ShopeeVIP/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'online' : /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'commute' : 'telco') : TRK_CAT[k], note: '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
+        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: isAtome(b) ? ATOME_CAT[k] : k === 'ff' ? (/ShopeeVIP/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'online' : /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'commute' : 'telco') : TRK_CAT[k], note: isAtome(b) ? 'Atome' : '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
         b.last = ym; save(L); if (auto) setTimeout(function () { try { notice(); } catch (e) { } }, 500); else { try { var fk = fxKind(b.cat); if (fk && window.expenseFx) window.expenseFx(fk, amt); } catch (e) { } }
         try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : []).concat(mIds ? [['Miles', '+' + cm.toFixed(1) + ' Max Miles pending']] : [])); } catch (e) { }
