@@ -15504,10 +15504,25 @@ var ANIM=[
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : []).concat(mIds ? [['Miles', '+' + cm.toFixed(1) + ' Max Miles pending']] : [])); } catch (e) { }
         return true;
     }
+    // Atome bills paid before they counted as 5999 sit on the tracker with the plain bill category and no note: put those right once. Anything edited by hand is left alone.
+    function fixAtome() {
+        var L = load();
+        lgLoad().forEach(function (e) {
+            if (!e.bill) return; var cn = LG_TRACKER[e.acc], k = cn && XLNK[cn]; if (!k) return;
+            var id = String(e.bill).split('|')[0], b = L.filter(function (x) { return String(x.id) === id; })[0];
+            if (!isAtome(b || { cat: e.cat })) return;
+            var arr = xlnkArr(k), i = arr.findIndex(function (t) { return t.id === e.id && !t.note && (t.category === TRK_CAT[k] || (k === 'ff' && t.category === 'telco')); });
+            if (i < 0) return;
+            var n = arr.slice(); n[i] = Object.assign({}, n[i], { category: ATOME_CAT[k], note: 'Atome' }); xlnkPut(k, n); fixed = true;
+        });
+        if (fixed) { fixed = false; try { renderApp(); } catch (e) { } }
+    }
+    var fixed = false;
     // at 8:00 AM on the bill day (or when the app is opened later that day), once per month
     function run() {
         try {
             if (window._sbc && !window._sbReady) return;
+            try { fixAtome(); } catch (e) { console.error(e); }
             var td = getTodayStr(); if (nowMin() < 480) return;
             load().forEach(function (b) {
                 var ym = cyc(b, td);
