@@ -13604,12 +13604,12 @@ var ANIM=[
         } else if (p.k === 'sum') {
             var R = [['ff', 'Maybank Family & Friends', m2(d.ff)], ['xl', 'Maybank XL Rewards', n0(d.xl) + ' TPs'], ['hs', 'HSBC Revolution', n0(d.hs) + ' RPs'], ['kf', 'KrisFlyer UOB', n0(d.ku) + ' KF miles']], T = [['mk', 'KrisFlyer Miles', n0(d.kf)], ['mm', 'Max Miles', n0(d.max)]];
             c = '<div class="eyebrow" style="animation-delay:.1s">' + esc(pi.name) + ' at a glance</div><div class="rows">';
-            R.forEach(function (r, i) { c += '<div class="sr" style="animation-delay:' + (.3 + i * .18) + 's"><span class="th"><img src="' + IMG[r[0]] + '" alt=""></span><span class="nm">' + esc(r[1]) + '</span><span class="vl">' + r[2] + '</span></div>'; });
+            R.forEach(function (r, i) { c += '<div class="sr" style="animation-delay:' + (.3 + i * .18) + 's"><span class="th"><img src="' + IMG[r[0]] + '" alt=""' + (r[0] === 'kf' ? ' style="border-radius:4.5%/7.2%"' : '') + '></span><span class="nm">' + esc(r[1]) + '</span><span class="vl">' + r[2] + '</span></div>'; });
             c += '<div class="sep2"></div>';
             T.forEach(function (r, i) { c += '<div class="sr tt" style="animation-delay:' + (1.1 + i * .2) + 's"><span class="th sq"><img src="' + IMG[r[0]] + '" alt=""></span><span class="nm">Total ' + r[1] + ' earned</span><span class="vl">' + r[2] + '</span></div>'; });
             c += '</div>';
         } else if (p.k === 'end') c = '<h1 style="font-size:40px">Have a<br>good ' + esc(pi.newName) + '!</h1><div class="sub">Keep earning.<br>Keep saving.</div>' + symbols();
-        else { var sz = SZ[p.k], ar = sz[0] / sz[1], mh = st.clientHeight * 0.30, w = Math.min(p.cw, mh * ar); c = '<div class="eyebrow">' + p.eyebrow + '</div><div class="cardwrap"><img src="' + IMG[p.k] + '" alt="" style="width:' + Math.round(w) + 'px"></div><div class="big" data-v="' + p.val + '">0</div><div class="lbl">' + p.lbl + '</div><div class="pend">' + p.pend + '</div>'; }
+        else { var sz = SZ[p.k], ar = sz[0] / sz[1], mh = st.clientHeight * 0.30, w = Math.min(p.cw, mh * ar); c = '<div class="eyebrow">' + p.eyebrow + '</div><div class="cardwrap"><img src="' + IMG[p.k] + '" alt="" style="width:' + Math.round(w) + 'px' + (p.k === 'kf' ? ';border-radius:4.5%/7.2%' : '') + '"></div><div class="big" data-v="' + p.val + '">0</div><div class="lbl">' + p.lbl + '</div><div class="pend">' + p.pend + '</div>'; }
         return '<div class="pg" style="background:' + p.bg + ';color:' + (p.ink || '#fff') + '">' + b + c + '</div>';
     }
     var PI = null;
