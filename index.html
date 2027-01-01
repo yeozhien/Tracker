@@ -15434,7 +15434,7 @@ var ANIM=[
     var TRK_CAT = { ff: 'others', xl: 'base', hsbc: 'base', kf: 'others' };
     // Atome bills are MCC 5999: HSBC shopping bonus and KrisFlyer UOB accelerated miles, no bonus on the two Maybank cards
     var ATOME_CAT = { ff: 'others', xl: 'base', hsbc: 'bonus_shopping', kf: 'accel_online_shopping' };
-    function isAtome(b) { return /\batome\b/i.test(String(b.cat || '') + ' ' + String(b.name || '')); }
+    function isAtome(b) { return /atome/i.test(String(b.cat || '') + ' ' + String(b.name || '')); }
     function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
     function pad(n) { return String(n).padStart(2, '0'); }
