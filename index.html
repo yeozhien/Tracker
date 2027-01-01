@@ -3934,7 +3934,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             w.addEventListener('contextmenu', e => e.preventDefault());
         }
         function chocoEditClose() { const e = document.getElementById('chocoEdit'); if (e) e.remove(); }
-        function chocoEdit(id, i) {
+        function chocoEdit(id, i, after) {
             chocoEditClose(); const o = chocoLoad(), L = o.logs[id]; if (!L || !L[i]) return;
             const c = CHOCO[id], fm = new Date(chocoNext(L[i][0]) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
             const w = document.createElement('div'); w.id = 'chocoEdit';
@@ -3950,7 +3950,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 L[i][1] = Math.round(v * 100) / 100;
                 try { localStorage.setItem('choco_v1', JSON.stringify(o)); } catch (e) { }
                 try { const iso = L[i][0], led = lgLoad(), en = led.find(q => q.chd === iso); if (en) { let s = 0; Object.keys(CHOCO).forEach(k => { const ac = accLoad().accounts.find(z => z.id === k), m = (o.logs[k] || []).find(z => z[0] === iso); if (m && ac) s += (Number(m[1]) || 0) * (CHOCO[k].usd ? (Number(ac.rate) || 1) : 1); }); en.amt = Math.round(s * 100) / 100; lgSave(); } } catch (e) { }
-                ledgerMap = null; accData = null; chocoEditClose(); chocoOpen(id); try { renderAccounts(); } catch (e) { }
+                ledgerMap = null; accData = null; chocoEditClose(); if (after) after(); else chocoOpen(id); try { renderAccounts(); } catch (e) { }
             };
         }
         // ===== Vouchers: double tap the Vouchers account. Saved in the private synced key 'vouchers_v1' =====
@@ -14200,6 +14200,8 @@ var ANIM=[
         { id: 'a8', g: 'card', k: 'xl', n: 'Maybank XL', arr: function () { return typeof xlTransactions !== 'undefined' ? xlTransactions : []; }, ok: 'confirmXlTransaction', del: 'deleteXlTransaction', edit: 'openEditXlModal' },
         { id: 'a9', g: 'card', k: 'hsbc', n: 'HSBC Revolution', arr: function () { return typeof hsbcTransactions !== 'undefined' ? hsbcTransactions : []; }, ok: 'confirmHsbcTransaction', del: 'deleteHsbcTransaction', edit: 'openEditHsbcModal' },
         { id: 'a10', g: 'card', k: 'kfuob', n: 'KrisFlyer UOB', arr: function () { return typeof kfUobTransactions !== 'undefined' ? kfUobTransactions : []; }, ok: 'confirmKfUobTransaction', del: 'deleteKfUobTransaction', edit: 'openEditKfUobModal' },
+        { id: 'a5', g: 'card', ch: 1, n: 'Chocolate Finance SGD', color: '#78350f' },
+        { id: 'a101', g: 'card', ch: 1, n: 'Chocolate Finance USD', color: '#78350f' },
         { id: 'a11', g: 'card', k: 'citi', n: 'Citi Cashback+' },
         { id: 'm_kf', g: 'miles', k: 'mkf', n: 'KrisFlyer Miles', miles: 'kf', arr: function () { return mPend('kf'); }, ok: 'confirmMilesEntry', del: 'deleteMilesEntry', edit: 'openEditMilesModal' },
         { id: 'm_max', g: 'miles', k: 'mmax', n: 'Max Miles', miles: 'max', arr: function () { return mPend('max'); }, ok: 'confirmMilesEntry', del: 'deleteMilesEntry', edit: 'openEditMilesModal' }
@@ -14240,9 +14242,36 @@ var ANIM=[
         try { lucide.createIcons(); } catch (e) { }
     }
 
+    // ----- Chocolate Finance rows: tap to show the return credited today, hold it to edit -----
+    var chOpen = {};
+    function chMoney(c, n) { return (c.id === 'a101' ? 'US$' : '$') + (Number(n) || 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function chBal(c, a) { if (c.id !== 'a101') return money(a.v); try { var x = accLoad().accounts.filter(function (q) { return q.id === c.id; })[0]; return chMoney(c, (Number(x.amt) || 0) + (Number(x.rate) ? accDelta(c.id) / Number(x.rate) : 0)); } catch (e) { return money(a.v); } }
+    function chIdx(c) { var t = today(), L = chocoLoad().logs[c.id] || []; for (var i = L.length - 1; i >= 0; i--) if (chocoNext(L[i][0]) === t) return i; return -1; }
+    function chRow(c) {
+        var i = chIdx(c), d = new Date(today() + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        var st = 'margin-top:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none', cl = 'flex items-center justify-between px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-slate-700';
+        if (i < 0) return '<div class="' + cl + '" style="' + st + '"><span>' + d + '</span><span class="text-slate-500">No returns yet</span></div>';
+        return '<div data-chr="' + c.id + '" class="' + cl + '" style="' + st + '"><span>' + d + '</span><span class="font-extrabold text-emerald-600 tabular-nums">+' + chMoney(c, chocoLoad().logs[c.id][i][1]) + '</span></div>';
+    }
+    function chHold(w) {
+        var tm = null, p = null, stop = function () { if (tm) { clearTimeout(tm); tm = null; } };
+        w.addEventListener('pointerdown', function (e) {
+            var r = e.target.closest('[data-chr]'); stop(); if (!r) return; p = [e.clientX, e.clientY];
+            tm = setTimeout(function () {
+                tm = null; var c = CARDS.filter(function (x) { return x.id === r.getAttribute('data-chr'); })[0], i = chIdx(c); if (i < 0) return;
+                try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) { }
+                chocoEdit(c.id, i, drawList);
+            }, 600);
+        });
+        w.addEventListener('pointermove', function (e) { if (tm && (Math.abs(e.clientX - p[0]) > 8 || Math.abs(e.clientY - p[1]) > 8)) stop(); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { w.addEventListener(n, stop); });
+        w.addEventListener('contextmenu', function (e) { if (e.target.closest('[data-chr]')) e.preventDefault(); });
+    }
+
     // ----- list of cards -----
     window.openCheckin = function () {
         if ($('ciView')) return;
+        chOpen = {}; try { chocoCatchUp(); } catch (e) { }
         var w = document.createElement('div'); w.id = 'ciView'; w.style.zIndex = '40';
         w.className = 'fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/60';
         w.innerHTML = '<div class="bg-slate-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl max-h-[92dvh] overflow-y-auto"><div class="flex items-center justify-between mb-1"><h3 class="text-lg font-extrabold text-slate-900">Daily Morning Check-in</h3>'
@@ -14252,8 +14281,10 @@ var ANIM=[
             if (e.target.closest('[data-undo]')) { e.stopPropagation(); undoLastAction(); return; }
             if (e.target === w || e.target.closest('[data-x]')) { window.ciClose(); return; }
             var t = e.target.closest('[data-tick]'); if (t) { e.stopPropagation(); tick(t.getAttribute('data-tick')); return; }
+            var h = e.target.closest('[data-chc]'); if (h) { var k = h.getAttribute('data-chc'); chOpen[k] = !chOpen[k]; drawList(); return; }
             var r = e.target.closest('[data-card]'); if (r) openCard(r.getAttribute('data-card'));
         });
+        chHold(w);
         document.body.appendChild(w); drawList();
     };
     window.ciClose = function () { var c = $('ciCard'); if (c) c.remove(); var w = $('ciView'); if (w) w.remove(); };
@@ -14262,15 +14293,15 @@ var ANIM=[
         var LV = live();
         box.innerHTML = LV.map(function (c, i) {
             var a = acct(c.id) || { name: c.n, color: c.color || '#64748b', v: 0 }, p = c.arr ? pend(c).length : 0, on = !!s.ok[c.id];
-            return (i > 0 && LV[i - 1].g !== c.g ? '<div class="h-px bg-slate-300 my-3"></div>' : '') + '<div ' + (c.arr ? 'data-card="' + c.id + '" ' : '') + 'class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs ' + (c.arr ? 'cursor-pointer active:scale-[0.99] transition' : '') + '">'
+            return (i > 0 && LV[i - 1].g !== c.g ? '<div class="h-px bg-slate-300 my-3"></div>' : '') + (c.ch ? '<div>' : '') + '<div ' + (c.arr ? 'data-card="' + c.id + '" ' : c.ch ? 'data-chc="' + c.id + '" ' : '') + 'class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs ' + (c.arr || c.ch ? 'cursor-pointer active:scale-[0.99] transition' : '') + '">'
                 + '<span class="w-1.5 self-stretch rounded-full shrink-0" style="background:' + a.color + '"></span>'
-                + '<span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 truncate">' + esc(a.name) + '</span>'
-                + (c.task ? '<span class="block text-xs font-bold text-slate-500">' + esc(c.sub) + '</span>' : '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + (a.miles ? esc(a.txt) + ' miles' : (a.plus ? '+' : '') + money(a.v)) + '</span>')
+                + '<span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 truncate">' + esc(c.ch ? c.n : a.name) + '</span>'
+                + (c.task ? '<span class="block text-xs font-bold text-slate-500">' + esc(c.sub) + '</span>' : '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + (c.ch ? chBal(c, a) : a.miles ? esc(a.txt) + ' miles' : (a.plus ? '+' : '') + money(a.v)) + '</span>')
 
                 + (c.arr ? '<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ' + (p ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-500') + '">' + (p ? p + ' pending' : 'No pending') + '</span>' : '')
                 + '</span>'
-                + (c.arr ? '<i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>' : '')
-                + '<button type="button" data-tick="' + c.id + '" aria-label="Verified" aria-pressed="' + on + '" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition active:scale-95 ' + (on ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent') + '"><i data-lucide="check" class="w-5 h-5"></i></button></div>';
+                + (c.arr || c.ch ? '<i data-lucide="chevron-' + (c.ch ? (chOpen[c.id] ? 'up' : 'down') : 'right') + '" class="w-4 h-4 text-slate-400 shrink-0"></i>' : '')
+                + '<button type="button" data-tick="' + c.id + '" aria-label="Verified" aria-pressed="' + on + '" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition active:scale-95 ' + (on ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent') + '"><i data-lucide="check" class="w-5 h-5"></i></button></div>' + (c.ch ? (chOpen[c.id] ? chRow(c) : '') + '</div>' : '');
         }).join('');
         try { lucide.createIcons(); } catch (e) { }
         undoBtns();
