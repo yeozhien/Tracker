@@ -12202,7 +12202,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
 
     function ovView() { try { return localStorage.getItem('ov_view') || 'acc'; } catch (e) { return 'acc'; } }
     function tabHash(tab) { return tab === 'overview' && ovView() !== 'acc' ? 'overview-' + ovView() : tab; }
-    function parseHash(h) { var m = /^overview-(tx|cards|bills)$/.exec(h); return m ? { tab: 'overview', view: m[1] } : { tab: TABS[h] ? h : 'overview', view: 'acc' }; }
+    function parseHash(h) { var m = /^overview-(tx|cards|bills|budget)$/.exec(h); return m ? { tab: 'overview', view: m[1] } : { tab: TABS[h] ? h : 'overview', view: 'acc' }; }
     var origSwitch = window.switchMainTab;
     window.switchMainTab = function (tab) {
         var prev = currentTab();
@@ -12296,7 +12296,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
         if (TABS[initialHash] && initialHash !== 'overview') {
             navApplying = true;
             try { window.switchMainTab(initialHash); } finally { navApplying = false; }
-        } else if (/^overview-(tx|cards|bills)$/.test(initialHash)) {
+        } else if (/^overview-(tx|cards|bills|budget)$/.test(initialHash)) {
             navApplying = true;
             try { window.setOverviewView(parseHash(initialHash).view); } finally { navApplying = false; }
         } else if (depthOf(initialHash) > 0) {
