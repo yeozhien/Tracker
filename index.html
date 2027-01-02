@@ -15815,7 +15815,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !h
 
     window.renderBillsTab = function () {
         var box = document.getElementById('billsList'); if (!box) return;
-        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 4 : (paidEntry(x, c) || x.pm === c) ? 3 : onceLater(x, td) ? 3.5 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : /^Gift\/Treat\/Donation/i.test(String(x.cat || '')) ? 2 : 0; }, SEC = ['Bills & subscriptions', 'Allowance for parents', 'Donations & gifts', 'Paid this cycle', 'Paused'], L = load().filter(function (x) { return !onceDone(x, td); }).sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
+        var td = getTodayStr(), ym = ymOf(td), grp = function (x) { var c = cyc(x, td); return x.on === false ? 4 : (paidEntry(x, c) || x.pm === c) ? 3 : /\bvitality\b/i.test(String(x.name || '')) ? 0 : onceLater(x, td) ? 3.5 : /Allowance for Parents/i.test(String(x.cat || '')) ? 1 : /^Gift\/Treat\/Donation/i.test(String(x.cat || '')) ? 2 : 0; }, SEC = ['Bills & subscriptions', 'Allowance for parents', 'Donations & gifts', 'Paid this cycle', 'Paused'], L = load().filter(function (x) { return !onceDone(x, td); }).sort(function (a, b) { return (grp(a) - grp(b)) || dueOf(a, cyc(a, td)).localeCompare(dueOf(b, cyc(b, td))) || String(a.name).localeCompare(b.name); });
         SEC[3.5] = 'Upcoming';
         var tot = 0, paid = 0;
         var ml = document.getElementById('billsMonthLabel'); if (ml) ml.textContent = 'Bills in ' + MS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
