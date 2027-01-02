@@ -14212,7 +14212,41 @@ var ANIM=[
     function today() { var d = now(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.d === today() && (s.rz || s.d !== RESET)) return s; } catch (e) { } return { d: today(), ok: {}, rz: 1 }; }
     function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
-    function live() { var t = today(); return CARDS.filter(function (c) { return !c.until || t <= c.until; }); }
+    function live() { var t = today(); return dueItems().concat(CARDS.filter(function (c) { return !c.until || t <= c.until; })); }
+    // ----- card bills from 3 working days before the due date until paid, and vouchers expiring within 7 days -----
+    // Singapore public holidays (MOM) that move each year: add each new year's dates here. Fixed-date ones, and the Monday after a Sunday holiday, are worked out below.
+    var PH = ['2027-02-06', '2027-02-07', '2027-02-08', '2027-03-10', '2027-03-26', '2027-05-17', '2027-05-20', '2027-10-28'];
+    function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function isPH(d) { var s = isoOf(d); return PH.indexOf(s) >= 0 || /-(01-01|05-01|08-09|12-25)$/.test(s); }
+    function workday(d) { if (d.getDay() === 0 || d.getDay() === 6 || isPH(d)) return false; if (d.getDay() === 1) { var y = new Date(d); y.setDate(y.getDate() - 1); if (isPH(y)) return false; } return true; }
+    function remindFrom(iso) { var d = new Date(iso + 'T00:00:00'), n = 3; while (n) { d.setDate(d.getDate() - 1); if (workday(d)) n--; } return isoOf(d); }
+    function daysTo(iso) { return Math.round((new Date(iso + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); }
+    function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+    function dueItems() {
+        var B = [], V = [], ISO = /^\d{4}-\d{2}-\d{2}$/, t = today();
+        try {
+            var bj = JSON.parse(localStorage.getItem('acc_bill_v1') || '{}') || {}, d = accLoad();
+            d.accounts.forEach(function (a) {
+                var g = d.groups.filter(function (x) { return x.id === a.g; })[0], b = bj[a.id];
+                if (!g || g.kind !== 'debt' || !b || !(b[0] > 0) || !ISO.test(b[1] || '') || t < remindFrom(b[1])) return;
+                var n = daysTo(b[1]), w = n < 0 ? 'Overdue by ' + (-n) + (n === -1 ? ' day' : ' days') : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : 'Due in ' + n + ' days';
+                B.push({ id: 'b_' + a.id + '_' + b[1], g: 'due', task: 1, n: a.name + ' Bill', sub: money(b[0]) + ' \u00B7 ' + w, color: '#e11d48', hot: 1, q: n });
+            });
+        } catch (e) { }
+        try {
+            var o = vchLoad(), seen = {};
+            ['mall', 'rest'].forEach(function (k) { (o[k] || []).forEach(function (x) {
+                if (!x || !x.n || !ISO.test(x.d || '')) return; var n = daysTo(x.d); if (n < 0 || n > 7) return;
+                var id = 'v_' + hash(k + x.n + x.d); seen[id] = (seen[id] || 0) + 1; if (seen[id] > 1) id += '_' + seen[id];
+                V.push({ id: id, g: 'due', task: 1, n: String(x.n), sub: n === 0 ? 'Expires today' : n === 1 ? 'Expires tomorrow' : 'Expires in ' + n + ' days', color: '#7c3aed', hot: 1, q: n });
+            }); });
+        } catch (e) { }
+        var by = function (x, y) { return x.q - y.q; }; return B.sort(by).concat(V.sort(by));
+    }
+    // paying a bill or using a voucher elsewhere in the app refreshes the banner
+    var lastSig = '';
+    function sig() { var s = load(); return live().map(function (c) { return c.id + (s.ok[c.id] ? 1 : 0); }).join(); }
+    document.addEventListener('click', function () { setTimeout(function () { try { var x = sig(); if (x !== lastSig) { lastSig = x; banner(); } } catch (e) { } }, 600); });
     function done(s) { return live().every(function (c) { return s.ok[c.id]; }); }
     function due() { return !done(load()); }
     function acct(id) {
@@ -14296,7 +14330,7 @@ var ANIM=[
             return (i > 0 && LV[i - 1].g !== c.g ? '<div class="h-px bg-slate-300 my-3"></div>' : '') + (c.ch ? '<div>' : '') + '<div ' + (c.arr ? 'data-card="' + c.id + '" ' : c.ch ? 'data-chc="' + c.id + '" ' : '') + 'class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs ' + (c.arr || c.ch ? 'cursor-pointer active:scale-[0.99] transition' : '') + '">'
                 + '<span class="w-1.5 self-stretch rounded-full shrink-0" style="background:' + a.color + '"></span>'
                 + '<span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-slate-900 truncate">' + esc(c.ch ? c.n : a.name) + '</span>'
-                + (c.task ? '<span class="block text-xs font-bold text-slate-500">' + esc(c.sub) + '</span>' : '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + (c.ch ? chBal(c, a) : a.miles ? esc(a.txt) + ' miles' : (a.plus ? '+' : '') + money(a.v)) + '</span>')
+                + (c.task ? '<span class="block text-xs font-bold ' + (c.hot ? 'text-rose-600' : 'text-slate-500') + '">' + esc(c.sub) + '</span>' : '<span class="block text-base font-extrabold text-slate-900 tabular-nums">' + (c.ch ? chBal(c, a) : a.miles ? esc(a.txt) + ' miles' : (a.plus ? '+' : '') + money(a.v)) + '</span>')
 
                 + (c.arr ? '<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ' + (p ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-500') + '">' + (p ? p + ' pending' : 'No pending') + '</span>' : '')
                 + '</span>'
