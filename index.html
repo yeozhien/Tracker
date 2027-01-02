@@ -5532,8 +5532,8 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (!c || /home cook/.test(c)) return null;
             if (/shopeevip/.test(c)) return 'online';
             if (/groceries/.test(c)) return 'groceries';
-            if (/dine out|takeaway|meals|snacks/.test(c)) return 'dining';
-            if (/transport|grabunlimited|taxi|public transport/.test(c)) return 'commute';
+            if (/dine out|takeaway|meals|snacks|grabunlimited/.test(c)) return 'dining';
+            if (/transport|taxi|public transport/.test(c)) return 'commute';
             if (/phone|telco|starhub|singtel|simba/.test(c)) return 'telco';
             if (/health supplements|pharmacy/.test(c)) return 'pharmacy';
             if (/^[^\u203A]*others|haircut|gaming/.test(c)) return 'others';
@@ -8372,6 +8372,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
         // special: true tags KF UOB special-rate merchants (Kris+, Pelago, SIA group).
         const MCC_DB = [
             { name: 'Grab Food', mcc: '5814'  },
+            { name: 'GrabUnlimited', mcc: '5814'  },
             { name: 'Grab Transport', mcc: '4121'  },
             { name: 'Restaurants (Generic)', mcc: '5812'  },
             { name: 'Fast Food Restaurants (Generic)', mcc: '5814'  },
@@ -15078,6 +15079,7 @@ var ANIM=[
         if (type === 'voucher' && o.edit) { var vh = vfind(o.edit); if (vh) { x.vedit = vh.n; x.vsec = vh.sec; x.name = vh.n; } }
         if (type === 'expense' && (/\b(mrt|lrt|bus|buses|train|trains|tram|metro|subway|ferry|simply ?go|ez-?link|smrt|sbs|tower transit|go-?ahead|public transport|transit|commute|commuting)\b|\u5730\u94c1|\u5df4\u58eb|\u516c\u4ea4|\u706b\u8f66|\u516c\u5171\u4ea4\u901a/i).test(nm + ' ' + String(o.merchant || '')) && !/\b(grab|gojek|taxi|tada|comfortdelgro|cab)\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'SimplyGo'; x.mcc = '4111'; x.cat = 'Transport \u203A Public Transport'; if (!x.acc || x.acc === 'a7' || x.acc === 'a10' || x.acc === 'a13' || x.acc === 'a14') x.acc = { a7: 'a13', a13: 'a13', a10: 'a14', a14: 'a14' }[x.acc] || 'a13'; }
         if (type === 'expense' && /\batome\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'Atome'; x.mcc = '5999'; }
+        if (type === 'expense' && /\bgrab ?unlimited\b/i.test(nm + ' ' + String(o.merchant || ''))) { x.merchant = 'GrabUnlimited'; x.mcc = '5814'; }
         x.note = String(o.note || '').trim().slice(0, 120);
         x.label = String(o.label || '').trim(); x.labelOther = String(o.labelOther || '').trim().slice(0, 20);
         return x;
@@ -15538,6 +15540,9 @@ var ANIM=[
     var TRK_CAT = { ff: 'others', xl: 'base', hsbc: 'base', kf: 'others' };
     // Atome bills are MCC 5999: HSBC shopping bonus and KrisFlyer UOB accelerated miles, no bonus on the two Maybank cards
     var ATOME_CAT = { ff: 'others', xl: 'base', hsbc: 'bonus_shopping', kf: 'accel_online_shopping' };
+    // GrabUnlimited is MCC 5814: dining on both Maybank cards and KrisFlyer UOB, no bonus on HSBC
+    var GRAB_CAT = { ff: 'dining', xl: 'bonus_dining', hsbc: 'base', kf: 'accel_dining' };
+    function isGrabU(b) { return /grab ?unlimited/i.test(String(b.cat || '') + ' ' + String(b.name || '')); }
     function isAtome(b) { return /atome/i.test(String(b.cat || '') + ' ' + String(b.name || '')); }
     function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
@@ -15602,7 +15607,7 @@ var ANIM=[
         if (b.acc === 'a5') { try { cm = Math.ceil(Math.round(amt * 100) / 10) / 10; var mid = eid; while (milesEntries.some(function (m) { return m.id === mid; })) mid++; milesEntries.push({ id: mid, source: 'max_chocolate', amount: cm, note: '', date: date, postedDate: null, confirmed: false }); saveMilesEntries(); mIds = [mid]; } catch (e) { console.error(e); } }
         lgAdd({ id: eid, type: 'expense', date: date, t: date + 'T' + tm, amt: amt, acc: b.acc, cat: b.cat || '', note: '', bill: key(b, ym), bauto: auto ? 1 : undefined, mIds: mIds || undefined });
         var cn = LG_TRACKER[b.acc], k = cn && XLNK[cn];
-        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: isAtome(b) ? ATOME_CAT[k] : k === 'ff' ? (/ShopeeVIP/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'online' : /GrabUnlimited/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'commute' : 'telco') : TRK_CAT[k], note: isAtome(b) ? 'Atome' : '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
+        if (k) { try { var arr = xlnkArr(k).slice(); arr.push({ id: eid, amount: amt, category: isAtome(b) ? ATOME_CAT[k] : isGrabU(b) ? GRAB_CAT[k] : k === 'ff' ? (/ShopeeVIP/i.test(String(b.cat || '') + ' ' + String(b.name || '')) ? 'online' : 'telco') : TRK_CAT[k], gu: isGrabU(b) ? 1 : undefined, note: isAtome(b) ? 'Atome' : '', date: date, postedDate: null, confirmed: false }); xlnkPut(k, arr); xlnkSet(cn, eid, [eid]); } catch (e) { console.error(e); } }
         b.last = ym; save(L); if (auto) setTimeout(function () { try { notice(); } catch (e) { } }, 500); else { try { var fk = fxKind(b.cat); if (fk && window.expenseFx) window.expenseFx(fk, amt); } catch (e) { } }
         try { renderApp(); } catch (e) { } try { renderBillsTab(); } catch (e) { }
         try { showToast('Bill paid: ' + b.name + ' ' + fm(amt)); actToast([['Bill', b.name + ' ' + actM(amt) + ' from ' + lgAccName(b.acc)]].concat(k ? [['Tracker', 'Logged on ' + cn]] : []).concat(mIds ? [['Miles', '+' + cm.toFixed(1) + ' Max Miles pending']] : [])); } catch (e) { }
@@ -15621,12 +15626,26 @@ var ANIM=[
         });
         if (fixed) { fixed = false; try { renderApp(); } catch (e) { } }
     }
+    // GrabUnlimited payments logged as commute (or with no bonus) before it counted as 5814: put right once each
+    function fixGrabU() {
+        var L = load(), ch = false;
+        lgLoad().forEach(function (e) {
+            if (e.type !== 'expense') return; var cn = LG_TRACKER[e.acc], k = cn && XLNK[cn]; if (!k) return;
+            var id = String(e.bill || '').split('|')[0], b = id && L.filter(function (x) { return String(x.id) === id; })[0];
+            if (!isGrabU({ cat: e.cat, name: b ? b.name : '' })) return;
+            var tid = e.cardTx && e.cardTx.k === k ? e.cardTx.id : e.id, arr = xlnkArr(k), i = arr.findIndex(function (t) { return t.id === tid && !t.gu && (t.lg || []).length < 2 && t.category !== GRAB_CAT[k] && (t.category === TRK_CAT[k] || (k === 'ff' && (t.category === 'telco' || t.category === 'commute'))); });
+            if (i < 0) return;
+            var n = arr.slice(); n[i] = Object.assign({}, n[i], { category: GRAB_CAT[k], gu: 1 }); xlnkPut(k, n); ch = true;
+        });
+        if (ch) try { renderApp(); } catch (e) { }
+    }
     var fixed = false;
     // at 8:00 AM on the bill day (or when the app is opened later that day), once per month
     function run() {
         try {
             if (window._sbc && !window._sbReady) return;
             try { fixAtome(); } catch (e) { console.error(e); }
+            try { fixGrabU(); } catch (e) { console.error(e); }
             var td = getTodayStr(); if (nowMin() < 480) return;
             load().forEach(function (b) {
                 var ym = cyc(b, td);
