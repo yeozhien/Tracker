@@ -8912,10 +8912,56 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
                 const o = krisOverrides(); o[m.name] = { block: b, per: pr };
                 try { localStorage.setItem(KRIS_OVR_KEY, JSON.stringify(o)); } catch (e) { }
                 applyKrisOverride(m, o[m.name]);
+                if (mccCustom && mccCustom.indexOf(m) >= 0) { try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { } }
                 closeKrisEditor(); renderMccResults();
                 showToast('Kris+ rate updated for ' + m.name);
             };
             setTimeout(() => { const i = document.getElementById('krisEditBlock'); if (i) { i.focus(); i.select(); } }, 50);
+        }
+        // Typing "Name (Kris+)" in the merchant box offers to add it as a new Kris+ merchant
+        function krisNewCheck(q) {
+            const t = /^(.*\S)\s*[(\uFF08]\s*kris\s*[+\uFF0B]\s*[)\uFF09]$/i.exec(q);
+            if (!t || mccLocation === 'overseas' || document.getElementById('krisNewOverlay')) return;
+            const base = t[1], sq = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), all = mccAll();
+            if (all.some((m, i) => mccVisible(m, i) && m.name.toLowerCase() === q.toLowerCase())) return;
+            const at = n => all.findIndex((m, i) => mccVisible(m, i) && sq(m.name) === n);
+            const own = at(sq(base)), tag = at(sq(base) + 'kris'), have = tag >= 0 && all[tag].kris ? tag : own >= 0 && all[own].kris ? own : -1;
+            const box = document.getElementById('mccSearch');
+            if (have >= 0) { selectMcc(have); return; }
+            box.blur();
+            const ov = document.createElement('div');
+            ov.id = 'krisNewOverlay';
+            ov.className = 'fixed inset-0 z-[10000] bg-black/40 flex items-center justify-center p-4';
+            const pop = h => { ov.innerHTML = '<div role="dialog" aria-modal="true" class="w-full max-w-sm bg-white rounded-2xl p-4 shadow-xl space-y-3">' + h + '</div>'; };
+            const btns = (a, b) => '<div class="flex gap-2"><button type="button" id="krisNewYes" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-extrabold">' + a + '</button><button type="button" id="krisNewNo" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold">' + b + '</button></div>';
+            const head = t => '<p class="text-sm font-extrabold text-slate-900">' + t + '</p><p class="text-xs font-semibold text-slate-600 break-words">' + escapeHtml(base) + '</p>';
+            const no = () => { ov.remove(); box.value = base; onMccSearch(); };
+            const inp = 'px-3 py-2.5 rounded-xl border border-slate-300 text-lg font-extrabold tabular-nums outline-none ';
+            pop(head('New Kris+ merchant?') + btns('Yes', 'No'));
+            document.body.appendChild(ov);
+            ov.addEventListener('click', e => { if (e.target === ov) no(); });
+            document.getElementById('krisNewNo').onclick = no;
+            document.getElementById('krisNewYes').onclick = () => {
+                const typed = document.getElementById('mccCodeInput').value.trim();
+                const code = /^\d{4}$/.test(typed) ? typed : own >= 0 ? all[own].mcc : '';
+                pop(head('Kris+ additional miles')
+                    + '<div class="flex items-center gap-2"><input id="krisNewBlock" aria-label="Miles" type="number" inputmode="decimal" min="0" step="any" class="w-full min-w-0 ' + inp + '"><span class="text-sm font-bold text-slate-500 shrink-0">miles per $</span><input id="krisNewPer" aria-label="Dollars" type="number" inputmode="numeric" min="1" step="1" value="1" class="w-20 shrink-0 ' + inp + '"></div>'
+                    + (code ? '' : '<input id="krisNewMcc" aria-label="MCC" placeholder="MCC" type="text" inputmode="numeric" maxlength="4" class="w-full ' + inp + '">')
+                    + btns('Save', 'Cancel'));
+                document.getElementById('krisNewNo').onclick = no;
+                document.getElementById('krisNewYes').onclick = () => {
+                    const b = parseFloat(document.getElementById('krisNewBlock').value), pr = Number(document.getElementById('krisNewPer').value);
+                    const mc = code || document.getElementById('krisNewMcc').value.trim();
+                    if (!(b > 0) || !(pr >= 1) || pr % 1) { showToast('Enter the miles and a whole-dollar amount (1 or more)'); return; }
+                    if (!/^\d{4}$/.test(mc)) { showToast('Enter a 4-digit MCC'); return; }
+                    const ent = { name: own >= 0 ? base + ' Kris+' : base, mcc: mc, kris: true, krisBlock: b, krisPer: pr, krisRate: b / pr };
+                    mccLoadCustom(); mccCustom.push(ent);
+                    try { localStorage.setItem(MCC_KEY, JSON.stringify(mccCustom)); } catch (e) { }
+                    ov.remove(); selectMcc(mccAll().length - 1);
+                    showToast('Added ' + ent.name);
+                };
+                document.getElementById('krisNewBlock').focus();
+            };
         }
         (function () {
             let timer = null, sx = 0, sy = 0;
@@ -8959,6 +9005,7 @@ html += `<div class="flex items-stretch gap-1">${pickBtn}<button type="button" o
             });
             box.innerHTML = html ? html : '<p class="text-xs text-slate-500 px-1">No match. Type a 4-digit MCC to use it directly.</p>';
             renderMccResults();
+            krisNewCheck(q);
         }
         function selectMcc(i) {
             const q = document.getElementById('mccSearch').value.trim();
