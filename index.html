@@ -3389,6 +3389,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             if (/lottery/.test(c)) return /mahjong/.test(sb) ? 'others' : 'lottery';
             return 'others';
         }
+        const EXTRA_DRAWS = ['2027-01-01']; // special draws outside the usual draw days
         function renderBudget() {
             const host = document.getElementById('budgetView'); if (!host) return;
             const cfg = budgetCfg(), mk = getMonthKey(currentDate), Y = +mk.slice(0, 4), M = +mk.slice(5, 7), dim = new Date(Y, M, 0).getDate();
@@ -3397,7 +3398,7 @@ html.dm .txb-x{background:rgba(255,255,255,.12)!important;color:#cbd5e1!importan
             const note = t => '<div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm font-semibold text-slate-600 text-center">' + t + '</div>';
             if (!cfg) { host.innerHTML = note('No budget has been set up yet.'); return; }
             if (cfg.start && mk < cfg.start) { host.innerHTML = note('The budget starts ' + new Date(+cfg.start.slice(0, 4), +cfg.start.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '.'); return; }
-            const days = (cfg.lottery && cfg.lottery.days) || [], draws = (() => { let n = 0; for (let d = 1; d <= dim; d++) if (days.indexOf(new Date(Y, M - 1, d).getDay()) >= 0) n++; return n; })();
+            const days = (cfg.lottery && cfg.lottery.days) || [], draws = (() => { let n = 0; for (let d = 1; d <= dim; d++) if (days.indexOf(new Date(Y, M - 1, d).getDay()) >= 0 || EXTRA_DRAWS.indexOf(mk + '-' + String(d).padStart(2, '0')) >= 0) n++; return n; })();
             const fx = cfg.fixed || {}, perDay = Number((cfg.food || {}).perDay) || 0, perDraw = Number((cfg.lottery || {}).perDraw) || 0;
             const L = [
                 ['f', 'parents', 'Allowance for parents', Number(fx.parents) || 0],
